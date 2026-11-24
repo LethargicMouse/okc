@@ -1,4 +1,5 @@
 use Std;
+use Std.Args.Iter;
 
 type Self {
     _count: u64,
@@ -7,4 +8,8 @@ type Self {
 
 pub fn get(self: Self, index: u64) []u8 {
     return Std.measure_cstr(self.vector[index]);
+}
+
+pub fn iter(self: Self) Iter {
+    return .{ args = self };
 }

@@ -1,0 +1,15 @@
+use Std;
+use Std.Args;
+
+type Self {
+    args: Args,
+    cursor: u64,
+}
+
+fn next(self: &mut Self) ?[]u8 {
+    if (self.cursor == self.args.count) {
+        return null;
+    }
+    defer self.cursor += 1;
+    return Std.measure_cstr(self.args.vector[self.cursor]);
+}

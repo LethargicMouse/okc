@@ -15,7 +15,6 @@
         "build.zig.zon",
         "src",
         "examples",
-        "examples-compiled",
         "README.md",
     },
 }
