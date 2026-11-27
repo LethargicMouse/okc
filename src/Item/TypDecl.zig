@@ -1,25 +1,36 @@
 const std = @import("std");
 
-const okc = @import("okc");
+const Codegen = @import("../Codegen.zig");
+const Expr = @import("../Expr.zig");
+const Item = @import("../Item.zig");
+const Layout = @import("../Layout.zig");
+const Location = @import("../Location.zig");
+const Module = @import("../Module.zig");
+const Parser = @import("../Parser.zig");
+const Stmt = @import("../Stmt.zig");
+const Typ = @import("../typ.zig").Typ;
 
 pub const GenInfo = @import("TypDecl/GenInfo.zig");
 pub const Info = @import("TypDecl/Info.zig");
 pub const Variant = @import("TypDecl/Variant.zig");
 
-generics: []const okc.Item.Generic,
+generics: []const Item.Generic,
 fields: []Field,
 variants: []const Variant,
 
-pub fn checkTyped(typ: okc.Typ.Name.Located, ctx: okc.Typ.Check) ?okc.Typ {
-    std.log.debug("checkTypDecl {f}", .{typ.bare});
-    const name = if (std.mem.eql(u8, typ.bare.name, "Self")) ctx.mod_name else typ.bare.name;
-    const item = ctx.items.getPtr(name) orelse {
-        ctx.failer.notDeclared(typ.location, typ.bare.name, ctx.mod_name);
+pub fn checkTyped(typ: Typ.Name.Located, ctx: Typ.Check) ?Typ {
+    std.log.debug("TypDecl.checkTyped {f}", .{typ.bare});
+    const name = if (std.mem.eql(u8, typ.bare.name, "Self"))
+        Module.getName(ctx)
+    else
+        typ.bare.name;
+    const item = Item.Info.getNamed(name, ctx) orelse {
+        ctx.failer.notDeclared(typ.location, typ.bare.name, Module.getName(ctx));
         return .err;
     };
     sw: switch (item.kind) {
         .module => {
-            if (ctx.modules.get(name).?.items.get(name)) |self_item| {
+            if (Module.Info.getNamed(name, ctx).?.items.get(name)) |self_item| {
                 continue :sw self_item.kind;
             } else {
                 return null;
@@ -49,7 +60,7 @@ pub fn checkTyped(typ: okc.Typ.Name.Located, ctx: okc.Typ.Check) ?okc.Typ {
                 ctx.failer.wrongCount(typ.location, decl.generics.len, typ.bare.generics.len);
             }
             if (std.mem.eql(u8, typ.bare.name, "Self")) {
-                return .{ .name = .{ .name = ctx.mod_name, .generics = typ.bare.generics } };
+                return .{ .name = .{ .name = Module.getName(ctx), .generics = typ.bare.generics } };
             } else {
                 return null;
             }
@@ -57,13 +68,13 @@ pub fn checkTyped(typ: okc.Typ.Name.Located, ctx: okc.Typ.Check) ?okc.Typ {
     }
 }
 
-pub fn parseItem(ctx: *okc.Parser) !okc.Item {
+pub fn parseItem(ctx: *Parser) !Item {
     var public = false;
-    if (try ctx.maybe(okc.Parser.expect, .{ .pubb, .quiet }) != null) public = true;
+    if (try ctx.maybe(Parser.expect, .{ .pubb, .quiet }) != null) public = true;
     try ctx.expect(.typ, .quiet);
     const location = ctx.getLocation();
     const name = try ctx.parseName(.loud);
-    const generics = try ctx.maybe(okc.Item.parseGenerics, .{}) orelse &.{};
+    const generics = try ctx.maybe(Item.parseGenerics, .{}) orelse &.{};
     try ctx.expect(.curl, .loud);
     const fields = try ctx.sep(Field.parse, .{});
     var variants: []const Variant = &.{};
@@ -84,24 +95,24 @@ pub fn parseItem(ctx: *okc.Parser) !okc.Item {
     };
 }
 
-pub fn genSlice(ctx: *okc.Codegen) !void {
+pub fn genSlice(ctx: *Codegen) !void {
     try ctx.writer.interface.writeAll("\n%\"[]\" = type { ptr, i64 }");
 }
 
-pub fn genNamed(name_typ: okc.Typ.Name, ctx: *okc.Codegen) error{ OutOfMemory, WriteFailed }!void {
+pub fn genNamed(name_typ: Typ.Name, ctx: *Codegen) error{ OutOfMemory, WriteFailed }!void {
     std.log.debug("gen typ decl `{f}` in mod `{s}`", .{ name_typ, ctx.module.name });
     const item = ctx.module.items.get(name_typ.name).?;
     switch (item) {
         .typ_decl => |decl| try decl.gen(name_typ, ctx),
         .use => {
-            const module: *okc.Module.GenInfo = try .get(name_typ.name, ctx);
+            const module: *Module.GenInfo = try .get(name_typ.name, ctx);
             try module.items.get(name_typ.name).?.typ_decl.gen(name_typ, ctx);
         },
         else => unreachable,
     }
 }
 
-pub fn gen(self: @This(), name: okc.Typ.Name, ctx: *okc.Codegen) !void {
+pub fn gen(self: @This(), name: Typ.Name, ctx: *Codegen) !void {
     const was = try ctx.generated.getOrPut(name);
     if (was.found_existing) {
         return;
@@ -114,13 +125,13 @@ pub fn gen(self: @This(), name: okc.Typ.Name, ctx: *okc.Codegen) !void {
     errdefer variants.deinit();
     var default_fields_vec: std.ArrayList(Field.DefaultedGenInfo) = .empty;
     errdefer default_fields_vec.deinit(ctx.gpa);
-    var resolve_map: std.StringHashMap(okc.Typ) = .init(ctx.gpa);
+    var resolve_map: std.StringHashMap(Typ) = .init(ctx.gpa);
     defer resolve_map.deinit();
     for (self.generics, name.generics) |generic, g_typ| {
         try resolve_map.put(generic.name, g_typ);
     }
-    var struct_layout = okc.Layout{ .size = 0, .alig = 1 };
-    const field_typs = try ctx.gpa.alloc(okc.Typ, self.fields.len + @intFromBool(self.variants.len != 0));
+    var struct_layout = Layout{ .size = 0, .alig = 1 };
+    const field_typs = try ctx.gpa.alloc(Typ, self.fields.len + @intFromBool(self.variants.len != 0));
     defer ctx.gpa.free(field_typs);
     var field_typs_to_init = field_typs;
     if (self.variants.len != 0) {
@@ -152,9 +163,9 @@ pub fn gen(self: @This(), name: okc.Typ.Name, ctx: *okc.Codegen) !void {
     }
     try buffer.print(ctx.gpa, "\n%\"{f}\" = type {{", .{name});
     if (field_typs.len != 0) {
-        try buffer.print(ctx.gpa, "\n  {f}", .{okc.Typ.LLPrinter{ .typ = field_typs[0] }});
+        try buffer.print(ctx.gpa, "\n  {f}", .{Typ.LLPrinter{ .typ = field_typs[0] }});
         for (field_typs[1..]) |f_typ| {
-            try buffer.print(ctx.gpa, ",\n  {f}", .{okc.Typ.LLPrinter{ .typ = f_typ }});
+            try buffer.print(ctx.gpa, ",\n  {f}", .{Typ.LLPrinter{ .typ = f_typ }});
         }
     }
     try ctx.writer.interface.print("{s}\n}}", .{buffer.items});
@@ -166,11 +177,11 @@ pub fn gen(self: @This(), name: okc.Typ.Name, ctx: *okc.Codegen) !void {
     });
 }
 
-pub fn makeInfo(self: @This(), ctx: okc.Item.Check) !Info {
+pub fn makeInfo(self: @This(), ctx: Item.Check) !Info {
     // for typ `vars` functionality
     var stmt_ctx = ctx.stmtCheckCtx(undefined);
     defer stmt_ctx.deinit();
-    try okc.Item.regGenerics(self.generics, null, &stmt_ctx);
+    try Item.regGenerics(self.generics, null, &stmt_ctx);
     var res = Info{
         .generics = self.generics,
         .fields = .init(ctx.gpa),
@@ -207,16 +218,16 @@ pub fn makeInfo(self: @This(), ctx: okc.Item.Check) !Info {
 
 pub const Field = struct {
     name: []const u8,
-    typ: okc.Typ,
-    default: ?okc.Expr,
-    location: okc.Location,
+    typ: Typ,
+    default: ?Expr,
+    location: Location,
 
-    pub fn parse(ctx: *okc.Parser) !@This() {
+    pub fn parse(ctx: *Parser) !@This() {
         const location = ctx.getLocation();
         const name = try ctx.parseName(.loud);
         try ctx.expect(.colon, .loud);
-        const typ: okc.Typ = try .parse(ctx);
-        const default = try ctx.maybe(okc.Stmt.Assign.parsePostfix, .{});
+        const typ: Typ = try .parse(ctx);
+        const default = try ctx.maybe(Stmt.Assign.parsePostfix, .{});
         return .{
             .name = name,
             .typ = typ,
@@ -226,26 +237,26 @@ pub const Field = struct {
     }
 
     pub const Info = struct {
-        location: okc.Location,
-        typ: okc.Typ,
+        location: Location,
+        typ: Typ,
         defaulted: bool,
         used: bool = false,
     };
 
     pub const DefaultedGenInfo = struct {
         index: usize,
-        typ: okc.Typ,
-        expr: okc.Expr,
+        typ: Typ,
+        expr: Expr,
     };
 
     pub const GenInfo = struct {
         index: usize,
-        typ: okc.Typ,
+        typ: Typ,
 
-        pub fn get(typ: okc.Typ, name: []const u8, ctx: *okc.Codegen) !@This() {
+        pub fn get(typ: Typ, name: []const u8, ctx: *Codegen) !@This() {
             std.log.debug("get field `{s}` of `{f}`", .{ name, typ });
             if (typ == .name) {
-                try okc.Item.TypDecl.genNamed(typ.name, ctx);
+                try Item.TypDecl.genNamed(typ.name, ctx);
                 return ctx.typ_decls.get(typ.name).?.fields.get(name).?;
             } else if (std.mem.eql(u8, name, "ptr")) {
                 return .{

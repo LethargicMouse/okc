@@ -1,21 +1,28 @@
 const std = @import("std");
 
-const okc = @import("okc");
+const Codegen = @import("../Codegen.zig");
+const Expr = @import("../Expr.zig");
+const Failer = @import("../Failer.zig");
+const Item = @import("../Item.zig");
+const Location = @import("../Location.zig");
+const Parser = @import("../Parser.zig");
+const Typ = @import("../typ.zig").Typ;
+const Val = @import("../val.zig").Val;
 
-expr: okc.Expr,
-vari: okc.Expr.Var,
+expr: Expr,
+vari: Expr.Var,
 
-pub fn parsePostfix(ctx: *okc.Parser) !okc.Expr.Postfix {
+pub fn parsePostfix(ctx: *Parser) !Expr.Postfix {
     try ctx.expect(.dot, .quiet);
     const location = ctx.getLocation();
-    const vari: okc.Expr.Var = try .parse(ctx, .loud);
+    const vari: Expr.Var = try .parse(ctx, .loud);
     return .{
         .location = location,
         .kind = .{ .field = vari },
     };
 }
 
-pub fn genRef(self: @This(), ctx: *okc.Codegen) !okc.Val.Ref {
+pub fn genRef(self: @This(), ctx: *Codegen) !Val.Ref {
     var vari = try self.expr.genRef(ctx);
     if (vari.inner_typ == .typ) {
         const name = self.expr.kind.vari.name;
@@ -30,12 +37,12 @@ pub fn genRef(self: @This(), ctx: *okc.Codegen) !okc.Val.Ref {
     }
     if (vari.inner_typ == .array) {
         std.debug.assert(std.mem.eql(u8, self.vari.name, "len"));
-        return okc.Val.Typed.toStack(.{
+        return Val.Typed.toStack(.{
             .typ = .{ .prime = .u64 },
             .bare = .{ .int = try vari.inner_typ.array.getLen(ctx) },
         }, ctx);
     }
-    const info = try okc.Item.TypDecl.Field.GenInfo.get(vari.inner_typ, self.vari.name, ctx);
+    const info = try Item.TypDecl.Field.GenInfo.get(vari.inner_typ, self.vari.name, ctx);
     const tmp = try vari.genGEPIB(.int(info.index), ctx);
     return .{
         .inner_typ = info.typ,
@@ -43,19 +50,19 @@ pub fn genRef(self: @This(), ctx: *okc.Codegen) !okc.Val.Ref {
     };
 }
 
-pub fn gen(self: @This(), ctx: *okc.Codegen) !okc.Val.Typed {
+pub fn gen(self: @This(), ctx: *Codegen) !Val.Typed {
     const ref = try self.genRef(ctx);
     return ref.loadTypVal(ctx);
 }
 
 pub fn check(
     self: *@This(),
-    location: okc.Location,
+    location: Location,
     hint_mutable: bool,
-    ctx: okc.Expr.Check,
-) !okc.Expr.Info {
+    ctx: Expr.Check,
+) !Expr.Info {
     var info = try self.expr.check(.{ .mutable = hint_mutable }, ctx);
-    const err = okc.Expr.Info{
+    const err = Expr.Info{
         .typ = .err,
         .mutable = true,
     };
@@ -84,7 +91,7 @@ pub fn check(
         ctx.failer.noField(location, self.vari.name, norm);
         return err;
     };
-    const item = ctx.items.get(name.name) orelse {
+    const item = Item.Info.getNamed(name.name, ctx) orelse {
         ctx.failer.noField(location, self.vari.name, norm);
         return err;
     };
@@ -97,7 +104,7 @@ pub fn check(
         return err;
     };
     fiel.used = true;
-    var resolve_map: std.StringHashMap(okc.Typ) = .init(ctx.gpa);
+    var resolve_map: std.StringHashMap(Typ) = .init(ctx.gpa);
     defer resolve_map.deinit();
     for (struc.generics, name.generics) |generic, typ| {
         try resolve_map.put(generic.name, typ);
@@ -109,12 +116,12 @@ pub fn check(
 }
 
 fn checkForSlice(
-    slice: okc.Typ.Slice,
+    slice: Typ.Slice,
     mutable: bool,
     name: []const u8,
-    location: okc.Location,
-    failer: *okc.Failer,
-) !okc.Expr.Info {
+    location: Location,
+    failer: *Failer,
+) !Expr.Info {
     if (std.mem.eql(u8, name, "ptr")) {
         return .{
             .typ = .{ .slice = .{

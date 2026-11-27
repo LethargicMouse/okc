@@ -5,13 +5,12 @@ const okc = @import("okc");
 io: std.Io,
 gpa: std.mem.Allocator,
 arena: *std.heap.ArenaAllocator,
-items: *std.StringHashMap(okc.Item.Info),
 program: *okc.Program,
 failer: *okc.Failer,
-mod_name: []const u8,
+mod_id: usize,
 root: []const u8,
 checked_mods: *std.StringHashMap(void),
-check_queue: *std.Deque([]const u8),
+check_queue: *std.Deque(usize),
 
 pub fn loadCtx(self: @This()) okc.Module.Load {
     return .{
@@ -30,10 +29,9 @@ pub fn typCheckCtx(self: @This()) okc.Typ.Check {
     return .{
         .gpa = self.gpa,
         .arena = self.arena,
-        .modules = &self.program.modules,
-        .items = self.items,
+        .program = self.program,
         .failer = self.failer,
-        .mod_name = self.mod_name,
+        .mod_id = self.mod_id,
     };
 }
 
@@ -45,9 +43,8 @@ pub fn stmtCheckCtx(
         .gpa = self.gpa,
         .arena = self.arena,
         .program = self.program,
-        .items = self.items,
         .failer = self.failer,
-        .mod_name = self.mod_name,
+        .mod_id = self.mod_id,
         .header = header,
     };
 }
@@ -57,9 +54,8 @@ pub fn checkExprCtx(self: @This()) okc.Expr.Check {
         .gpa = self.gpa,
         .arena = self.arena,
         .program = self.program,
-        .items = self.items,
         .failer = self.failer,
-        .mod_name = self.mod_name,
+        .mod_id = self.mod_id,
         .context = &.{},
     };
 }

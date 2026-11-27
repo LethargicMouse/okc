@@ -68,7 +68,7 @@ pub fn check(self: *@This(), ctx: *Check) error{OutOfMemory}!okc.ControlFlow {
         .unre => .never,
         .brek => brek.check(self.location, ctx.*),
         .ret => |*ret| ret.check(self.location, ctx),
-        .expr => |*expr| Expr.check(expr, ctx.exprCheckCtx()),
+        .expr => |*expr| expr.check(ctx.exprCheckCtx()),
         .declare => |*named| named.check(self.location, ctx),
         .op_assign => |*op_assign| op_assign.check(ctx.exprCheckCtx()),
         .assign => |*assign| assign.check(ctx.exprCheckCtx()),

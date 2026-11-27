@@ -1,4 +1,12 @@
-const okc = @import("okc");
+const Codegen = @import("Codegen.zig");
+const Failer = @import("Failer.zig");
+const Location = @import("Location.zig");
+const Parser = @import("Parser.zig");
+const Typ = @import("typ.zig").Typ;
+const Val = @import("val.zig").Val;
+
+location: Location,
+kind: Kind,
 
 pub const Array = @import("Expr/Array.zig");
 pub const Binary = @import("Expr/Binary.zig");
@@ -25,10 +33,9 @@ pub const Unary = @import("Expr/unary.zig").Unary;
 pub const Undef = @import("Expr/Undef.zig");
 pub const Var = @import("Expr/Var.zig");
 
-location: okc.Location,
-kind: Kind,
+const Expr = @This();
 
-pub fn parsePosted(ctx: *okc.Parser, mode: okc.Parser.Mode) error{ OutOfMemory, ParseFailed }!@This() {
+pub fn parsePosted(ctx: *Parser, mode: Parser.Mode) error{ OutOfMemory, ParseFailed }!Expr {
     var res = try parseAtom(ctx, mode);
     while (try ctx.maybe(Postfix.parse, .{})) |postfix| {
         switch (postfix.kind) {
@@ -97,13 +104,13 @@ pub fn parsePosted(ctx: *okc.Parser, mode: okc.Parser.Mode) error{ OutOfMemory, 
     return res;
 }
 
-pub fn parsePrior(ctx: *okc.Parser, prior: u8, mode: okc.Parser.Mode) error{
+pub fn parsePrior(ctx: *Parser, prior: u8, mode: Parser.Mode) error{
     OutOfMemory,
     ParseFailed,
-}!okc.Expr {
+}!Expr {
     var res = try parsePosted(ctx, mode);
     while (try Binary.Postfix.parse(ctx, prior)) |bin_postfix| {
-        const binary = try ctx.arena.allocator().create(okc.Expr.Binary);
+        const binary = try ctx.arena.allocator().create(Expr.Binary);
         binary.* = .{
             .left = res,
             .kind = bin_postfix.kind,
@@ -117,24 +124,24 @@ pub fn parsePrior(ctx: *okc.Parser, prior: u8, mode: okc.Parser.Mode) error{
     return res;
 }
 
-fn parsePar(ctx: *okc.Parser) !okc.Expr {
+fn parsePar(ctx: *Parser) !Expr {
     const start = ctx.getLocation();
     try ctx.expect(.parl, .quiet);
-    var expr: okc.Expr = try .parse(ctx, .loud);
+    var expr: Expr = try .parse(ctx, .loud);
     const end = ctx.getLocation();
     try ctx.expect(.parr, .loud);
     expr.location = start.combine(end);
     return expr;
 }
 
-pub fn parse(ctx: *okc.Parser, mode: okc.Parser.Mode) !@This() {
+pub fn parse(ctx: *Parser, mode: Parser.Mode) !Expr {
     return parsePrior(ctx, 0, mode);
 }
 
 pub fn parseAtom(
-    ctx: *okc.Parser,
-    mode: okc.Parser.Mode,
-) error{ ParseFailed, OutOfMemory }!okc.Expr {
+    ctx: *Parser,
+    mode: Parser.Mode,
+) error{ ParseFailed, OutOfMemory }!Expr {
     return ctx.either(.{
         Sizeof.parseExpr,
         Member.parseExpr,
@@ -152,7 +159,7 @@ pub fn parseAtom(
     };
 }
 
-fn parseLiteral(ctx: *okc.Parser) error{ OutOfMemory, ParseFailed }!@This() {
+fn parseLiteral(ctx: *Parser) error{ OutOfMemory, ParseFailed }!Expr {
     const location = ctx.getLocation();
     const kind: Kind = switch (ctx.tokens[ctx.cursor].lexeme) {
         .name => |name| .{ .vari = .{ .name = name } },
@@ -169,7 +176,7 @@ fn parseLiteral(ctx: *okc.Parser) error{ OutOfMemory, ParseFailed }!@This() {
     return .{ .location = location, .kind = kind };
 }
 
-pub fn genRef(self: @This(), ctx: *okc.Codegen) error{ WriteFailed, OutOfMemory }!okc.Val.Ref {
+pub fn genRef(self: Expr, ctx: *Codegen) error{ WriteFailed, OutOfMemory }!Val.Ref {
     switch (self.kind) {
         .nulll => unreachable,
         .i_array => unreachable,
@@ -201,7 +208,7 @@ pub fn genRef(self: @This(), ctx: *okc.Codegen) error{ WriteFailed, OutOfMemory 
     }
 }
 
-pub fn gen(self: @This(), ctx: *okc.Codegen) error{ OutOfMemory, WriteFailed }!okc.Val.Typed {
+pub fn gen(self: Expr, ctx: *Codegen) error{ OutOfMemory, WriteFailed }!Val.Typed {
     return switch (self.kind) {
         .nulll => unreachable,
         .i_array => |array| array.gen(ctx),
@@ -235,7 +242,7 @@ pub fn gen(self: @This(), ctx: *okc.Codegen) error{ OutOfMemory, WriteFailed }!o
     };
 }
 
-pub fn genConst(self: @This(), ctx: *okc.Codegen) error{ OutOfMemory, WriteFailed }!okc.Typ {
+pub fn genConst(self: Expr, ctx: *Codegen) error{ OutOfMemory, WriteFailed }!Typ {
     switch (self.kind) {
         .str => |str| return str.genConst(ctx),
         .named_struc => |struc| return struc.bare.genConst(ctx),
@@ -245,7 +252,7 @@ pub fn genConst(self: @This(), ctx: *okc.Codegen) error{ OutOfMemory, WriteFaile
     }
 }
 
-pub fn genInt(self: @This(), ctx: *okc.Codegen) !u64 {
+pub fn genInt(self: Expr, ctx: *Codegen) !u64 {
     switch (self.kind) {
         .field => |field| {
             // it is enum
@@ -262,7 +269,7 @@ pub fn genInt(self: @This(), ctx: *okc.Codegen) !u64 {
     }
 }
 
-fn checkComptime(self: @This(), failer: *okc.Failer) void {
+fn checkComptime(self: Expr, failer: *Failer) void {
     switch (self.kind) {
         .nulll => unreachable,
         .i_array => unreachable,
@@ -299,13 +306,13 @@ fn checkComptime(self: @This(), failer: *okc.Failer) void {
     }
 }
 
-pub fn checkConst(self: *@This(), hint: okc.Expr.Hint, ctx: Check) !okc.Typ {
+pub fn checkConst(self: *Expr, hint: Expr.Hint, ctx: Check) !Typ {
     const info = try self.check(hint, ctx);
     self.checkComptime(ctx.failer);
     return info.typ;
 }
 
-pub fn check(self: *@This(), hint: okc.Expr.Hint, ctx: Check) error{OutOfMemory}!okc.Expr.Info {
+pub fn check(self: *Expr, hint: Expr.Hint, ctx: Check) error{OutOfMemory}!Expr.Info {
     return switch (self.kind) {
         .nulll => unreachable,
         .i_array => |*array| array.check(hint.typ, self.location, ctx),
@@ -350,16 +357,16 @@ pub fn check(self: *@This(), hint: okc.Expr.Hint, ctx: Check) error{OutOfMemory}
 }
 
 pub const Hint = struct {
-    typ: okc.Typ = .any,
+    typ: Typ = .any,
     mutable: bool = false,
 };
 
 pub const Checked = struct {
     info: Info,
-    expr: *okc.Expr,
+    expr: *Expr,
 };
 
-pub fn markMutable(self: @This(), ctx: okc.Expr.Check) void {
+pub fn markMutable(self: Expr, ctx: Expr.Check) void {
     switch (self.kind) {
         .vari => |vari| vari.markMutable(ctx),
         else => {},

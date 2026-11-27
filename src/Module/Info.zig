@@ -4,7 +4,18 @@ const okc = @import("okc");
 
 items: std.StringHashMap(okc.Item.Info),
 
-pub fn checkMain(self: @This(), location: okc.Location, ctx: okc.Module.Check) void {
+const Info = @This();
+
+pub fn getCurrent(ctx: anytype) *Info {
+    return &ctx.program.modules.items[ctx.mod_id];
+}
+
+pub fn getNamed(name: []const u8, ctx: anytype) ?Info {
+    const index = ctx.program.map.get(name) orelse return null;
+    return ctx.program.modules.items[index];
+}
+
+pub fn checkMain(self: Info, location: okc.Location, ctx: okc.Module.Check) void {
     const item = self.items.getPtr("main") orelse {
         ctx.failer.fail(location, "`main` function not found", .{});
         return;
@@ -15,20 +26,20 @@ pub fn checkMain(self: @This(), location: okc.Location, ctx: okc.Module.Check) v
     item.used = true;
 }
 
-pub fn checkUsage(self: @This(), failer: *okc.Failer) void {
+pub fn checkUsage(self: Info, failer: *okc.Failer) void {
     var iter = self.items.iterator();
     while (iter.next()) |entry| {
         entry.value_ptr.checkUsage(entry.key_ptr.*, failer);
     }
 }
 
-pub fn init(gpa: std.mem.Allocator) @This() {
+pub fn init(gpa: std.mem.Allocator) Info {
     return .{
         .items = .init(gpa),
     };
 }
 
-pub fn deinit(self: *@This(), gpa: std.mem.Allocator) void {
+pub fn deinit(self: *Info, gpa: std.mem.Allocator) void {
     var iter = self.items.valueIterator();
     while (iter.next()) |item| {
         item.kind.deinit(gpa);

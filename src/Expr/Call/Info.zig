@@ -1,14 +1,17 @@
 const std = @import("std");
 
-const okc = @import("okc");
+const Expr = @import("../../Expr.zig");
+const Item = @import("../../Item.zig");
+const Location = @import("../../Location.zig");
+const Typ = @import("../../typ.zig").Typ;
 
-callee_typ: okc.Typ,
-args: []okc.Expr,
-context: okc.Expr.Call.Context,
-maybe_first: ?okc.Expr.Checked,
-location: okc.Location,
+callee_typ: Typ,
+args: []Expr,
+context: Expr.Call.Context,
+maybe_first: ?Expr.Checked,
+location: Location,
 
-pub fn check(self: @This(), hint: okc.Typ, ctx: okc.Expr.Check) !okc.Expr.Info {
+pub fn check(self: @This(), hint: Typ, ctx: Expr.Check) !Expr.Info {
     const fun = self.callee_typ.getFun(self.location, ctx.failer) orelse {
         for (self.args) |*arg| {
             _ = try arg.check(.{}, ctx);
@@ -26,12 +29,12 @@ pub fn check(self: @This(), hint: okc.Typ, ctx: okc.Expr.Check) !okc.Expr.Info {
         var fstyp = first.info.typ;
         if (fun.params[0] == .ptr and first.info.typ != .ptr) {
             fstyp = .{ .ptr = .{
-                .typ = try okc.Typ.memo.box(first.info.typ, ctx.arena),
+                .typ = try Typ.memo.box(first.info.typ, ctx.arena),
                 .mutable = first.info.mutable,
             } };
             if (first.info.mutable) {
                 first.expr.markMutable(ctx);
-                const ptr = try ctx.arena.allocator().create(okc.Expr.Ptr);
+                const ptr = try ctx.arena.allocator().create(Expr.Ptr);
                 ptr.* = .{ .expr = first.expr.* };
                 first.expr.kind = .{ .ptr = ptr };
             }
@@ -51,7 +54,7 @@ pub fn check(self: @This(), hint: okc.Typ, ctx: okc.Expr.Check) !okc.Expr.Info {
         const info = try arg.check(.{ .typ = param }, ctx);
         _ = info.typ.unify(param, arg.location, ctx.failer);
     }
-    var defined: std.StringHashMap(okc.Location) = .init(ctx.gpa);
+    var defined: std.StringHashMap(Location) = .init(ctx.gpa);
     defer defined.deinit();
     for (self.context.fields) |*field| {
         for (fun.context) |param| {
@@ -75,7 +78,7 @@ pub fn check(self: @This(), hint: okc.Typ, ctx: okc.Expr.Check) !okc.Expr.Info {
             for (ctx.context) |outer| {
                 if (std.mem.eql(u8, outer.name, param.name)) {
                     _ = outer.typ.unify(param.typ, self.location, ctx.failer);
-                    ctx.items.getPtr(outer.name).?.used = true;
+                    Item.Info.getNamed(outer.name, ctx).?.used = true;
                     break;
                 }
             } else {

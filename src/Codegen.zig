@@ -19,7 +19,8 @@ generated: okc.HashMap(okc.Typ.Name, void),
 resolve_map: std.StringHashMap(okc.Typ),
 counter: okc.Counter = .init(),
 modules: std.StringHashMap(*okc.Module.GenInfo),
-ast_modules: std.StringHashMap(okc.Module),
+ast_modules: []const okc.Module,
+mods_map: std.StringHashMap(usize),
 context: []const okc.Item.Fun.Param = &.{},
 defers: std.ArrayList(*const okc.Stmt) = .empty,
 
@@ -28,7 +29,8 @@ pub fn init(
         io: std.Io,
         gpa: std.mem.Allocator,
         arena: *std.heap.ArenaAllocator,
-        ast_modules: std.StringHashMap(okc.Module),
+        ast_modules: []const okc.Module,
+        mods_map: std.StringHashMap(usize),
         write_buf: []u8,
         path: []const u8,
     },
@@ -44,6 +46,7 @@ pub fn init(
         .arena = ctx.arena,
         .file = file,
         .ast_modules = ctx.ast_modules,
+        .mods_map = ctx.mods_map,
         .modules = .init(ctx.gpa),
         .resolve_map = .init(ctx.gpa),
         .writer = file.writer(ctx.io, ctx.write_buf),
@@ -63,6 +66,7 @@ pub fn deinit(self: *@This()) void {
     while (structs_iter.next()) |info| {
         info.deinit(self.gpa);
     }
+    self.gpa.free(self.ast_modules);
     self.typ_decls.deinit();
     self.modules.deinit();
     self.vars.deinit();

@@ -1,19 +1,27 @@
 const std = @import("std");
 
-const okc = @import("okc");
+const Expr = @import("../Expr.zig");
+const Failer = @import("../Failer.zig");
+const Item = @import("../Item.zig");
+const Location = @import("../Location.zig");
+const Module = @import("../Module.zig");
+const Program = @import("../Program.zig");
+const Stmt = @import("../Stmt.zig");
+const Typ = @import("../typ.zig").Typ;
 
 gpa: std.mem.Allocator,
 arena: *std.heap.ArenaAllocator,
-program: *okc.Program,
-items: *std.StringHashMap(okc.Item.Info),
+program: *Program,
 vars_stack: std.ArrayList([]const u8) = .empty,
-defers: std.ArrayList(*const okc.Stmt) = .empty,
+defers: std.ArrayList(*const Stmt) = .empty,
 loops_nested: u16 = 0,
-failer: *okc.Failer,
-mod_name: []const u8,
-header: okc.Item.Fun.Header,
+failer: *Failer,
+mod_id: usize,
+header: Item.Fun.Header,
 
-pub fn deinit(self: *@This()) void {
+const Check = @This();
+
+pub fn deinit(self: *Check) void {
     self.freeVars(0);
     self.vars_stack.deinit(self.gpa);
     self.defers.deinit(self.gpa);
@@ -21,17 +29,17 @@ pub fn deinit(self: *@This()) void {
 }
 
 pub fn declare(
-    self: *@This(),
+    ctx: *Check,
     name: []const u8,
-    location: okc.Location,
-    vari: okc.Stmt.Declare.Info,
+    location: Location,
+    vari: Stmt.Declare.Info,
 ) !void {
-    if (self.items.get(name)) |prev| {
-        self.failer.alreadyDeclared(location, name, prev.location);
+    if (Item.Info.getNamed(name, ctx)) |prev| {
+        ctx.failer.alreadyDeclared(location, name, prev.location);
         return;
     }
-    try self.vars_stack.append(self.gpa, name);
-    try self.items.put(name, .{
+    try ctx.vars_stack.append(ctx.gpa, name);
+    try Module.Info.getCurrent(ctx).items.put(name, .{
         .public = false,
         .used = false,
         .location = location,
@@ -39,37 +47,35 @@ pub fn declare(
     });
 }
 
-pub fn exprCheckCtx(self: @This()) okc.Expr.Check {
+pub fn exprCheckCtx(self: Check) Expr.Check {
     return .{
         .gpa = self.gpa,
         .arena = self.arena,
         .program = self.program,
-        .items = self.items,
         .failer = self.failer,
-        .mod_name = self.mod_name,
+        .mod_id = self.mod_id,
         .context = self.header.context,
     };
 }
 
-pub fn typCheckCtx(self: @This()) okc.Typ.Check {
+pub fn typCheckCtx(self: Check) Typ.Check {
     return .{
         .gpa = self.gpa,
         .failer = self.failer,
-        .modules = &self.program.modules,
-        .mod_name = self.mod_name,
+        .program = self.program,
+        .mod_id = self.mod_id,
         .arena = self.arena,
-        .items = self.items,
     };
 }
 
-pub fn freeVars(self: *@This(), rbp: usize) void {
+pub fn freeVars(self: *Check, rbp: usize) void {
     for (self.vars_stack.items[rbp..]) |name| {
         self.freeVar(name);
     }
     self.vars_stack.shrinkRetainingCapacity(rbp);
 }
 
-pub fn freeVar(self: @This(), name: []const u8) void {
-    const item = self.items.fetchRemove(name).?.value;
-    item.checkUsage(name, self.failer);
+pub fn freeVar(ctx: Check, name: []const u8) void {
+    const item = Module.Info.getCurrent(ctx).items.fetchRemove(name).?.value;
+    item.checkUsage(name, ctx.failer);
 }

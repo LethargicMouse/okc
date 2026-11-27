@@ -8,10 +8,10 @@ arena: *std.heap.ArenaAllocator,
 program: *okc.Program,
 failer: *okc.Failer,
 checked_mods: *std.StringHashMap(void),
-check_queue: *std.Deque([]const u8),
+check_queue: *std.Deque(usize),
 root: []const u8,
 
-pub fn moduleCheckCtx(self: @This(), name: []const u8) okc.Module.Check {
+pub fn moduleCheckCtx(self: @This(), id: usize) okc.Module.Check {
     return .{
         .io = self.io,
         .gpa = self.gpa,
@@ -21,7 +21,7 @@ pub fn moduleCheckCtx(self: @This(), name: []const u8) okc.Module.Check {
         .root = self.root,
         .check_queue = self.check_queue,
         .checked_mods = self.checked_mods,
-        .name = name,
+        .mod_id = id,
     };
 }
 

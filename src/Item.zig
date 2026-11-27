@@ -1,6 +1,14 @@
 const std = @import("std");
 
-const okc = @import("okc");
+const Location = @import("Location.zig");
+const Module = @import("Module.zig");
+const Parser = @import("Parser.zig");
+const Stmt = @import("Stmt.zig");
+
+name: []const u8,
+public: bool,
+kind: Kind,
+location: Location,
 
 pub const Check = @import("Item/Check.zig");
 pub const Const = @import("Item/Const.zig");
@@ -10,27 +18,24 @@ pub const Info = @import("Item/Info.zig");
 pub const TypAlias = @import("Item/TypAlias.zig");
 pub const TypDecl = @import("Item/TypDecl.zig");
 
-name: []const u8,
-public: bool,
-kind: Kind,
-location: okc.Location,
+const Item = @This();
 
-pub fn parseGenerics(ctx: *okc.Parser) ![]const okc.Item.Generic {
+pub fn parseGenerics(ctx: *Parser) ![]const Item.Generic {
     try ctx.expect(.les, .quiet);
-    const res = try ctx.sep(okc.Item.Generic.parse, .{});
+    const res = try ctx.sep(Item.Generic.parse, .{});
     try ctx.expect(.mor, .loud);
     return res;
 }
 
-fn parseUsePath(ctx: *okc.Parser) ![]const u8 {
+fn parseUsePath(ctx: *Parser) ![]const u8 {
     const name = try ctx.parseName(.quiet);
     try ctx.expect(.dot, .quiet);
     return name;
 }
 
-fn parseUse(ctx: *okc.Parser) !@This() {
+fn parseUse(ctx: *Parser) !Item {
     var public = false;
-    if (try ctx.maybe(okc.Parser.expect, .{ .pubb, .quiet }) != null) public = true;
+    if (try ctx.maybe(Parser.expect, .{ .pubb, .quiet }) != null) public = true;
     try ctx.expect(.use, .quiet);
     const path = try ctx.many(parseUsePath, .{});
     const location = ctx.getLocation();
@@ -44,7 +49,7 @@ fn parseUse(ctx: *okc.Parser) !@This() {
     };
 }
 
-pub fn parse(ctx: *okc.Parser) error{ OutOfMemory, ParseFailed }!@This() {
+pub fn parse(ctx: *Parser) error{ OutOfMemory, ParseFailed }!Item {
     return ctx.either(.{
         Fun.parseItem,
         TypDecl.parseItem,
@@ -58,21 +63,24 @@ pub fn parse(ctx: *okc.Parser) error{ OutOfMemory, ParseFailed }!@This() {
     };
 }
 
-pub fn reg(self: *@This(), ctx: Check) !void {
-    const kind: okc.Item.Info.Kind = switch (self.kind) {
+pub fn reg(self: *Item, ctx: Check) !void {
+    const kind: Item.Info.Kind = switch (self.kind) {
         .typ_alias => |alias| .{ .alias = alias },
         .ext_fun => |*ext_fun| .{ .fun = try ext_fun.header.makeInfo(ctx) },
         .typ_decl => |typ| .{ .typ_decl = try typ.makeInfo(ctx) },
         .fun => |*fun| .{ .fun = try fun.header.makeInfo(ctx) },
         .constant => |*constt| .{ .vari = try constt.reg(ctx) },
-        .use => |path| .{ .module = try okc.Module.load(path, self.name, self.location, ctx.loadCtx()) },
+        .use => |path| .{ .module = try Module.load(path, self.name, self.location, ctx.loadCtx()) },
     };
-    const name = if (std.mem.eql(u8, self.name, "Self")) ctx.mod_name else self.name;
-    if (ctx.items.get(name)) |prev| {
+    const name = if (std.mem.eql(u8, self.name, "Self"))
+        Module.getName(ctx)
+    else
+        self.name;
+    if (Info.getNamed(name, ctx)) |prev| {
         ctx.failer.alreadyDeclared(self.location, self.name, prev.location);
         return;
     }
-    try ctx.items.put(name, .{
+    try Module.Info.getCurrent(ctx).items.put(name, .{
         .public = self.public,
         .used = self.public,
         .location = self.location,
@@ -80,10 +88,10 @@ pub fn reg(self: *@This(), ctx: Check) !void {
     });
     if (std.mem.eql(u8, self.name, "Self")) {
         for (self.kind.typ_decl.generics) |generic| {
-            if (ctx.items.get(generic.name)) |prev| {
+            if (Info.getNamed(generic.name, ctx)) |prev| {
                 ctx.failer.alreadyDeclared(generic.location, generic.name, prev.location);
             }
-            try ctx.items.put(generic.name, .{
+            try Module.Info.getCurrent(ctx).items.put(generic.name, .{
                 .public = false,
                 .used = true,
                 .location = self.location,
@@ -97,7 +105,7 @@ pub fn reg(self: *@This(), ctx: Check) !void {
     }
 }
 
-pub fn regGenerics(generics: []const okc.Item.Generic, musage: ?std.bit_set.Dynamic, ctx: *okc.Stmt.Check) !void {
+pub fn regGenerics(generics: []const Item.Generic, musage: ?std.bit_set.Dynamic, ctx: *Stmt.Check) !void {
     for (generics, 0..) |generic, i| {
         try ctx.declare(generic.name, generic.location, .{
             .typ = .typ,
@@ -105,17 +113,17 @@ pub fn regGenerics(generics: []const okc.Item.Generic, musage: ?std.bit_set.Dyna
             .mutable = false,
         });
         if (musage) |usage| {
-            ctx.items.getPtr(generic.name).?.used = usage.isSet(i);
+            Info.getNamed(generic.name, ctx).?.used = usage.isSet(i);
         }
     }
 }
 
-pub fn check(self: @This(), ctx: Check) error{OutOfMemory}!void {
+pub fn check(self: Item, ctx: Check) error{OutOfMemory}!void {
     switch (self.kind) {
         .typ_alias, .constant, .typ_decl, .ext_fun, .use => {},
         .fun => |fun| try fun.check(
             self.location,
-            ctx.items.get(self.name).?.kind.fun.generics_usage,
+            Info.getNamed(self.name, ctx).?.kind.fun.generics_usage,
             ctx,
         ),
     }
@@ -123,7 +131,7 @@ pub fn check(self: @This(), ctx: Check) error{OutOfMemory}!void {
 
 pub const Kind = union(enum) {
     constant: Const,
-    ext_fun: okc.Item.Fun.Extern,
+    ext_fun: Item.Fun.Extern,
     fun: Fun,
     typ_alias: TypAlias,
     typ_decl: TypDecl,

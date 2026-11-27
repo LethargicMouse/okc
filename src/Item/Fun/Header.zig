@@ -1,22 +1,24 @@
 const std = @import("std");
 
-const okc = @import("okc");
+const Item = @import("../../Item.zig");
+const Typ = @import("../../typ.zig").Typ;
+const Parser = @import("../../Parser.zig");
 
-generics: []const okc.Item.Generic,
-params: []okc.Item.Fun.Param,
-context: []okc.Item.Fun.Param,
-ret_typ: okc.Typ,
+generics: []const Item.Generic,
+params: []Item.Fun.Param,
+context: []Item.Fun.Param,
+ret_typ: Typ,
 
-pub fn parse(ctx: *okc.Parser, mode: okc.Parser.Mode) !okc.Item.Fun.Header {
+pub fn parse(ctx: *Parser, mode: Parser.Mode) !Item.Fun.Header {
     try ctx.expect(.fun, mode);
     ctx.tmp_location = ctx.getLocation();
     ctx.tmp_name = try ctx.parseName(.loud);
-    const generics = try ctx.maybe(okc.Item.parseGenerics, .{}) orelse &.{};
+    const generics = try ctx.maybe(Item.parseGenerics, .{}) orelse &.{};
     try ctx.expect(.parl, .loud);
-    const params = try ctx.sep(okc.Item.Fun.Param.parse, .{});
+    const params = try ctx.sep(Item.Fun.Param.parse, .{});
     try ctx.expect(.parr, .loud);
     const context = try ctx.maybe(parseContext, .{}) orelse @constCast(&.{});
-    const ret_typ: okc.Typ = try .parse(ctx);
+    const ret_typ: Typ = try .parse(ctx);
     return .{
         .generics = generics,
         .params = params,
@@ -25,21 +27,21 @@ pub fn parse(ctx: *okc.Parser, mode: okc.Parser.Mode) !okc.Item.Fun.Header {
     };
 }
 
-pub fn parseContext(ctx: *okc.Parser) ![]okc.Item.Fun.Param {
+pub fn parseContext(ctx: *Parser) ![]Item.Fun.Param {
     try ctx.expect(.ctx, .quiet);
     try ctx.expect(.curl, .loud);
-    const params = try ctx.sep(okc.Item.Fun.Param.parse, .{});
+    const params = try ctx.sep(Item.Fun.Param.parse, .{});
     const prev = ctx.tokens[ctx.cursor - 1].lexeme;
-    const endmode: okc.Parser.Mode = if (prev == .comma or prev == .curl) .quiet else .loud;
+    const endmode: Parser.Mode = if (prev == .comma or prev == .curl) .quiet else .loud;
     try ctx.expect(.curr, endmode);
     return params;
 }
 
-pub fn makeInfo(self: *@This(), ctx: okc.Item.Check) !Info {
+pub fn makeInfo(self: *@This(), ctx: Item.Check) !Info {
     // for typ `vars` functionality
     var stmt_ctx = ctx.stmtCheckCtx(self.*);
     defer stmt_ctx.deinit();
-    try okc.Item.regGenerics(self.generics, null, &stmt_ctx);
+    try Item.regGenerics(self.generics, null, &stmt_ctx);
     for (self.params) |*param| {
         param.typ = try param.typ.check(ctx.typCheckCtx());
     }
@@ -49,7 +51,7 @@ pub fn makeInfo(self: *@This(), ctx: okc.Item.Check) !Info {
     self.ret_typ = try self.ret_typ.check(ctx.typCheckCtx());
     var generics_usage: std.bit_set.Dynamic = try .initEmpty(ctx.gpa, self.generics.len);
     for (self.generics, 0..) |generic, i| {
-        generics_usage.setValue(i, ctx.items.get(generic.name).?.used);
+        generics_usage.setValue(i, Item.Info.getNamed(generic.name, ctx).?.used);
     }
     return .{
         .generics_usage = generics_usage,

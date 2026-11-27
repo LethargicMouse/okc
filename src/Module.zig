@@ -7,26 +7,32 @@ pub const GenInfo = @import("Module/GenInfo.zig");
 pub const Info = @import("Module/Info.zig");
 pub const Load = @import("Module/Load.zig");
 
+name: []const u8,
 items: []okc.Item,
 location: okc.Location,
 
-pub fn load(dirs: []const []const u8, name: []const u8, location: okc.Location, ctx: Load) !void {
-    if (ctx.program.modules.contains(name)) {
-        return;
-    }
-    const path = try ctx.makePath(dirs, name, ctx.arena);
-    const module: okc.Module = try .read(ctx.io, ctx.gpa, path, ctx.arena, location);
-    try ctx.program.ast_modules.put(name, module);
-    if (!ctx.checked_mods.contains(name)) {
-        try ctx.check_queue.pushBack(ctx.gpa, name);
-        try ctx.checked_mods.put(name, {});
-    }
-    const res = try module.makeInfo(ctx.moduleCheckCtx(name));
-    try ctx.program.modules.put(name, res);
+pub fn getName(ctx: anytype) []const u8 {
+    return ctx.program.ast_modules.items[ctx.mod_id].name;
 }
 
-fn parseOrDie(ctx: *okc.Parser) error{ OutOfMemory, Handled }!okc.Module {
-    const module = try ctx.maybe(okc.Module.parse, .{}) orelse {
+pub fn load(dirs: []const []const u8, name: []const u8, location: okc.Location, ctx: Load) !void {
+    if (ctx.program.map.contains(name)) {
+        return;
+    }
+    const new_id = ctx.program.modules.items.len;
+    try ctx.program.map.put(name, new_id);
+    const path = try ctx.makePath(dirs, name, ctx.arena);
+    const module: okc.Module = try .read(path, name, ctx.io, ctx.gpa, ctx.arena, location);
+    try ctx.program.ast_modules.append(ctx.gpa, module);
+    try module.makeInfo(ctx.moduleCheckCtx(new_id));
+    if (!ctx.checked_mods.contains(name)) {
+        try ctx.check_queue.pushBack(ctx.gpa, new_id);
+        try ctx.checked_mods.put(name, {});
+    }
+}
+
+fn parseOrDie(name: []const u8, ctx: *okc.Parser) error{ OutOfMemory, Handled }!okc.Module {
+    const module = try ctx.maybe(okc.Module.parse, .{name}) orelse {
         std.log.err("failed to parse {f}\n{f}", .{
             ctx.tokens[ctx.err_cursor].location,
             okc.Parser.ErrMsgsPrinter{
@@ -45,12 +51,13 @@ fn parseOrDie(ctx: *okc.Parser) error{ OutOfMemory, Handled }!okc.Module {
     return module;
 }
 
-fn parse(ctx: *okc.Parser) !@This() {
+fn parse(ctx: *okc.Parser, name: []const u8) !@This() {
     const items = try ctx.many(okc.Item.parse, .{});
     const location = ctx.getLocation();
     std.debug.assert(location.start.line == location.end.line);
     try ctx.expect(.eof, .quiet);
     return .{
+        .name = name,
         .items = items,
         .location = location,
     };
@@ -89,19 +96,18 @@ pub fn makeGenInfo(self: @This(), gpa: std.mem.Allocator, name: []const u8) !*Ge
     return res;
 }
 
-pub fn makeInfo(self: @This(), ctx: Check) error{ OutOfMemory, Handled }!Info {
-    var res: Info = .init(ctx.gpa);
-    errdefer res.deinit(ctx.gpa);
+pub fn makeInfo(self: @This(), ctx: Check) error{ OutOfMemory, Handled }!void {
+    try ctx.program.modules.append(ctx.gpa, .init(ctx.gpa));
     for (self.items) |*item| {
-        try item.reg(ctx.itemCheckCtx(&res.items));
+        try item.reg(ctx.itemCheckCtx());
     }
-    return res;
 }
 
 pub fn read(
+    path: []const u8,
+    name: []const u8,
     io: std.Io,
     gpa: std.mem.Allocator,
-    path: []const u8,
     arena: *std.heap.ArenaAllocator,
     location: ?okc.Location,
 ) !@This() {
@@ -110,28 +116,18 @@ pub fn read(
     const tokens = try lexer.lex(gpa);
     var parser: okc.Parser = .init(gpa, arena, tokens);
     defer parser.deinit();
-    return .parseOrDie(&parser);
+    return .parseOrDie(name, &parser);
 }
 
-pub fn check(self: @This(), info: *Info, kind: Kind, ctx: Check) !void {
+pub fn check(self: @This(), kind: Kind, ctx: Check) !void {
+    std.log.debug("Module.check {s}", .{getName(ctx)});
     for (self.items) |item| {
-        try item.check(ctx.itemCheckCtx(&info.items));
+        try item.check(ctx.itemCheckCtx());
     }
     if (kind == .main) {
-        info.checkMain(self.location, ctx);
+        Info.getCurrent(ctx).checkMain(self.location, ctx);
     }
-    info.checkUsage(ctx.failer);
-}
-
-pub fn getMembers(
-    name: []const u8,
-    ctx: okc.Expr.Check,
-) ?*std.StringHashMap(okc.Item.Info) {
-    const item = ctx.items.getPtr(name).?;
-    switch (item.kind) {
-        .module => return &ctx.program.modules.getPtr(name).?.items,
-        else => return null,
-    }
+    Info.getCurrent(ctx).checkUsage(ctx.failer);
 }
 
 pub const Kind = enum {

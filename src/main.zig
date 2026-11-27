@@ -24,7 +24,7 @@ pub const Typ = @import("typ.zig").Typ;
 pub const Val = @import("val.zig").Val;
 
 pub const std_options: std.Options = .{
-    .log_level = .warn,
+    .log_level = .debug,
 };
 
 pub fn main(init: std.process.Init) u8 {
@@ -90,14 +90,14 @@ pub fn compile(io: std.Io, gpa: std.mem.Allocator, path: []const u8) !void {
     Typ.memo = .init(gpa);
     defer Typ.memo.deinit();
 
-    const module: Module = try .read(io, gpa, path, &arena, null);
-
     const root = std.Io.Dir.path.dirname(path) orelse ".";
+    const name = std.Io.Dir.path.stem(path);
+    const module: Module = try .read(path, name, io, gpa, &arena, null);
     var failer: Failer = .init();
     var program: Program = .init(gpa);
     defer program.deinit(gpa);
-    const name = std.Io.Dir.path.stem(path);
-    var check_queue: std.Deque([]const u8) = .empty;
+    try program.ast_modules.append(gpa, module);
+    var check_queue = std.Deque(usize).empty;
     defer check_queue.deinit(gpa);
     var checked: std.StringHashMap(void) = .init(gpa);
     defer checked.deinit();
@@ -110,18 +110,13 @@ pub fn compile(io: std.Io, gpa: std.mem.Allocator, path: []const u8) !void {
         .checked_mods = &checked,
         .check_queue = &check_queue,
         .root = root,
-        .name = name,
+        .mod_id = 0,
     };
-    var info = try module.makeInfo(check_ctx);
-    defer info.deinit(gpa);
-    try module.check(&info, .main, check_ctx);
-    while (check_queue.popFront()) |mod_name| {
-        check_ctx.name = mod_name;
-        try program.ast_modules.get(mod_name).?.check(
-            program.modules.getPtr(mod_name).?,
-            .simple,
-            check_ctx,
-        );
+    try module.makeInfo(check_ctx);
+    try module.check(.main, check_ctx);
+    while (check_queue.popFront()) |mod_id| {
+        check_ctx.mod_id = mod_id;
+        try program.ast_modules.items[mod_id].check(.simple, check_ctx);
     }
     try failer.ensureNoErrors();
 
@@ -135,7 +130,8 @@ pub fn compile(io: std.Io, gpa: std.mem.Allocator, path: []const u8) !void {
         .io = io,
         .gpa = gpa,
         .arena = &arena,
-        .ast_modules = program.ast_modules,
+        .ast_modules = try program.ast_modules.toOwnedSlice(gpa),
+        .mods_map = program.map,
         .write_buf = &write_buf,
         .path = out_ll_path,
     });

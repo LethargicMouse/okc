@@ -1,28 +1,35 @@
 const std = @import("std");
 
-const okc = @import("okc");
+const Codegen = @import("../Codegen.zig");
+const Expr = @import("../Expr.zig");
+const Item = @import("../Item.zig");
+const Location = @import("../Location.zig");
+const Module = @import("../Module.zig");
+const Parser = @import("../Parser.zig");
+const Typ = @import("../typ.zig").Typ;
+const Val = @import("../val.zig").Val;
 
 name: []const u8,
 kind: Kind = .simple,
 
-pub fn markMutable(self: @This(), ctx: okc.Expr.Check) void {
+pub fn markMutable(self: @This(), ctx: Expr.Check) void {
     std.log.debug("mark `{s}` as mutable", .{self.name});
-    ctx.items.getPtr(self.name).?.kind.vari.mutated = true;
+    Item.Info.getNamed(self.name, ctx).?.kind.vari.mutated = true;
 }
 
-pub fn parse(ctx: *okc.Parser, mode: okc.Parser.Mode) !@This() {
+pub fn parse(ctx: *Parser, mode: Parser.Mode) !@This() {
     const name = try ctx.parseName(mode);
     return .{ .name = name };
 }
 
-pub fn genRefIn(self: @This(), typ: okc.Typ.Name, ctx: *okc.Codegen) !okc.Val.Ref {
+pub fn genRefIn(self: @This(), typ: Typ.Name, ctx: *Codegen) !Val.Ref {
     const item = ctx.module.items.get(typ.name).?;
     switch (item) {
         .typ_decl => |decl| {
             try decl.gen(typ, ctx);
             const index = ctx.typ_decls.get(typ).?
                 .variants.get(self.name).?;
-            var res: okc.Val.Typed = .{
+            var res: Val.Typed = .{
                 .typ = .{ .name = typ },
                 .bare = .undef,
             };
@@ -42,7 +49,7 @@ pub fn genRefIn(self: @This(), typ: okc.Typ.Name, ctx: *okc.Codegen) !okc.Val.Re
     }
 }
 
-pub fn genRef(self: @This(), ctx: *okc.Codegen) !okc.Val.Ref {
+pub fn genRef(self: @This(), ctx: *Codegen) !Val.Ref {
     switch (self.kind) {
         .fun => |fun| {
             const val = try fun.gen(self.name, ctx);
@@ -55,7 +62,7 @@ pub fn genRef(self: @This(), ctx: *okc.Codegen) !okc.Val.Ref {
         .simple => {
             std.log.debug("var ref `{s}`", .{self.name});
             return ctx.vars.get(self.name) orelse {
-                try okc.Item.Const.genNamed(self.name, ctx);
+                try Item.Const.genNamed(self.name, ctx);
                 return .{
                     .inner_typ = ctx.consts.get(self.name).?,
                     .val = .{ .global = .{ .name = self.name } },
@@ -65,7 +72,7 @@ pub fn genRef(self: @This(), ctx: *okc.Codegen) !okc.Val.Ref {
     }
 }
 
-pub fn gen(self: @This(), ctx: *okc.Codegen) !okc.Val.Typed {
+pub fn gen(self: @This(), ctx: *Codegen) !Val.Typed {
     switch (self.kind) {
         .fun => |fun| return fun.gen(self.name, ctx),
         .typ => return .{
@@ -81,16 +88,16 @@ pub fn gen(self: @This(), ctx: *okc.Codegen) !okc.Val.Typed {
 
 pub fn checkIn(
     self: *@This(),
-    typ: okc.Typ,
-    location: okc.Location,
+    typ: Typ,
+    location: Location,
     mutability: Mutability,
-    ctx: okc.Expr.Check,
-) !okc.Expr.Info {
+    ctx: Expr.Check,
+) !Expr.Info {
     const name_typ = if (typ == .name) typ.name else {
         ctx.failer.noMember(location, self.name, typ);
         return .{ .typ = .err, .mutable = true };
     };
-    const item = ctx.items.getPtr(name_typ.name).?;
+    const item = Item.Info.getNamed(name_typ.name, ctx).?;
     std.log.debug("item `{s}` used", .{name_typ.name});
     item.used = true;
     if (item.getTypDecl(name_typ, ctx)) |decl| {
@@ -99,7 +106,7 @@ pub fn checkIn(
             return .{ .typ = typ, .mutable = false };
         }
     }
-    if (std.mem.eql(u8, name_typ.name, ctx.mod_name)) {
+    if (std.mem.eql(u8, name_typ.name, Module.getName(ctx))) {
         return self.check(location, mutability, .local, ctx);
     }
     const inner_ctx = ctx.inside(typ) orelse {
@@ -111,14 +118,14 @@ pub fn checkIn(
 
 pub fn check(
     self: *@This(),
-    location: okc.Location,
+    location: Location,
     mutability: Mutability,
     access: Access,
-    ctx: okc.Expr.Check,
-) !okc.Expr.Info {
+    ctx: Expr.Check,
+) !Expr.Info {
     std.log.debug("check var `{s}`", .{self.name});
-    const item = ctx.items.getPtr(self.name) orelse {
-        ctx.failer.notDeclared(location, self.name, ctx.mod_name);
+    const item = Item.Info.getNamed(self.name, ctx) orelse {
+        ctx.failer.notDeclared(location, self.name, Module.getName(ctx));
         return .{ .typ = .err, .mutable = true };
     };
     switch (access) {
@@ -150,7 +157,7 @@ pub fn check(
 }
 
 pub const Kind = union(enum) {
-    fun: okc.Expr.FunMeta,
+    fun: Expr.FunMeta,
     simple,
     typ,
 };

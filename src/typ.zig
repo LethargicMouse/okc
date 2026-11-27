@@ -105,7 +105,7 @@ pub const Typ = union(enum) {
         self: @This(),
         ctx: Check,
     ) error{OutOfMemory}!@This() {
-        std.log.debug("check `{f}`", .{self});
+        std.log.debug("Typ.check {f}", .{self});
         if (self == .name) {
             unreachable;
         }
@@ -426,10 +426,9 @@ pub const Typ = union(enum) {
     pub const Check = struct {
         gpa: std.mem.Allocator,
         arena: *std.heap.ArenaAllocator,
-        items: *std.StringHashMap(okc.Item.Info),
-        modules: *std.StringHashMap(okc.Module.Info),
+        program: *okc.Program,
         failer: *okc.Failer,
-        mod_name: []const u8,
+        mod_id: usize,
     };
 
     pub const Resolve = struct {

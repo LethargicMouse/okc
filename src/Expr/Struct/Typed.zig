@@ -15,8 +15,8 @@ pub fn check(
         .typ = .err,
         .mutable = false,
     };
-    const item = ctx.items.getPtr(self.typ.name) orelse {
-        ctx.failer.notDeclared(location, self.typ.name, ctx.mod_name);
+    const item = okc.Item.Info.getNamed(self.typ.name, ctx) orelse {
+        ctx.failer.notDeclared(location, self.typ.name, okc.Module.getName(ctx));
         return err;
     };
     item.used = true;

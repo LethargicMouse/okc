@@ -2,7 +2,7 @@ use Std;
 use Std.Args.Iter;
 
 type Self {
-    _count: u64,
+    count: u64,
     vector: [*][*]u8,
 }
 

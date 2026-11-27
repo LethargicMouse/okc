@@ -10,7 +10,7 @@ pub fn get(name: []const u8, ctx: *okc.Codegen) !*@This() {
         return mod;
     }
     std.log.debug("new gen mod `{s}`", .{name});
-    const new = try ctx.ast_modules.get(name).?.makeGenInfo(ctx.gpa, name);
+    const new = try ctx.ast_modules[ctx.mods_map.get(name).?].makeGenInfo(ctx.gpa, name);
     try ctx.modules.put(name, new);
     return new;
 }
