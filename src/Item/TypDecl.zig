@@ -1,5 +1,6 @@
 const std = @import("std");
 
+const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
 const Expr = @import("../Expr.zig");
 const Item = @import("../Item.zig");
@@ -18,22 +19,26 @@ generics: []const Item.Generic,
 fields: []Field,
 variants: []const Variant,
 
-pub fn checkTyped(typ: Typ.Name.Located, ctx: Typ.Check) ?Typ {
+pub fn checkTyped(typ: Typ.Name.Located, ctx: *Check) !?Typ {
     std.log.debug("TypDecl.checkTyped {f}", .{typ.bare});
     const name = if (std.mem.eql(u8, typ.bare.name, "Self"))
         Module.getName(ctx)
     else
         typ.bare.name;
-    const item = Item.Info.getNamed(name, ctx) orelse {
+    const item = try Item.Info.getNamed(name, ctx) orelse {
         ctx.failer.notDeclared(typ.location, typ.bare.name, Module.getName(ctx));
         return .err;
     };
     sw: switch (item.kind) {
         .module => {
-            if (Module.Info.getNamed(name, ctx).?.items.get(name)) |self_item| {
-                continue :sw self_item.kind;
+            const module = Module.Info.getNamed(name, ctx).?;
+            if (module.map.get(name)) |id| {
+                item.used = true;
+                std.log.debug("item {s} used", .{name});
+                continue :sw module.items.items[id].kind;
             } else {
-                return null;
+                ctx.failer.notTyp(typ.location, typ.bare.name);
+                return .err;
             }
         },
         .fun => {
@@ -177,22 +182,19 @@ pub fn gen(self: @This(), name: Typ.Name, ctx: *Codegen) !void {
     });
 }
 
-pub fn makeInfo(self: @This(), ctx: Item.Check) !Info {
-    // for typ `vars` functionality
-    var stmt_ctx = ctx.stmtCheckCtx(undefined);
-    defer stmt_ctx.deinit();
-    try Item.regGenerics(self.generics, null, &stmt_ctx);
+pub fn makeInfo(self: @This(), ctx: *Check) !Info {
+    try Item.regGenerics(self.generics, null, ctx);
     var res = Info{
         .generics = self.generics,
         .fields = .init(ctx.gpa),
         .variants = .init(ctx.gpa),
     };
     for (self.fields) |*field| {
-        field.typ = try field.typ.check(ctx.typCheckCtx());
+        field.typ = try field.typ.check(ctx);
         var defaulted = false;
         if (field.default) |*expr| {
-            const expr_typ = try expr.checkConst(.{ .typ = field.typ }, ctx.checkExprCtx());
-            _ = expr_typ.unify(field.typ, expr.location, ctx.failer);
+            const expr_typ = try expr.checkConst(.{ .typ = field.typ }, ctx);
+            _ = expr_typ.unify(field.typ, expr.location, &ctx.failer);
             defaulted = true;
         }
         if (res.fields.get(field.name)) |prev| {

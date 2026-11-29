@@ -1,3 +1,4 @@
+const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
 const Failer = @import("Failer.zig");
 const Location = @import("Location.zig");
@@ -11,7 +12,6 @@ kind: Kind,
 pub const Array = @import("Expr/Array.zig");
 pub const Binary = @import("Expr/Binary.zig");
 pub const Call = @import("Expr/Call.zig");
-pub const Check = @import("Expr/Check.zig");
 pub const Deref = @import("Expr/Deref.zig");
 pub const Elem = @import("Expr/Elem.zig");
 pub const Field = @import("Expr/Field.zig");
@@ -23,6 +23,7 @@ pub const Member = @import("Expr/Member.zig");
 pub const Method = @import("Expr/Method.zig");
 pub const Neg = @import("Expr/Neg.zig");
 pub const Notb = @import("Expr/Notb.zig");
+pub const Null = @import("Expr/Null.zig");
 pub const Postfix = @import("Expr/Postfix.zig");
 pub const Ptr = @import("Expr/Ptr.zig");
 pub const Sizeof = @import("Expr/Sizeof.zig");
@@ -169,7 +170,7 @@ fn parseLiteral(ctx: *Parser) error{ OutOfMemory, ParseFailed }!Expr {
         .fals => .{ .bool = false },
         .char => |c| .{ .char = c },
         .undef => .{ .undef = .{} },
-        .nulll => .nulll,
+        .nulll => .{ .nulll = .{} },
         else => return error.ParseFailed,
     };
     ctx.cursor += 1;
@@ -178,13 +179,13 @@ fn parseLiteral(ctx: *Parser) error{ OutOfMemory, ParseFailed }!Expr {
 
 pub fn genRef(self: Expr, ctx: *Codegen) error{ WriteFailed, OutOfMemory }!Val.Ref {
     switch (self.kind) {
-        .nulll => unreachable,
         .i_array => unreachable,
         .member => |member| return member.genRef(ctx),
         .vari => |vari| return vari.genRef(ctx),
         .field => |field| return field.genRef(ctx),
         .elem => |elem| return elem.genRef(ctx),
         .deref => |deref| return deref.genRef(ctx),
+        .nulll,
         .subslice,
         .sizeof,
         .call,
@@ -306,21 +307,21 @@ fn checkComptime(self: Expr, failer: *Failer) void {
     }
 }
 
-pub fn checkConst(self: *Expr, hint: Expr.Hint, ctx: Check) !Typ {
-    const info = try self.check(hint, ctx);
-    self.checkComptime(ctx.failer);
+pub fn checkConst(self: *Expr, hint: Expr.Hint, ctx: *Check) !Typ {
+    const info = try self.check(hint, ctx.fun(.fake));
+    self.checkComptime(&ctx.failer);
     return info.typ;
 }
 
-pub fn check(self: *Expr, hint: Expr.Hint, ctx: Check) error{OutOfMemory}!Expr.Info {
+pub fn check(self: *Expr, hint: Expr.Hint, ctx: Check.Fun) Check.Error!Expr.Info {
     return switch (self.kind) {
-        .nulll => unreachable,
+        .nulll => |*nulll| nulll.check(hint.typ, self.location, ctx.s),
         .i_array => |*array| array.check(hint.typ, self.location, ctx),
         .member => |*member| member.check(
             self.location,
             hint.typ,
             if (hint.mutable) .mutable else .constant,
-            ctx,
+            ctx.s,
         ),
         .method => |method| method.check(hint.typ, ctx),
         .deref => |deref| deref.check(self.location, ctx),
@@ -328,16 +329,16 @@ pub fn check(self: *Expr, hint: Expr.Hint, ctx: Check) error{OutOfMemory}!Expr.I
         .notb => |notb| notb.check(ctx),
         .ptr => |ptr| ptr.check(hint.typ, ctx),
         .subslice => |subslice| subslice.check(self.location, ctx),
-        .sizeof => |*sizeof| sizeof.check(ctx.typCheckCtx()),
+        .sizeof => |*sizeof| sizeof.check(ctx.s),
         .array => |*array| array.check(hint.typ, ctx),
         .struc => |*struc| struc.check(self.location, hint.typ, ctx),
         .int => |*int| int.check(),
-        .str => Str.check(ctx.arena),
+        .str => Str.check(ctx.s.arena),
         .vari => |*vari| vari.check(
             self.location,
             if (hint.mutable) .mutable else .constant,
             .local,
-            ctx,
+            ctx.s,
         ),
         .char => .{
             .typ = .{ .prime = .u8 },
@@ -347,7 +348,7 @@ pub fn check(self: *Expr, hint: Expr.Hint, ctx: Check) error{OutOfMemory}!Expr.I
             .typ = .{ .prime = .bool },
             .mutable = false,
         },
-        .undef => |*undef| undef.check(hint.typ, ctx.gpa, ctx.arena),
+        .undef => |*undef| undef.check(hint.typ, ctx.s),
         .call => |call| call.check(hint.typ, ctx),
         .binary => |binary| binary.check(ctx),
         .field => |field| field.check(self.location, hint.mutable, ctx),
@@ -366,9 +367,9 @@ pub const Checked = struct {
     expr: *Expr,
 };
 
-pub fn markMutable(self: Expr, ctx: Expr.Check) void {
+pub fn markMutable(self: Expr, ctx: *Check) !void {
     switch (self.kind) {
-        .vari => |vari| vari.markMutable(ctx),
+        .vari => |vari| try vari.markMutable(ctx),
         else => {},
     }
 }

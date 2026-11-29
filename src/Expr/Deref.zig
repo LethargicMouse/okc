@@ -1,8 +1,12 @@
-const okc = @import("okc");
+const Expr = @import("../Expr.zig");
+const Codegen = @import("../Codegen.zig");
+const Val = @import("../val.zig").Val;
+const Location = @import("../Location.zig");
+const Check = @import("../Check.zig");
 
-expr: okc.Expr,
+expr: Expr,
 
-pub fn genRef(self: @This(), ctx: *okc.Codegen) !okc.Val.Ref {
+pub fn genRef(self: @This(), ctx: *Codegen) !Val.Ref {
     const val = try self.expr.gen(ctx);
     return .{
         .inner_typ = val.typ.ptr.typ.*,
@@ -10,15 +14,15 @@ pub fn genRef(self: @This(), ctx: *okc.Codegen) !okc.Val.Ref {
     };
 }
 
-pub fn gen(self: @This(), ctx: *okc.Codegen) !okc.Val.Typed {
+pub fn gen(self: @This(), ctx: *Codegen) !Val.Typed {
     const ref = try self.genRef(ctx);
     return ref.loadTypVal(ctx);
 }
 
-pub fn check(self: *@This(), location: okc.Location, ctx: okc.Expr.Check) !okc.Expr.Info {
+pub fn check(self: *@This(), location: Location, ctx: Check.Fun) !Expr.Info {
     const info = try self.expr.check(.{}, ctx);
     const norm = info.typ.normalise();
-    const err = okc.Expr.Info{
+    const err = Expr.Info{
         .typ = .err,
         .mutable = true,
     };
@@ -32,7 +36,7 @@ pub fn check(self: *@This(), location: okc.Location, ctx: okc.Expr.Check) !okc.E
         .err => return err,
         .lazy => unreachable,
         else => {
-            ctx.failer.fail(location, "cannot dereference type `{f}`", .{info.typ});
+            ctx.s.failer.fail(location, "cannot dereference type `{f}`", .{info.typ});
             return err;
         },
     }

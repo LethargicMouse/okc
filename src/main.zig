@@ -1,5 +1,7 @@
 const std = @import("std");
 
+const Check = @import("Check.zig");
+
 pub const Codegen = @import("Codegen.zig");
 pub const ConcatStr = @import("ConcatStr.zig");
 pub const Counter = @import("Counter.zig");
@@ -93,32 +95,24 @@ pub fn compile(io: std.Io, gpa: std.mem.Allocator, path: []const u8) !void {
     const root = std.Io.Dir.path.dirname(path) orelse ".";
     const name = std.Io.Dir.path.stem(path);
     const module: Module = try .read(path, name, io, gpa, &arena, null);
-    var failer: Failer = .init();
     var program: Program = .init(gpa);
     defer program.deinit(gpa);
     try program.ast_modules.append(gpa, module);
-    var check_queue = std.Deque(usize).empty;
-    defer check_queue.deinit(gpa);
-    var checked: std.StringHashMap(void) = .init(gpa);
-    defer checked.deinit();
-    var check_ctx: Module.Check = .{
+    var ctx = Check.init(0, .{
         .io = io,
         .gpa = gpa,
         .arena = &arena,
-        .failer = &failer,
         .program = &program,
-        .checked_mods = &checked,
-        .check_queue = &check_queue,
         .root = root,
-        .mod_id = 0,
-    };
-    try module.makeInfo(check_ctx);
-    try module.check(.main, check_ctx);
-    while (check_queue.popFront()) |mod_id| {
-        check_ctx.mod_id = mod_id;
-        try program.ast_modules.items[mod_id].check(.simple, check_ctx);
+    });
+    defer ctx.deinit();
+    try module.makeInfo(&ctx);
+    try module.check(.main, &ctx);
+    while (ctx.check_queue.popFront()) |mod_id| {
+        ctx.mod_id = mod_id;
+        try program.ast_modules.items[mod_id].check(.simple, &ctx);
     }
-    try failer.ensureNoErrors();
+    try ctx.failer.ensureNoErrors();
 
     std.Io.Dir.cwd().createDirPath(io, build_dir_path) catch {
         std.log.err("failed to create `" ++ build_dir_path ++ "`", .{});
@@ -163,14 +157,6 @@ fn runCmd(io: std.Io, argv: []const []const u8) !u8 {
         .signal, .stopped, .unknown => 1,
     };
 }
-
-// numbered to enable `<`
-pub const ControlFlow = enum(u2) {
-    cont = 0,
-    brek = 1,
-    ret = 2,
-    never = 3,
-};
 
 test {
     _ = &main;

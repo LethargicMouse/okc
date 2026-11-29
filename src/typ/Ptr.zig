@@ -1,34 +1,37 @@
 const std = @import("std");
 
-const okc = @import("okc");
+const Parser = @import("../Parser.zig");
+const Typ = @import("../typ.zig").Typ;
 
-typ: *const okc.Typ,
+typ: *const Typ,
 mutable: bool,
 
-pub fn parseTyp(ctx: *okc.Parser) !okc.Typ {
+const Ptr = @This();
+
+pub fn parseTyp(ctx: *Parser) !Typ {
     try ctx.expect(.amp, .quiet);
     var mutable = false;
-    if (try ctx.maybe(okc.Parser.expect, .{ .mut, .quiet })) |_| {
+    if (try ctx.maybe(Parser.expect, .{ .mut, .quiet })) |_| {
         mutable = true;
     }
-    const typ: okc.Typ = try .parse(ctx);
-    const ptr = try okc.Typ.memo.box(typ, ctx.arena);
+    const typ: Typ = try .parse(ctx);
+    const ptr = try Typ.memo.box(typ, ctx.arena);
     return .{ .ptr = .{
         .typ = ptr,
         .mutable = mutable,
     } };
 }
 
-pub fn eql(a: @This(), b: @This()) bool {
+pub fn eql(a: Ptr, b: Ptr) bool {
     return a.typ == b.typ and a.mutable == b.mutable;
 }
 
-pub fn hashIn(self: @This(), hasher: *std.hash.Wyhash) void {
+pub fn hashIn(self: Ptr, hasher: *std.hash.Wyhash) void {
     hasher.update(std.mem.asBytes(&self.typ));
     hasher.update(&.{@intFromBool(self.mutable)});
 }
 
-pub fn format(self: @This(), writer: *std.Io.Writer) !void {
+pub fn format(self: Ptr, writer: *std.Io.Writer) !void {
     if (self.mutable) {
         try writer.print("&mut {f}", .{self.typ});
     } else {

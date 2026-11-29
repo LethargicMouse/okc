@@ -1,17 +1,23 @@
-const okc = @import("okc");
+const Check = @import("../Check.zig");
+const Codegen = @import("../Codegen.zig");
+const Module = @import("../Module.zig");
+const Parser = @import("../Parser.zig");
+const Stmt = @import("../Stmt.zig");
 
-stmts: []okc.Stmt,
+stmts: []Stmt,
 
-pub const empty = @This(){ .stmts = @constCast(&.{}) };
+const Block = @This();
 
-pub fn parse(ctx: *okc.Parser) error{ OutOfMemory, ParseFailed }!okc.Stmt.Block {
+pub const empty = Block{ .stmts = @constCast(&.{}) };
+
+pub fn parse(ctx: *Parser) error{ OutOfMemory, ParseFailed }!Stmt.Block {
     try ctx.expect(.curl, .loud);
-    const stmts = try ctx.many(okc.Stmt.parse, .{});
+    const stmts = try ctx.many(Stmt.parse, .{});
     try ctx.expect(.curr, .quiet);
     return .{ .stmts = stmts };
 }
 
-pub fn gen(self: @This(), ctx: *okc.Codegen) !void {
+pub fn gen(self: Block, ctx: *Codegen) !void {
     const rbp = ctx.defers.items.len;
     for (self.stmts) |stmt| {
         try stmt.gen(ctx);
@@ -21,20 +27,20 @@ pub fn gen(self: @This(), ctx: *okc.Codegen) !void {
     }
 }
 
-pub fn checkLoop(self: @This(), ctx: *okc.Stmt.Check) !okc.ControlFlow {
-    ctx.loops_nested += 1;
+pub fn checkLoop(self: Block, ctx: Check.Fun) !Stmt.ControlFlow {
+    ctx.s.loops_nested += 1;
     const res = try self.check(ctx);
-    ctx.loops_nested -= 1;
+    ctx.s.loops_nested -= 1;
     switch (res) {
         .brek, .cont => return .cont,
         else => return res,
     }
 }
 
-pub fn check(self: @This(), ctx: *okc.Stmt.Check) !okc.ControlFlow {
-    var res: okc.ControlFlow = .cont;
-    const rbp = ctx.vars_stack.items.len;
-    defer ctx.freeVars(rbp);
+pub fn check(self: Block, ctx: Check.Fun) !Stmt.ControlFlow {
+    var res: Stmt.ControlFlow = .cont;
+    const rbp = Module.Info.getCurrent(ctx.s).items.items.len;
+    defer Stmt.Declare.freeVars(rbp, ctx.s);
     for (self.stmts, 0..) |*stmt, i| {
         const control_flow = try stmt.check(ctx);
         if (control_flow != .cont) {
@@ -42,7 +48,7 @@ pub fn check(self: @This(), ctx: *okc.Stmt.Check) !okc.ControlFlow {
                 res = control_flow;
             }
             if (i + 1 != self.stmts.len) {
-                ctx.failer.fail(self.stmts[i + 1].location, "statement is unreachable", .{});
+                ctx.s.failer.fail(self.stmts[i + 1].location, "statement is unreachable", .{});
             }
         }
     }

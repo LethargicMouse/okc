@@ -4,10 +4,6 @@ const okc = @import("okc");
 
 errors_cnt: u16 = 0,
 
-pub fn init() @This() {
-    return .{};
-}
-
 pub fn notTyp(self: *@This(), location: okc.Location, name: []const u8) void {
     self.fail(location, "item `{s}` is not a type", .{name});
 }
@@ -78,7 +74,7 @@ pub fn noField(
     self.fail(location, "type `{f}` has no field named `{s}`", .{ typ, field });
 }
 
-pub fn cannotInfer(self: *@This(), typ: okc.Typ, location: okc.Location) void {
+pub fn cannotInfer(self: *@This(), location: okc.Location, typ: okc.Typ) void {
     self.fail(location, "cannot infer type", .{});
     if (typ != .any) {
         std.log.info("best guess is `{f}`\n", .{typ});

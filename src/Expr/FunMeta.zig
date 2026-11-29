@@ -1,5 +1,6 @@
 const std = @import("std");
 
+const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
 const Expr = @import("../Expr.zig");
 const Item = @import("../Item.zig");
@@ -50,11 +51,11 @@ pub fn gen(self: @This(), fun_name: []const u8, ctx: *Codegen) !Val.Typed {
 pub fn fillFromHeader(
     self: *@This(),
     header: Item.Fun.Header,
-    ctx: Expr.Check,
+    ctx: *Check,
 ) !Expr.Info {
     var resolve_map: std.StringHashMap(Typ) = .init(ctx.gpa);
     defer resolve_map.deinit();
-    const mod_generics = if (Item.Info.getNamed(Module.getName(ctx), ctx)) |item|
+    const mod_generics = if (try Item.Info.getNamed(Module.getName(ctx), ctx)) |item|
         item.kind.typ_decl.generics
     else
         &.{};

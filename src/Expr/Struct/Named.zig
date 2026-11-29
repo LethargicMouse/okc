@@ -1,12 +1,22 @@
-const okc = @import("okc");
+const Check = @import("../../Check.zig");
+const Codegen = @import("../../Codegen.zig");
+const Expr = @import("../../Expr.zig");
+const Failer = @import("../../Failer.zig");
+const Item = @import("../../Item.zig");
+const Location = @import("../../Location.zig");
+const Module = @import("../../Module.zig");
+const Parser = @import("../../Parser.zig");
+const Stmt = @import("../../Stmt.zig");
+const Typ = @import("../../typ.zig").Typ;
+const Val = @import("../../val.zig").Val;
 
-bare: okc.Expr.Struct,
+bare: Expr.Struct,
 name: []const u8,
 
-pub fn parseExpr(ctx: *okc.Parser) !okc.Expr {
+pub fn parseExpr(ctx: *Parser) !Expr {
     const location = ctx.getLocation();
     const name = try ctx.parseName(.quiet);
-    const fields = try okc.Expr.Struct.parseBody(ctx);
+    const fields = try Expr.Struct.parseBody(ctx);
     return .{
         .location = location,
         .kind = .{ .named_struc = .{
@@ -16,6 +26,6 @@ pub fn parseExpr(ctx: *okc.Parser) !okc.Expr {
     };
 }
 
-pub fn check(self: *@This(), location: okc.Location, ctx: okc.Expr.Check) !okc.Expr.Info {
+pub fn check(self: *@This(), location: Location, ctx: Check.Fun) !Expr.Info {
     return self.bare.typed(.{ .name = self.name }).check(location, ctx);
 }

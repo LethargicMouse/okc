@@ -1,22 +1,33 @@
 const std = @import("std");
 
-const okc = @import("okc");
+const Check = @import("../Check.zig");
+const Codegen = @import("../Codegen.zig");
+const Expr = @import("../Expr.zig");
+const Failer = @import("../Failer.zig");
+const Item = @import("../Item.zig");
+const Lexeme = @import("../lexeme.zig").Lexeme;
+const Location = @import("../Location.zig");
+const Module = @import("../Module.zig");
+const Parser = @import("../Parser.zig");
+const Stmt = @import("../Stmt.zig");
+const Typ = @import("../typ.zig").Typ;
+const Val = @import("../val.zig").Val;
 
-left: okc.Expr,
+left: Expr,
 kind: Kind,
-right: okc.Expr,
+right: Expr,
 
-pub fn check(self: *@This(), ctx: okc.Expr.Check) !okc.Expr.Info {
+pub fn check(self: *@This(), ctx: Check.Fun) !Expr.Info {
     var left = try self.left.check(.{}, ctx);
     if (self.kind.getClass() == .arith and !left.typ.isNumber()) {
-        ctx.failer.wrongTyp(self.left.location, .int, left.typ);
+        ctx.s.failer.wrongTyp(self.left.location, .int, left.typ);
         left.typ = .err;
     }
     const right = try self.right.check(.{ .typ = left.typ }, ctx);
-    const unityp = right.typ.unify(left.typ, self.right.location, ctx.failer);
+    const unityp = right.typ.unify(left.typ, self.right.location, &ctx.s.failer);
     const typ = switch (self.kind.getClass()) {
         .arith => unityp,
-        .bool => okc.Typ{ .prime = .bool },
+        .bool => Typ{ .prime = .bool },
     };
     return .{
         .typ = typ,
@@ -24,11 +35,11 @@ pub fn check(self: *@This(), ctx: okc.Expr.Check) !okc.Expr.Info {
     };
 }
 
-pub fn gen(self: @This(), ctx: *okc.Codegen) !okc.Val.Typed {
+pub fn gen(self: @This(), ctx: *Codegen) !Val.Typed {
     const left_ref = try self.left.genRef(ctx);
     const right_ref = try self.right.genRef(ctx);
-    var left: okc.Val.Typed = undefined;
-    var right: okc.Val.Typed = undefined;
+    var left: Val.Typed = undefined;
+    var right: Val.Typed = undefined;
     if (left_ref.inner_typ.isNumber()) {
         left = try left_ref.loadTypVal(ctx);
         right = try right_ref.loadTypVal(ctx);
@@ -42,19 +53,19 @@ pub fn gen(self: @This(), ctx: *okc.Codegen) !okc.Val.Typed {
             .bare = .{ .tmp = try right_ref.loadTag(ctx) },
         };
     }
-    const tmp = try okc.Expr.Binary.genOnVals(self.kind, left.typ, left.bare, right.bare, ctx);
+    const tmp = try Expr.Binary.genOnVals(self.kind, left.typ, left.bare, right.bare, ctx);
     return .{
         .typ = self.kind.getRetTyp(left.typ),
         .bare = .{ .tmp = tmp },
     };
 }
 
-pub fn genOnVals(kind: Kind, typ: okc.Typ, a: okc.Val, b: okc.Val, ctx: *okc.Codegen) !u32 {
+pub fn genOnVals(kind: Kind, typ: Typ, a: Val, b: Val, ctx: *Codegen) !u32 {
     const tmp = ctx.counter.next();
     try ctx.buffer.print(
         ctx.gpa,
         "\n  %t{} = {f} {f} {f}, {f}",
-        .{ tmp, kind, okc.Typ.LLPrinter{ .typ = typ }, a, b },
+        .{ tmp, kind, Typ.LLPrinter{ .typ = typ }, a, b },
     );
     return tmp;
 }
@@ -73,8 +84,8 @@ pub const Kind = enum {
     rem,
     sub,
 
-    pub fn parseOpAssign(ctx: *okc.Parser) !@This() {
-        const res = okc.Expr.Binary.Kind.fromLexeme(ctx.tokens[ctx.cursor].lexeme) orelse
+    pub fn parseOpAssign(ctx: *Parser) !@This() {
+        const res = Expr.Binary.Kind.fromLexeme(ctx.tokens[ctx.cursor].lexeme) orelse
             return error.ParseFailed;
         if (res.getClass() != .arith) {
             return error.ParseFailed;
@@ -83,8 +94,8 @@ pub const Kind = enum {
         return res;
     }
 
-    pub fn parse(ctx: *okc.Parser, prior: u8) ?@This() {
-        const res = okc.Expr.Binary.Kind.fromLexeme(ctx.tokens[ctx.cursor].lexeme) orelse
+    pub fn parse(ctx: *Parser, prior: u8) ?@This() {
+        const res = Expr.Binary.Kind.fromLexeme(ctx.tokens[ctx.cursor].lexeme) orelse
             return null;
         if (res.getPrior() < prior) {
             return null;
@@ -93,7 +104,7 @@ pub const Kind = enum {
         return res;
     }
 
-    pub fn getRetTyp(self: @This(), child_typ: okc.Typ) okc.Typ {
+    pub fn getRetTyp(self: @This(), child_typ: Typ) Typ {
         return switch (self.getClass()) {
             .arith => child_typ,
             .bool => .{ .prime = .bool },
@@ -127,7 +138,7 @@ pub const Kind = enum {
         }
     }
 
-    pub fn fromLexeme(lexeme: okc.Lexeme) ?Kind {
+    pub fn fromLexeme(lexeme: Lexeme) ?Kind {
         return switch (lexeme) {
             .pipe => .orb,
             .amp => .andb,
@@ -158,12 +169,12 @@ pub const Class = enum {
 
 pub const Postfix = struct {
     kind: Kind,
-    expr: okc.Expr,
+    expr: Expr,
 
-    pub fn parse(ctx: *okc.Parser, prior: u8) !?@This() {
+    pub fn parse(ctx: *Parser, prior: u8) !?@This() {
         const cursor_before = ctx.cursor;
         const kind = Kind.parse(ctx, prior) orelse return null;
-        const expr = okc.Expr.parsePrior(ctx, kind.getPrior() + 1, .loud) catch |err| switch (err) {
+        const expr = Expr.parsePrior(ctx, kind.getPrior() + 1, .loud) catch |err| switch (err) {
             error.ParseFailed => {
                 ctx.cursor = cursor_before;
                 return null;

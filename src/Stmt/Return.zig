@@ -1,12 +1,23 @@
-const okc = @import("okc");
 const std = @import("std");
 
-expr: ?okc.Expr,
+const Check = @import("../Check.zig");
+const Codegen = @import("../Codegen.zig");
+const Expr = @import("../Expr.zig");
+const Failer = @import("../Failer.zig");
+const Item = @import("../Item.zig");
+const Location = @import("../Location.zig");
+const Module = @import("../Module.zig");
+const Parser = @import("../Parser.zig");
+const Stmt = @import("../Stmt.zig");
+const Typ = @import("../typ.zig").Typ;
+const Val = @import("../val.zig").Val;
 
-pub fn parseStmt(ctx: *okc.Parser) !okc.Stmt {
+expr: ?Expr,
+
+pub fn parseStmt(ctx: *Parser) !Stmt {
     const location = ctx.getLocation();
     try ctx.expect(.ret, .quiet);
-    const expr = try ctx.maybe(okc.Expr.parse, .{.loud});
+    const expr = try ctx.maybe(Expr.parse, .{.loud});
     try ctx.expect(.semi, .loud);
     return .{
         .location = location,
@@ -16,7 +27,7 @@ pub fn parseStmt(ctx: *okc.Parser) !okc.Stmt {
     };
 }
 
-pub fn gen(self: @This(), ctx: *okc.Codegen) !void {
+pub fn gen(self: @This(), ctx: *Codegen) !void {
     var i = ctx.defers.items.len;
     while (i > 0) {
         i -= 1;
@@ -30,17 +41,13 @@ pub fn gen(self: @This(), ctx: *okc.Codegen) !void {
     }
 }
 
-pub fn check(
-    ret: *@This(),
-    location: okc.Location,
-    ctx: *okc.Stmt.Check,
-) !okc.ControlFlow {
+pub fn check(ret: *@This(), location: Location, ctx: Check.Fun) !Stmt.ControlFlow {
     std.log.debug("ret stmt, expect `{f}`", .{ctx.header.ret_typ});
     if (ret.expr) |*expr| {
-        const info = try expr.check(.{ .typ = ctx.header.ret_typ }, ctx.exprCheckCtx());
-        _ = info.typ.unify(ctx.header.ret_typ, expr.location, ctx.failer);
+        const info = try expr.check(.{ .typ = ctx.header.ret_typ }, ctx);
+        _ = info.typ.unify(ctx.header.ret_typ, expr.location, &ctx.s.failer);
     } else if (!ctx.header.ret_typ.isVoid()) {
-        ctx.failer.fail(location, "should return a value", .{});
+        ctx.s.failer.fail(location, "should return a value", .{});
     }
     return .ret;
 }

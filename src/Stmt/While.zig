@@ -1,20 +1,30 @@
-const okc = @import("okc");
+const Check = @import("../Check.zig");
+const Codegen = @import("../Codegen.zig");
+const Expr = @import("../Expr.zig");
+const Failer = @import("../Failer.zig");
+const Item = @import("../Item.zig");
+const Location = @import("../Location.zig");
+const Module = @import("../Module.zig");
+const Parser = @import("../Parser.zig");
+const Stmt = @import("../Stmt.zig");
+const Typ = @import("../typ.zig").Typ;
+const Val = @import("../val.zig").Val;
 
-branch: okc.Stmt.Branch,
+branch: Stmt.Branch,
 
-pub fn parseStmt(ctx: *okc.Parser) !okc.Stmt {
+pub fn parseStmt(ctx: *Parser) !Stmt {
     const location = ctx.getLocation();
     try ctx.expect(.whi, .quiet);
-    const branch: okc.Stmt.Branch = try .parse(ctx);
+    const branch: Stmt.Branch = try .parse(ctx);
     return .{ .location = location, .kind = .{ .whi = .{ .branch = branch } } };
 }
 
-pub fn gen(self: @This(), ctx: *okc.Codegen) !void {
+pub fn gen(self: @This(), ctx: *Codegen) !void {
     const condition_label = ctx.counter.next();
-    try okc.Stmt.Branch.uncond(condition_label, condition_label, ctx);
+    try Stmt.Branch.uncond(condition_label, condition_label, ctx);
     try self.branch.gen(condition_label, .loop, ctx);
 }
 
-pub fn check(self: *@This(), ctx: *okc.Stmt.Check) !okc.ControlFlow {
+pub fn check(self: *@This(), ctx: Check.Fun) !Stmt.ControlFlow {
     return try self.branch.check(.loop, ctx);
 }

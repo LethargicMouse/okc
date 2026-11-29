@@ -1,12 +1,22 @@
-const okc = @import("okc");
+const Check = @import("../Check.zig");
+const Codegen = @import("../Codegen.zig");
+const Expr = @import("../Expr.zig");
+const Failer = @import("../Failer.zig");
+const Item = @import("../Item.zig");
+const Location = @import("../Location.zig");
+const Module = @import("../Module.zig");
+const Parser = @import("../Parser.zig");
+const Stmt = @import("../Stmt.zig");
+const Typ = @import("../typ.zig").Typ;
+const Val = @import("../val.zig").Val;
 
-typ: okc.Typ,
+typ: Typ,
 
-pub fn parseExpr(ctx: *okc.Parser) !okc.Expr {
+pub fn parseExpr(ctx: *Parser) !Expr {
     const start = ctx.getLocation();
     try ctx.expect(.sizeof, .quiet);
     try ctx.expect(.les, .loud);
-    const typ: okc.Typ = try .parse(ctx);
+    const typ: Typ = try .parse(ctx);
     const end = ctx.getLocation();
     try ctx.expect(.mor, .loud);
     return .{
@@ -15,7 +25,7 @@ pub fn parseExpr(ctx: *okc.Parser) !okc.Expr {
     };
 }
 
-pub fn gen(self: @This(), ctx: *okc.Codegen) !okc.Val.Typed {
+pub fn gen(self: @This(), ctx: *Codegen) !Val.Typed {
     const resolved = try self.typ.resolve(.{
         .gpa = ctx.gpa,
         .arena = ctx.arena,
@@ -28,7 +38,7 @@ pub fn gen(self: @This(), ctx: *okc.Codegen) !okc.Val.Typed {
     };
 }
 
-pub fn check(self: *@This(), ctx: okc.Typ.Check) !okc.Expr.Info {
+pub fn check(self: *@This(), ctx: *Check) !Expr.Info {
     self.typ = try self.typ.check(ctx);
     return .{
         .typ = .{ .prime = .u64 },

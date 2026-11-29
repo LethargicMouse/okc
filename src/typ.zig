@@ -1,6 +1,14 @@
 const std = @import("std");
 
-const okc = @import("okc");
+const Check = @import("Check.zig");
+const Codegen = @import("Codegen.zig");
+const Failer = @import("Failer.zig");
+const Item = @import("Item.zig");
+const Memo = @import("memo.zig").Memo;
+const Layout = @import("Layout.zig");
+const Location = @import("Location.zig");
+const Parser = @import("Parser.zig");
+const Program = @import("Program.zig");
 
 pub const Typ = union(enum) {
     any,
@@ -28,15 +36,15 @@ pub const Typ = union(enum) {
     pub const Ptr = @import("typ/Ptr.zig");
     pub const Slice = @import("typ/Slice.zig");
 
-    pub var memo: okc.Memo(@This()) = undefined;
+    pub var memo: Memo(Typ) = undefined;
 
-    pub fn parseVerbal(ctx: *okc.Parser) error{ OutOfMemory, ParseFailed }!okc.Typ {
+    pub fn parseVerbal(ctx: *Parser) error{ OutOfMemory, ParseFailed }!Typ {
         const location = ctx.getLocation();
         const name = try ctx.parseName(.quiet);
-        return okc.Typ.fromName(name, location);
+        return Typ.fromName(name, location);
     }
 
-    pub fn getLayout(self: @This(), ctx: *okc.Codegen) !okc.Layout {
+    pub fn getLayout(self: Typ, ctx: *Codegen) !Layout {
         std.log.debug("get layout of `{f}`", .{self});
         switch (self) {
             .prime => |prime| return prime.getLayout(),
@@ -51,24 +59,24 @@ pub const Typ = union(enum) {
             .fun, .ptr => return .new(8, 8),
             .slice => return .new(16, 8),
             .name => |name| {
-                try okc.Item.TypDecl.genNamed(name, ctx);
+                try Item.TypDecl.genNamed(name, ctx);
                 return ctx.typ_decls.get(name).?.layout;
             },
             .loc_name => |name| {
-                try okc.Item.TypDecl.genNamed(name.bare, ctx);
+                try Item.TypDecl.genNamed(name.bare, ctx);
                 return ctx.typ_decls.get(name.bare).?.layout;
             },
             else => unreachable,
         }
     }
 
-    pub fn parse(ctx: *okc.Parser) error{ OutOfMemory, ParseFailed }!okc.Typ {
+    pub fn parse(ctx: *Parser) error{ OutOfMemory, ParseFailed }!Typ {
         return ctx.either(.{
             parseNever,
             Maybe.parseTyp,
             Fun.parseTyp,
             Name.parseGenericTyp,
-            okc.Typ.parseVerbal,
+            Typ.parseVerbal,
             Ptr.parseTyp,
             Array.parseTyp,
             Slice.parseTyp,
@@ -78,19 +86,19 @@ pub const Typ = union(enum) {
         };
     }
 
-    fn parseNever(ctx: *okc.Parser) !okc.Typ {
+    fn parseNever(ctx: *Parser) !Typ {
         try ctx.expect(.bang, .quiet);
         return .never;
     }
 
-    pub fn solve(self: @This(), gpa: std.mem.Allocator, arena: *std.heap.ArenaAllocator) error{OutOfMemory}!@This() {
+    pub fn solve(self: Typ, gpa: std.mem.Allocator, arena: *std.heap.ArenaAllocator) error{OutOfMemory}!Typ {
         if (self == .lazy) {
             return self.lazy.typ.solve(gpa, arena);
         }
         return self.updateRec(solve, .{ gpa, arena }, gpa, arena);
     }
 
-    pub fn getFun(self: @This(), location: okc.Location, failer: *okc.Failer) ?Typ.Fun {
+    pub fn getFun(self: Typ, location: Location, failer: *Failer) ?Typ.Fun {
         switch (self.normalise()) {
             .fun => |fun| return fun,
             .err => return null,
@@ -101,17 +109,14 @@ pub const Typ = union(enum) {
         }
     }
 
-    pub fn check(
-        self: @This(),
-        ctx: Check,
-    ) error{OutOfMemory}!@This() {
+    pub fn check(self: Typ, ctx: *Check) Check.Error!Typ {
         std.log.debug("Typ.check {f}", .{self});
         if (self == .name) {
             unreachable;
         }
         if (self == .loc_name) {
             const res = try updateRec(.{ .name = self.loc_name.bare }, check, .{ctx}, ctx.gpa, ctx.arena);
-            if (okc.Item.TypDecl.checkTyped(.{
+            if (try Item.TypDecl.checkTyped(.{
                 .bare = res.name,
                 .location = self.loc_name.location,
             }, ctx)) |resolved| {
@@ -122,7 +127,7 @@ pub const Typ = union(enum) {
         return self.updateRec(check, .{ctx}, ctx.gpa, ctx.arena);
     }
 
-    pub fn resolve(self: @This(), ctx: Resolve) error{OutOfMemory}!@This() {
+    pub fn resolve(self: Typ, ctx: Resolve) error{OutOfMemory}!Typ {
         if (self == .name) {
             if (ctx.map.get(self.name.name)) |resolved| {
                 return resolved;
@@ -131,7 +136,7 @@ pub const Typ = union(enum) {
         return self.updateRec(resolve, .{ctx}, ctx.gpa, ctx.arena);
     }
 
-    pub fn fromName(name: []const u8, location: okc.Location) @This() {
+    pub fn fromName(name: []const u8, location: Location) Typ {
         if (std.meta.stringToEnum(Prime, name)) |prime| {
             return .{ .prime = prime };
         }
@@ -141,7 +146,7 @@ pub const Typ = union(enum) {
         } };
     }
 
-    pub fn eql(a: @This(), b: @This()) bool {
+    pub fn eql(a: Typ, b: Typ) bool {
         if (@backingInt(a) != @backingInt(b)) {
             return false;
         }
@@ -159,7 +164,7 @@ pub const Typ = union(enum) {
         };
     }
 
-    pub fn hashIn(self: @This(), hasher: *std.hash.Wyhash) void {
+    pub fn hashIn(self: Typ, hasher: *std.hash.Wyhash) void {
         hasher.update(&.{@backingInt(self)});
         switch (self) {
             .loc_name => |located| located.location.hashIn(hasher),
@@ -175,7 +180,7 @@ pub const Typ = union(enum) {
         }
     }
 
-    pub fn format(self: @This(), writer: *std.Io.Writer) std.Io.Writer.Error!void {
+    pub fn format(self: Typ, writer: *std.Io.Writer) std.Io.Writer.Error!void {
         switch (self) {
             .maybe => |maybe| try maybe.format(writer),
             .prime => |prime| try prime.format(writer),
@@ -194,7 +199,7 @@ pub const Typ = union(enum) {
         }
     }
 
-    pub fn isNumber(self: @This()) bool {
+    pub fn isNumber(self: Typ) bool {
         switch (self) {
             .prime => |prime| return prime.isNumber(),
             .err, .int => return true,
@@ -203,7 +208,7 @@ pub const Typ = union(enum) {
         }
     }
 
-    pub fn normalise(self: @This()) @This() {
+    pub fn normalise(self: Typ) Typ {
         var res = self;
         if (res == .lazy) {
             res.lazy = res.lazy.shorten();
@@ -215,7 +220,7 @@ pub const Typ = union(enum) {
         return res;
     }
 
-    pub fn unify(b: Typ, a: Typ, location: okc.Location, failer: *okc.Failer) Typ {
+    pub fn unify(b: Typ, a: Typ, location: Location, failer: *Failer) Typ {
         if (a.unifyOrNull(b, .active)) |typ| {
             std.log.debug("==> {f}", .{typ});
             return typ;
@@ -237,7 +242,7 @@ pub const Typ = union(enum) {
         return .err;
     }
 
-    pub fn unifyOrNull(a: @This(), b: @This(), mode: UnifyMode) ?@This() {
+    pub fn unifyOrNull(a: Typ, b: Typ, mode: UnifyMode) ?Typ {
         std.log.debug("unify {f} vs {f}", .{ a, b });
         if (a.eql(b)) {
             return a;
@@ -367,12 +372,12 @@ pub const Typ = union(enum) {
     };
 
     fn updateRec(
-        self: @This(),
+        self: Typ,
         fun: anytype,
         args: anytype,
         gpa: std.mem.Allocator,
         arena: *std.heap.ArenaAllocator,
-    ) !@This() {
+    ) !Typ {
         switch (self) {
             .array => |array| {
                 const new = try @call(.auto, fun, .{array.typ.*} ++ args);
@@ -419,17 +424,9 @@ pub const Typ = union(enum) {
         }
     }
 
-    pub fn isVoid(self: @This()) bool {
+    pub fn isVoid(self: Typ) bool {
         return self == .prime and self.prime == .void;
     }
-
-    pub const Check = struct {
-        gpa: std.mem.Allocator,
-        arena: *std.heap.ArenaAllocator,
-        program: *okc.Program,
-        failer: *okc.Failer,
-        mod_id: usize,
-    };
 
     pub const Resolve = struct {
         gpa: std.mem.Allocator,

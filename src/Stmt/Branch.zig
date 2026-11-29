@@ -1,13 +1,23 @@
-const okc = @import("okc");
+const Check = @import("../Check.zig");
+const Codegen = @import("../Codegen.zig");
+const Expr = @import("../Expr.zig");
+const Failer = @import("../Failer.zig");
+const Item = @import("../Item.zig");
+const Location = @import("../Location.zig");
+const Module = @import("../Module.zig");
+const Parser = @import("../Parser.zig");
+const Stmt = @import("../Stmt.zig");
+const Typ = @import("../typ.zig").Typ;
+const Val = @import("../val.zig").Val;
 
-condition: okc.Expr,
-body: okc.Stmt.Block,
+condition: Expr,
+body: Stmt.Block,
 
-pub fn parse(ctx: *okc.Parser) !okc.Stmt.Branch {
+pub fn parse(ctx: *Parser) !Stmt.Branch {
     try ctx.expect(.parl, .loud);
-    const condition: okc.Expr = try .parse(ctx, .loud);
+    const condition: Expr = try .parse(ctx, .loud);
     try ctx.expect(.parr, .loud);
-    const body: okc.Stmt.Block = try .parse(ctx);
+    const body: Stmt.Block = try .parse(ctx);
     return .{
         .condition = condition,
         .body = body,
@@ -15,10 +25,10 @@ pub fn parse(ctx: *okc.Parser) !okc.Stmt.Branch {
 }
 
 pub fn cond(
-    condition: okc.Val,
+    condition: Val,
     then_label: u32,
     else_label: u32,
-    ctx: *okc.Codegen,
+    ctx: *Codegen,
 ) !void {
     try ctx.buffer.print(ctx.gpa,
         \\
@@ -32,7 +42,7 @@ pub fn cond(
     });
 }
 
-pub fn uncond(to: u32, next: u32, ctx: *okc.Codegen) !void {
+pub fn uncond(to: u32, next: u32, ctx: *Codegen) !void {
     try ctx.buffer.print(ctx.gpa,
         \\
         \\  br label %l{}
@@ -40,7 +50,7 @@ pub fn uncond(to: u32, next: u32, ctx: *okc.Codegen) !void {
     , .{ to, next });
 }
 
-pub fn gen(self: @This(), end_label: u32, kind: Kind, ctx: *okc.Codegen) !void {
+pub fn gen(self: @This(), end_label: u32, kind: Kind, ctx: *Codegen) !void {
     const condition = try self.condition.gen(ctx);
     const then_label = ctx.counter.next();
     const else_label = ctx.counter.next();
@@ -55,13 +65,9 @@ pub fn gen(self: @This(), end_label: u32, kind: Kind, ctx: *okc.Codegen) !void {
     }
 }
 
-pub fn check(
-    self: *@This(),
-    kind: Kind,
-    ctx: *okc.Stmt.Check,
-) !okc.ControlFlow {
-    const info = try self.condition.check(.{}, ctx.exprCheckCtx());
-    _ = info.typ.unify(.{ .prime = .bool }, self.condition.location, ctx.failer);
+pub fn check(self: *@This(), kind: Kind, ctx: Check.Fun) !Stmt.ControlFlow {
+    const info = try self.condition.check(.{}, ctx);
+    _ = info.typ.unify(.{ .prime = .bool }, self.condition.location, &ctx.s.failer);
     if (kind == .loop) {
         return self.body.checkLoop(ctx);
     } else {

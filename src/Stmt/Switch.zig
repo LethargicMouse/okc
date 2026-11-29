@@ -1,9 +1,13 @@
-const okc = @import("okc");
+const Check = @import("../Check.zig");
+const Codegen = @import("../Codegen.zig");
+const Expr = @import("../Expr.zig");
+const Parser = @import("../Parser.zig");
+const Stmt = @import("../Stmt.zig");
 
-expr: okc.Expr,
+expr: Expr,
 branches: []const Branch,
 
-pub fn gen(self: @This(), ctx: *okc.Codegen) !void {
+pub fn gen(self: @This(), ctx: *Codegen) !void {
     const expr_ref = try self.expr.genRef(ctx);
     const tag = try expr_ref.loadTag(ctx);
     const swi_end_label = ctx.counter.next();
@@ -21,19 +25,19 @@ pub fn gen(self: @This(), ctx: *okc.Codegen) !void {
     try ctx.buffer.print(ctx.gpa, "\n  ]\nl{}:", .{swi_end_label});
     const end_label = ctx.counter.next();
     for (self.branches, labels) |branch, label| {
-        try okc.Stmt.Branch.uncond(end_label, label, ctx);
+        try Stmt.Branch.uncond(end_label, label, ctx);
         try branch.body.gen(ctx);
     }
-    try okc.Stmt.Branch.uncond(end_label, end_label, ctx);
+    try Stmt.Branch.uncond(end_label, end_label, ctx);
 }
 
-pub fn check(self: *@This(), ctx: *okc.Stmt.Check) !okc.ControlFlow {
-    const expr = try self.expr.check(.{}, ctx.exprCheckCtx());
-    var res: okc.ControlFlow = .ret;
+pub fn check(self: *@This(), ctx: Check.Fun) !Stmt.ControlFlow {
+    const expr = try self.expr.check(.{}, ctx);
+    var res: Stmt.ControlFlow = .ret;
     for (self.branches) |branch| {
         for (branch.variants) |*variant| {
-            const info = try variant.check(.{ .typ = expr.typ }, ctx.exprCheckCtx());
-            _ = info.typ.unify(expr.typ, variant.location, ctx.failer);
+            const info = try variant.check(.{ .typ = expr.typ }, ctx);
+            _ = info.typ.unify(expr.typ, variant.location, &ctx.s.failer);
         }
         const control_flow = try branch.body.check(ctx);
         if (@backingInt(control_flow) < @backingInt(res)) {
@@ -43,11 +47,11 @@ pub fn check(self: *@This(), ctx: *okc.Stmt.Check) !okc.ControlFlow {
     return res;
 }
 
-pub fn parseStmt(ctx: *okc.Parser) !okc.Stmt {
+pub fn parseStmt(ctx: *Parser) !Stmt {
     const location = ctx.getLocation();
     try ctx.expect(.swi, .quiet);
     try ctx.expect(.parl, .loud);
-    const expr: okc.Expr = try .parse(ctx, .loud);
+    const expr: Expr = try .parse(ctx, .loud);
     try ctx.expect(.parr, .loud);
     try ctx.expect(.curl, .loud);
     const branches = try ctx.many(Branch.parse, .{});
@@ -62,13 +66,13 @@ pub fn parseStmt(ctx: *okc.Parser) !okc.Stmt {
 }
 
 pub const Branch = struct {
-    variants: []okc.Expr,
-    body: okc.Stmt.Block,
+    variants: []Expr,
+    body: Stmt.Block,
 
-    fn parse(ctx: *okc.Parser) !@This() {
+    fn parse(ctx: *Parser) !@This() {
         try ctx.expect(.case, .loud);
-        const variants = try ctx.sep(okc.Expr.parse, .{.loud});
-        const body: okc.Stmt.Block = try .parse(ctx);
+        const variants = try ctx.sep(Expr.parse, .{.loud});
+        const body: Stmt.Block = try .parse(ctx);
         return .{
             .variants = variants,
             .body = body,

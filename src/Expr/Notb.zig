@@ -1,8 +1,11 @@
-const okc = @import("okc");
+const Expr = @import("../Expr.zig");
+const Codegen = @import("../Codegen.zig");
+const Val = @import("../val.zig").Val;
+const Check = @import("../Check.zig");
 
-expr: okc.Expr,
+expr: Expr,
 
-pub fn gen(self: @This(), ctx: *okc.Codegen) !okc.Val.Typed {
+pub fn gen(self: @This(), ctx: *Codegen) !Val.Typed {
     const typ_val = try self.expr.gen(ctx);
     const tmp = ctx.counter.next();
     try ctx.buffer.print(ctx.gpa, "\n  %t{d} = xor {f}, -1", .{ tmp, typ_val });
@@ -12,10 +15,10 @@ pub fn gen(self: @This(), ctx: *okc.Codegen) !okc.Val.Typed {
     };
 }
 
-pub fn check(self: *@This(), ctx: okc.Expr.Check) !okc.Expr.Info {
+pub fn check(self: *@This(), ctx: Check.Fun) !Expr.Info {
     var info = try self.expr.check(.{}, ctx);
     if (!info.typ.isNumber()) {
-        ctx.failer.wrongTyp(self.expr.location, .int, info.typ);
+        ctx.s.failer.wrongTyp(self.expr.location, .int, info.typ);
         info.typ = .err;
     }
     return .{

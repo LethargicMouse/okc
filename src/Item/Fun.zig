@@ -1,21 +1,29 @@
 const std = @import("std");
 
-const okc = @import("okc");
+const Check = @import("../Check.zig");
+const Codegen = @import("../Codegen.zig");
+const Item = @import("../Item.zig");
+const Location = @import("../Location.zig");
+const Module = @import("../Module.zig");
+const Parser = @import("../Parser.zig");
+const Stmt = @import("../Stmt.zig");
+const Typ = @import("../typ.zig").Typ;
+const Val = @import("../val.zig").Val;
 
 header: Header,
-body: okc.Stmt.Block,
+body: Stmt.Block,
 
 pub const Extern = @import("Fun/Extern.zig");
 pub const Header = @import("Fun/Header.zig");
 pub const Param = @import("Fun/Param.zig");
 
-pub fn parseItem(ctx: *okc.Parser) !okc.Item {
+pub fn parseItem(ctx: *Parser) !Item {
     var public = false;
-    if (try ctx.maybe(okc.Parser.expect, .{ .pubb, .quiet }) != null) public = true;
+    if (try ctx.maybe(Parser.expect, .{ .pubb, .quiet }) != null) public = true;
     const header: Header = try .parse(ctx, .quiet);
     const location = ctx.tmp_location;
     const name = ctx.tmp_name;
-    const body: okc.Stmt.Block = try .parse(ctx);
+    const body: Stmt.Block = try .parse(ctx);
     return .{
         .name = name,
         .public = public,
@@ -29,19 +37,19 @@ pub fn parseItem(ctx: *okc.Parser) !okc.Item {
 
 pub fn gen(
     self: @This(),
-    name: okc.Typ.Name,
-    fun_typ: okc.Typ.Fun,
-    ctx: *okc.Codegen,
+    name: Typ.Name,
+    fun_typ: Typ.Fun,
+    ctx: *Codegen,
 ) !void {
     std.log.debug("gen fun {f} : {f}", .{ name, fun_typ });
     ctx.context = self.header.context;
     try ctx.extra_buffer.print(
         ctx.gpa,
         "\ndefine {f} @\"{f}\"(",
-        .{ okc.Typ.LLPrinter{ .typ = fun_typ.ret_typ.* }, name },
+        .{ Typ.LLPrinter{ .typ = fun_typ.ret_typ.* }, name },
     );
     var param_typ_vals = try ctx.gpa.alloc(
-        okc.Val.Typed,
+        Val.Typed,
         self.header.params.len + self.header.context.len,
     );
     defer ctx.gpa.free(param_typ_vals);
@@ -85,9 +93,9 @@ pub fn gen(
     }
     try self.body.gen(ctx);
     if (self.header.ret_typ.isVoid()) {
-        try okc.Stmt.Return.gen(.{ .expr = null }, ctx);
+        try Stmt.Return.gen(.{ .expr = null }, ctx);
     } else {
-        try okc.Stmt.unre.gen(ctx);
+        try Stmt.unre.gen(ctx);
     }
     try ctx.writer.interface.print("{s}{s}\n}}", .{ ctx.extra_buffer.items, ctx.buffer.items });
     ctx.extra_buffer.clearRetainingCapacity();
@@ -96,27 +104,32 @@ pub fn gen(
     ctx.buffer.clearRetainingCapacity();
 }
 
-pub fn check(self: @This(), location: okc.Location, generics_usage: std.bit_set.Dynamic, ctx: okc.Item.Check) !void {
+pub fn check(
+    self: @This(),
+    location: Location,
+    generics_usage: std.bit_set.Dynamic,
+    ctx: *Check,
+) !void {
     std.log.debug("check fun in {f}\n", .{location});
-    var stmt_check = ctx.stmtCheckCtx(self.header);
-    defer stmt_check.deinit();
-    try okc.Item.regGenerics(self.header.generics, generics_usage, &stmt_check);
+    const rbp = Module.Info.getCurrent(ctx).items.items.len;
+    defer Stmt.Declare.freeVars(rbp, ctx);
+    try Item.regGenerics(self.header.generics, generics_usage, ctx);
     for (self.header.params) |param| {
-        try stmt_check.declare(param.name, param.location, .{
+        try Stmt.Declare.Info.reg(.{
             .typ = param.typ,
             .mutable = false,
             .can_be_mutable = false,
-        });
+        }, param.name, param.location, ctx);
     }
     for (self.header.context) |param| {
-        try stmt_check.declare(param.name, param.location, .{
+        try Stmt.Declare.Info.reg(.{
             .typ = param.typ,
             .mutable = false,
             .can_be_mutable = false,
-        });
+        }, param.name, param.location, ctx);
     }
-    const control_flow = try self.body.check(&stmt_check);
-    if (@backingInt(control_flow) < @backingInt(okc.ControlFlow.ret) and
+    const control_flow = try self.body.check(ctx.fun(self.header));
+    if (@backingInt(control_flow) < @backingInt(Stmt.ControlFlow.ret) and
         !self.header.ret_typ.isVoid() and
         self.header.ret_typ != .never)
     {
@@ -128,11 +141,11 @@ pub fn check(self: @This(), location: okc.Location, generics_usage: std.bit_set.
 }
 
 pub const GenReq = struct {
-    module: *okc.Module.GenInfo,
-    name: okc.Typ.Name,
-    fun: okc.Typ.Fun,
+    module: *Module.GenInfo,
+    name: Typ.Name,
+    fun: Typ.Fun,
 
-    pub fn handle(req: okc.Item.Fun.GenReq, ctx: *okc.Codegen) !void {
+    pub fn handle(req: Item.Fun.GenReq, ctx: *Codegen) !void {
         ctx.module = req.module;
         const item = ctx.module.items.get(req.name.name).?;
         const fun = switch (item) {

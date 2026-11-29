@@ -1,14 +1,24 @@
-const okc = @import("okc");
+const Check = @import("../Check.zig");
+const Codegen = @import("../Codegen.zig");
+const Expr = @import("../Expr.zig");
+const Failer = @import("../Failer.zig");
+const Item = @import("../Item.zig");
+const Location = @import("../Location.zig");
+const Module = @import("../Module.zig");
+const Parser = @import("../Parser.zig");
+const Stmt = @import("../Stmt.zig");
+const Typ = @import("../typ.zig").Typ;
+const Val = @import("../val.zig").Val;
 
-expr: okc.Expr,
-start: okc.Expr,
-end: okc.Expr,
+expr: Expr,
+start: Expr,
+end: Expr,
 
-pub fn parsePostfix(ctx: *okc.Parser) !okc.Expr.Postfix {
+pub fn parsePostfix(ctx: *Parser) !Expr.Postfix {
     try ctx.expect(.bral, .quiet);
-    const start: okc.Expr = try .parse(ctx, .quiet);
+    const start: Expr = try .parse(ctx, .quiet);
     try ctx.expect(.dot2, .quiet);
-    const end: okc.Expr = try .parse(ctx, .loud);
+    const end: Expr = try .parse(ctx, .loud);
     const location = ctx.getLocation();
     try ctx.expect(.brar, .loud);
     return .{
@@ -20,16 +30,16 @@ pub fn parsePostfix(ctx: *okc.Parser) !okc.Expr.Postfix {
     };
 }
 
-pub fn gen(self: @This(), ctx: *okc.Codegen) !okc.Val.Typed {
+pub fn gen(self: @This(), ctx: *Codegen) !Val.Typed {
     const ref = try self.expr.genRef(ctx);
     const start = try self.start.gen(ctx);
     const end = try self.end.gen(ctx);
-    const ptr_ref = try okc.Expr.Elem.genOnVals(ref, start, ctx);
+    const ptr_ref = try Expr.Elem.genOnVals(ref, start, ctx);
     const ptr = try ptr_ref.toPtrTypVal(ctx.arena);
-    const len = try okc.Expr.Binary.genOnVals(.sub, start.typ, end.bare, start.bare, ctx);
-    var res = okc.Val.Typed{
+    const len = try Expr.Binary.genOnVals(.sub, start.typ, end.bare, start.bare, ctx);
+    var res = Val.Typed{
         .typ = .{ .slice = .{
-            .typ = try okc.Typ.memo.box(ptr_ref.inner_typ, ctx.arena),
+            .typ = try Typ.memo.box(ptr_ref.inner_typ, ctx.arena),
             .sized = true,
             .mutable = false,
         } },
@@ -43,12 +53,12 @@ pub fn gen(self: @This(), ctx: *okc.Codegen) !okc.Val.Typed {
     return res;
 }
 
-pub fn check(self: *@This(), location: okc.Location, ctx: okc.Expr.Check) !okc.Expr.Info {
+pub fn check(self: *@This(), location: Location, ctx: Check.Fun) !Expr.Info {
     const info = try self.expr.check(.{}, ctx);
     const start = try self.start.check(.{}, ctx);
-    _ = start.typ.unify(.{ .prime = .u64 }, self.start.location, ctx.failer);
+    _ = start.typ.unify(.{ .prime = .u64 }, self.start.location, &ctx.s.failer);
     const end = try self.end.check(.{}, ctx);
-    _ = end.typ.unify(.{ .prime = .u64 }, self.end.location, ctx.failer);
+    _ = end.typ.unify(.{ .prime = .u64 }, self.end.location, &ctx.s.failer);
     switch (info.typ.normalise()) {
         .array => |array| return .{
             .typ = .{ .slice = .{
@@ -63,10 +73,10 @@ pub fn check(self: *@This(), location: okc.Location, ctx: okc.Expr.Check) !okc.E
             .mutable = info.mutable,
         },
         else => |typ| {
-            ctx.failer.fail(location, "cannot take slice of `{f}`", .{typ});
+            ctx.s.failer.fail(location, "cannot take slice of `{f}`", .{typ});
             return .{
                 .typ = .{ .slice = .{
-                    .typ = try okc.Typ.memo.box(.err, ctx.arena),
+                    .typ = try Typ.memo.box(.err, ctx.s.arena),
                     .sized = true,
                     .mutable = true,
                 } },
@@ -77,6 +87,6 @@ pub fn check(self: *@This(), location: okc.Location, ctx: okc.Expr.Check) !okc.E
 }
 
 pub const Postfix = struct {
-    start: okc.Expr,
-    end: okc.Expr,
+    start: Expr,
+    end: Expr,
 };

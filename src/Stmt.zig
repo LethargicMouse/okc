@@ -1,10 +1,15 @@
-const okc = @import("okc");
+const Check = @import("Check.zig");
+const Codegen = @import("Codegen.zig");
+const Location = @import("Location.zig");
+const Parser = @import("Parser.zig");
+
+location: Location,
+kind: Kind,
 
 pub const Assign = @import("Stmt/Assign.zig");
 pub const Block = @import("Stmt/Block.zig");
 pub const Branch = @import("Stmt/Branch.zig");
 pub const brek = @import("Stmt/brek.zig");
-pub const Check = @import("Stmt/Check.zig");
 pub const Declare = @import("Stmt/Declare.zig");
 pub const Defer = @import("Stmt/Defer.zig");
 pub const Expr = @import("Stmt/Expr.zig");
@@ -18,10 +23,15 @@ pub const Switch = @import("Stmt/Switch.zig");
 pub const unre = @import("Stmt/unre.zig");
 pub const While = @import("Stmt/While.zig");
 
-location: okc.Location,
-kind: Kind,
+// numbered to enable `<`
+pub const ControlFlow = enum(u2) {
+    cont = 0,
+    brek = 1,
+    ret = 2,
+    never = 3,
+};
 
-pub fn gen(self: @This(), ctx: *okc.Codegen) error{ WriteFailed, OutOfMemory }!void {
+pub fn gen(self: @This(), ctx: *Codegen) error{ WriteFailed, OutOfMemory }!void {
     switch (self.kind) {
         .deferr => |deferr| try ctx.defers.append(ctx.gpa, deferr.inner),
         .swi => |swi| try swi.gen(ctx),
@@ -40,7 +50,7 @@ pub fn gen(self: @This(), ctx: *okc.Codegen) error{ WriteFailed, OutOfMemory }!v
     }
 }
 
-pub fn parse(ctx: *okc.Parser) error{ OutOfMemory, ParseFailed }!@This() {
+pub fn parse(ctx: *Parser) error{ OutOfMemory, ParseFailed }!@This() {
     return ctx.either(.{
         Defer.parseStmt,
         Switch.parseStmt,
@@ -59,22 +69,22 @@ pub fn parse(ctx: *okc.Parser) error{ OutOfMemory, ParseFailed }!@This() {
     };
 }
 
-pub fn check(self: *@This(), ctx: *Check) error{OutOfMemory}!okc.ControlFlow {
+pub fn check(self: *@This(), ctx: Check.Fun) Check.Error!ControlFlow {
     return switch (self.kind) {
         .deferr => |deferr| try deferr.check(ctx),
         .swi => |*swi| swi.check(ctx),
         .for_range => |*forr| forr.check(ctx),
         .forr => |*forr| forr.check(ctx),
         .unre => .never,
-        .brek => brek.check(self.location, ctx.*),
+        .brek => brek.check(self.location, ctx.s),
         .ret => |*ret| ret.check(self.location, ctx),
-        .expr => |*expr| expr.check(ctx.exprCheckCtx()),
+        .expr => |*expr| expr.check(ctx),
         .declare => |*named| named.check(self.location, ctx),
-        .op_assign => |*op_assign| op_assign.check(ctx.exprCheckCtx()),
-        .assign => |*assign| assign.check(ctx.exprCheckCtx()),
+        .op_assign => |*op_assign| op_assign.check(ctx),
+        .assign => |*assign| assign.check(ctx),
         .iff => |*iff| iff.check(ctx),
         .whi => |*whi| whi.check(ctx),
-        .ignore => |*ignore| ignore.check(self.location, ctx.exprCheckCtx()),
+        .ignore => |*ignore| ignore.check(self.location, ctx),
     };
 }
 

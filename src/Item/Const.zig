@@ -1,13 +1,23 @@
 const std = @import("std");
 
-const okc = @import("okc");
+const Check = @import("../Check.zig");
+const Codegen = @import("../Codegen.zig");
+const Expr = @import("../Expr.zig");
+const Failer = @import("../Failer.zig");
+const Item = @import("../Item.zig");
+const Location = @import("../Location.zig");
+const Module = @import("../Module.zig");
+const Parser = @import("../Parser.zig");
+const Stmt = @import("../Stmt.zig");
+const Typ = @import("../typ.zig").Typ;
+const Val = @import("../val.zig").Val;
 
-declare: okc.Stmt.Declare,
+declare: Stmt.Declare,
 
-pub fn parseItem(ctx: *okc.Parser) !okc.Item {
+pub fn parseItem(ctx: *Parser) !Item {
     var public = false;
-    if (try ctx.maybe(okc.Parser.expect, .{ .pubb, .quiet }) != null) public = true;
-    const declare: okc.Stmt.Declare.Named = try .parse(ctx);
+    if (try ctx.maybe(Parser.expect, .{ .pubb, .quiet }) != null) public = true;
+    const declare: Stmt.Declare.Named = try .parse(ctx);
     return .{
         .name = declare.name,
         .public = public,
@@ -16,7 +26,7 @@ pub fn parseItem(ctx: *okc.Parser) !okc.Item {
     };
 }
 
-pub fn genNamed(name: []const u8, ctx: *okc.Codegen) !void {
+pub fn genNamed(name: []const u8, ctx: *Codegen) !void {
     const was = try ctx.generated.getOrPut(.{ .name = name });
     if (was.found_existing) {
         return;
@@ -35,11 +45,11 @@ pub fn genNamed(name: []const u8, ctx: *okc.Codegen) !void {
     try ctx.writer.interface.writeAll(ctx.buffer.items);
 }
 
-pub fn reg(self: *@This(), ctx: okc.Item.Check) !okc.Stmt.Declare.Info {
+pub fn reg(self: *@This(), ctx: *Check) !Stmt.Declare.Info {
     const hint_typ = if (self.declare.typ) |typ| typ else .any;
-    const typ = try self.declare.expr.checkConst(.{ .typ = hint_typ }, ctx.checkExprCtx());
+    const typ = try self.declare.expr.checkConst(.{ .typ = hint_typ }, ctx);
     if (self.declare.typ) |typ_decl| {
-        _ = typ.unify(typ_decl, self.declare.expr.location, ctx.failer);
+        _ = typ.unify(typ_decl, self.declare.expr.location, &ctx.failer);
     }
     return .{
         .mutable = false,

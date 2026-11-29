@@ -1,5 +1,6 @@
 const std = @import("std");
 
+const Check = @import("../../Check.zig");
 const Expr = @import("../../Expr.zig");
 const Item = @import("../../Item.zig");
 const Location = @import("../../Location.zig");
@@ -11,8 +12,8 @@ context: Expr.Call.Context,
 maybe_first: ?Expr.Checked,
 location: Location,
 
-pub fn check(self: @This(), hint: Typ, ctx: Expr.Check) !Expr.Info {
-    const fun = self.callee_typ.getFun(self.location, ctx.failer) orelse {
+pub fn check(self: @This(), hint: Typ, ctx: Check.Fun) !Expr.Info {
+    const fun = self.callee_typ.getFun(self.location, &ctx.s.failer) orelse {
         for (self.args) |*arg| {
             _ = try arg.check(.{}, ctx);
         }
@@ -29,21 +30,21 @@ pub fn check(self: @This(), hint: Typ, ctx: Expr.Check) !Expr.Info {
         var fstyp = first.info.typ;
         if (fun.params[0] == .ptr and first.info.typ != .ptr) {
             fstyp = .{ .ptr = .{
-                .typ = try Typ.memo.box(first.info.typ, ctx.arena),
+                .typ = try Typ.memo.box(first.info.typ, ctx.s.arena),
                 .mutable = first.info.mutable,
             } };
             if (first.info.mutable) {
-                first.expr.markMutable(ctx);
-                const ptr = try ctx.arena.allocator().create(Expr.Ptr);
+                try first.expr.markMutable(ctx.s);
+                const ptr = try ctx.s.arena.allocator().create(Expr.Ptr);
                 ptr.* = .{ .expr = first.expr.* };
                 first.expr.kind = .{ .ptr = ptr };
             }
         }
-        _ = fstyp.unify(fun.params[0], first.expr.location, ctx.failer);
+        _ = fstyp.unify(fun.params[0], first.expr.location, &ctx.s.failer);
     }
     var args = self.args;
     if (self.args.len != params.len) {
-        ctx.failer.wrongCount(self.location, params.len, self.args.len);
+        ctx.s.failer.wrongCount(self.location, params.len, self.args.len);
         if (params.len < self.args.len) {
             args = self.args[0..params.len];
         } else {
@@ -52,17 +53,17 @@ pub fn check(self: @This(), hint: Typ, ctx: Expr.Check) !Expr.Info {
     }
     for (args, params) |*arg, param| {
         const info = try arg.check(.{ .typ = param }, ctx);
-        _ = info.typ.unify(param, arg.location, ctx.failer);
+        _ = info.typ.unify(param, arg.location, &ctx.s.failer);
     }
-    var defined: std.StringHashMap(Location) = .init(ctx.gpa);
+    var defined: std.StringHashMap(Location) = .init(ctx.s.gpa);
     defer defined.deinit();
     for (self.context.fields) |*field| {
         for (fun.context) |param| {
             if (std.mem.eql(u8, field.name, param.name)) {
                 const info = try field.expr.check(.{ .typ = param.typ }, ctx);
-                _ = info.typ.unify(param.typ, field.expr.location, ctx.failer);
+                _ = info.typ.unify(param.typ, field.expr.location, &ctx.s.failer);
                 if (defined.get(param.name)) |prev| {
-                    ctx.failer.alreadyDeclared(field.location, param.name, prev);
+                    ctx.s.failer.alreadyDeclared(field.location, param.name, prev);
                 } else {
                     try defined.put(param.name, field.location);
                 }
@@ -70,19 +71,20 @@ pub fn check(self: @This(), hint: Typ, ctx: Expr.Check) !Expr.Info {
             }
         } else {
             _ = try field.expr.check(.{}, ctx);
-            ctx.failer.fail(field.location, "unused context", .{});
+            ctx.s.failer.fail(field.location, "unused context", .{});
         }
     }
     for (fun.context) |param| {
         if (!defined.contains(param.name)) {
-            for (ctx.context) |outer| {
+            for (ctx.header.context) |outer| {
                 if (std.mem.eql(u8, outer.name, param.name)) {
-                    _ = outer.typ.unify(param.typ, self.location, ctx.failer);
-                    Item.Info.getNamed(outer.name, ctx).?.used = true;
+                    _ = outer.typ.unify(param.typ, self.location, &ctx.s.failer);
+                    const item = try Item.Info.getNamed(outer.name, ctx.s);
+                    item.?.used = true;
                     break;
                 }
             } else {
-                ctx.failer.notInit(self.location, param.name, "ctx");
+                ctx.s.failer.notInit(self.location, param.name, "ctx");
             }
         }
     }

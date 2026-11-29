@@ -1,16 +1,26 @@
 const std = @import("std");
 
-const okc = @import("okc");
+const Check = @import("../Check.zig");
+const Codegen = @import("../Codegen.zig");
+const Expr = @import("../Expr.zig");
+const Failer = @import("../Failer.zig");
+const Item = @import("../Item.zig");
+const Location = @import("../Location.zig");
+const Module = @import("../Module.zig");
+const Parser = @import("../Parser.zig");
+const Stmt = @import("../Stmt.zig");
+const Typ = @import("../typ.zig").Typ;
+const Val = @import("../val.zig").Val;
 
-expr: okc.Expr,
-args: []okc.Expr,
+expr: Expr,
+args: []Expr,
 context: Context,
 
 pub const Context = @import("Call/Context.zig");
 pub const Info = @import("Call/Info.zig");
 pub const Postfix = @import("Call/Postfix.zig");
 
-pub fn parsePostfix(ctx: *okc.Parser) !okc.Expr.Postfix {
+pub fn parsePostfix(ctx: *Parser) !Expr.Postfix {
     const call: Postfix = try .parse(ctx);
     return .{
         .location = ctx.tmp_location,
@@ -18,7 +28,7 @@ pub fn parsePostfix(ctx: *okc.Parser) !okc.Expr.Postfix {
     };
 }
 
-pub fn check(self: *@This(), hint: okc.Typ, ctx: okc.Expr.Check) !okc.Expr.Info {
+pub fn check(self: *@This(), hint: Typ, ctx: Check.Fun) !Expr.Info {
     const callee = try self.expr.check(.{}, ctx);
     const info: Info = .{
         .args = self.args,
@@ -30,20 +40,20 @@ pub fn check(self: *@This(), hint: okc.Typ, ctx: okc.Expr.Check) !okc.Expr.Info 
     return info.check(hint, ctx);
 }
 
-pub fn gen(self: @This(), ctx: *okc.Codegen) !okc.Val.Typed {
+pub fn gen(self: @This(), ctx: *Codegen) !Val.Typed {
     const callee = try self.expr.gen(ctx);
     return genWithVal(callee, null, self.args, self.context, ctx);
 }
 
 pub fn genWithVal(
-    callee: okc.Val.Typed,
-    first: ?okc.Val.Typed,
-    args: []const okc.Expr,
+    callee: Val.Typed,
+    first: ?Val.Typed,
+    args: []const Expr,
     context: Context,
-    ctx: *okc.Codegen,
-) !okc.Val.Typed {
+    ctx: *Codegen,
+) !Val.Typed {
     var arg_typ_vals = try ctx.gpa.alloc(
-        okc.Val.Typed,
+        Val.Typed,
         args.len +
             callee.typ.fun.context.len +
             @intFromBool(first != null),
@@ -60,7 +70,7 @@ pub fn genWithVal(
         target.* = try arg.gen(ctx);
         if (param == .slice and target.typ == .ptr) {
             std.log.debug("cast array ptr {f} to slice", .{target.typ});
-            target.* = try okc.Expr.Array.castToSlice(target.typ.ptr.typ.array, target.bare, ctx);
+            target.* = try Expr.Array.castToSlice(target.typ.ptr.typ.array, target.bare, ctx);
         }
     }
     for (
@@ -88,7 +98,7 @@ pub fn genWithVal(
         try ctx.buffer.print(ctx.gpa, "\n  %t{} = ", .{ret_tmp});
     }
     try ctx.buffer.print(ctx.gpa, "call {f} {f} (", .{
-        okc.Typ.LLPrinter{ .typ = callee.typ.fun.ret_typ.* },
+        Typ.LLPrinter{ .typ = callee.typ.fun.ret_typ.* },
         callee.bare,
     });
     if (arg_typ_vals.len != 0) {

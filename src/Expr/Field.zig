@@ -1,5 +1,6 @@
 const std = @import("std");
 
+const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
 const Expr = @import("../Expr.zig");
 const Failer = @import("../Failer.zig");
@@ -59,7 +60,7 @@ pub fn check(
     self: *@This(),
     location: Location,
     hint_mutable: bool,
-    ctx: Expr.Check,
+    ctx: Check.Fun,
 ) !Expr.Info {
     var info = try self.expr.check(.{ .mutable = hint_mutable }, ctx);
     const err = Expr.Info{
@@ -72,7 +73,7 @@ pub fn check(
         norm = norm.ptr.typ.normalise();
     }
     if (norm == .slice and norm.slice.sized) {
-        return checkForSlice(norm.slice, info.mutable, self.vari.name, location, ctx.failer);
+        return checkForSlice(norm.slice, info.mutable, self.vari.name, location, &ctx.s.failer);
     }
     if (norm == .err) {
         return err;
@@ -83,34 +84,38 @@ pub fn check(
             .{ .name = .{ .name = name } },
             location,
             if (hint_mutable) .mutable else .constant,
-            ctx,
+            ctx.s,
         );
     }
     std.log.debug("getting field of {f}", .{norm});
     const name = if (norm == .name) norm.name else {
-        ctx.failer.noField(location, self.vari.name, norm);
+        ctx.s.failer.noField(location, self.vari.name, norm);
         return err;
     };
-    const item = Item.Info.getNamed(name.name, ctx) orelse {
-        ctx.failer.noField(location, self.vari.name, norm);
+    const item = try Item.Info.getNamed(name.name, ctx.s) orelse {
+        ctx.s.failer.noField(location, self.vari.name, norm);
         return err;
     };
-    const struc = item.getTypDecl(name, ctx) orelse {
-        ctx.failer.noField(location, self.vari.name, norm);
+    const struc = item.getTypDecl(name, ctx.s) orelse {
+        ctx.s.failer.noField(location, self.vari.name, norm);
         return err;
     };
     const fiel = struc.fields.getPtr(self.vari.name) orelse {
-        ctx.failer.noField(location, self.vari.name, norm);
+        ctx.s.failer.noField(location, self.vari.name, norm);
         return err;
     };
     fiel.used = true;
-    var resolve_map: std.StringHashMap(Typ) = .init(ctx.gpa);
+    var resolve_map: std.StringHashMap(Typ) = .init(ctx.s.gpa);
     defer resolve_map.deinit();
     for (struc.generics, name.generics) |generic, typ| {
         try resolve_map.put(generic.name, typ);
     }
     return .{
-        .typ = try fiel.typ.resolve(.{ .gpa = ctx.gpa, .arena = ctx.arena, .map = resolve_map }),
+        .typ = try fiel.typ.resolve(.{
+            .gpa = ctx.s.gpa,
+            .arena = ctx.s.arena,
+            .map = resolve_map,
+        }),
         .mutable = info.mutable,
     };
 }

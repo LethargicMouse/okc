@@ -1,5 +1,6 @@
 const std = @import("std");
 
+const Check = @import("../../Check.zig");
 const Item = @import("../../Item.zig");
 const Typ = @import("../../typ.zig").Typ;
 const Parser = @import("../../Parser.zig");
@@ -8,6 +9,15 @@ generics: []const Item.Generic,
 params: []Item.Fun.Param,
 context: []Item.Fun.Param,
 ret_typ: Typ,
+
+const Header = @This();
+
+pub const fake = Header{
+    .generics = &.{},
+    .params = &.{},
+    .context = &.{},
+    .ret_typ = .err,
+};
 
 pub fn parse(ctx: *Parser, mode: Parser.Mode) !Item.Fun.Header {
     try ctx.expect(.fun, mode);
@@ -37,29 +47,26 @@ pub fn parseContext(ctx: *Parser) ![]Item.Fun.Param {
     return params;
 }
 
-pub fn makeInfo(self: *@This(), ctx: Item.Check) !Info {
+pub fn makeInfo(self: *@This(), ctx: *Check) !Info {
     // for typ `vars` functionality
-    var stmt_ctx = ctx.stmtCheckCtx(self.*);
-    defer stmt_ctx.deinit();
-    try Item.regGenerics(self.generics, null, &stmt_ctx);
+    try Item.regGenerics(self.generics, null, ctx);
     for (self.params) |*param| {
-        param.typ = try param.typ.check(ctx.typCheckCtx());
+        param.typ = try param.typ.check(ctx);
     }
     for (self.context) |*param| {
-        param.typ = try param.typ.check(ctx.typCheckCtx());
+        param.typ = try param.typ.check(ctx);
     }
-    self.ret_typ = try self.ret_typ.check(ctx.typCheckCtx());
+    self.ret_typ = try self.ret_typ.check(ctx);
     var generics_usage: std.bit_set.Dynamic = try .initEmpty(ctx.gpa, self.generics.len);
     for (self.generics, 0..) |generic, i| {
-        generics_usage.setValue(i, Item.Info.getNamed(generic.name, ctx).?.used);
+        const item = try Item.Info.getNamed(generic.name, ctx);
+        generics_usage.setValue(i, item.?.used);
     }
     return .{
         .generics_usage = generics_usage,
         .header = self.*,
     };
 }
-
-const Header = @This();
 
 pub const Info = struct {
     header: Header,

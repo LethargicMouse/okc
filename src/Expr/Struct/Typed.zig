@@ -1,36 +1,46 @@
 const std = @import("std");
 
-const okc = @import("okc");
+const Check = @import("../../Check.zig");
+const Codegen = @import("../../Codegen.zig");
+const Expr = @import("../../Expr.zig");
+const Failer = @import("../../Failer.zig");
+const Item = @import("../../Item.zig");
+const Location = @import("../../Location.zig");
+const Module = @import("../../Module.zig");
+const Parser = @import("../../Parser.zig");
+const Stmt = @import("../../Stmt.zig");
+const Typ = @import("../../typ.zig").Typ;
+const Val = @import("../../val.zig").Val;
 
-bare: *okc.Expr.Struct,
-typ: okc.Typ.Name,
+bare: *Expr.Struct,
+typ: Typ.Name,
 
 pub fn check(
     self: @This(),
-    location: okc.Location,
-    ctx: okc.Expr.Check,
-) !okc.Expr.Info {
+    location: Location,
+    ctx: Check.Fun,
+) !Expr.Info {
     std.log.debug("check struct expr of `{f}`", .{self.typ});
-    const err = okc.Expr.Info{
+    const err = Expr.Info{
         .typ = .err,
         .mutable = false,
     };
-    const item = okc.Item.Info.getNamed(self.typ.name, ctx) orelse {
-        ctx.failer.notDeclared(location, self.typ.name, okc.Module.getName(ctx));
+    const item = try Item.Info.getNamed(self.typ.name, ctx.s) orelse {
+        ctx.s.failer.notDeclared(location, self.typ.name, Module.getName(ctx.s));
         return err;
     };
     item.used = true;
-    const decl = item.getTypDecl(self.typ, ctx) orelse {
-        ctx.failer.notCompound(location, self.typ);
+    const decl = item.getTypDecl(self.typ, ctx.s) orelse {
+        ctx.s.failer.notCompound(location, self.typ);
         return err;
     };
-    const generics = try ctx.arena.allocator().alloc(okc.Typ, decl.generics.len);
+    const generics = try ctx.s.arena.allocator().alloc(Typ, decl.generics.len);
     if (self.typ.generics.len == 0) {
         @memset(generics, .any);
     } else {
         @memcpy(generics, self.typ.generics);
     }
-    var resolve_map: std.StringHashMap(okc.Typ) = .init(ctx.gpa);
+    var resolve_map: std.StringHashMap(Typ) = .init(ctx.s.gpa);
     defer resolve_map.deinit();
     for (decl.generics, generics) |generic, *typ| {
         try resolve_map.put(generic.name, .{ .lazy = .from(typ) });
@@ -51,11 +61,11 @@ pub fn check(
             }
         }
         if (not_init) {
-            ctx.failer.notInit(location, entry.key_ptr.*, self.typ.name);
+            ctx.s.failer.notInit(location, entry.key_ptr.*, self.typ.name);
         }
     }
-    self.bare.typ = okc.Typ{ .name = .{
-        .generics = try okc.Typ.memo.save(generics, ctx.arena),
+    self.bare.typ = Typ{ .name = .{
+        .generics = try Typ.memo.save(generics, ctx.s.arena),
         .name = self.typ.name,
     } };
     return .{

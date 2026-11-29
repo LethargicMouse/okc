@@ -1,5 +1,6 @@
 const std = @import("std");
 
+const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
 const Expr = @import("../Expr.zig");
 const Item = @import("../Item.zig");
@@ -12,9 +13,10 @@ const Val = @import("../val.zig").Val;
 name: []const u8,
 kind: Kind = .simple,
 
-pub fn markMutable(self: @This(), ctx: Expr.Check) void {
+pub fn markMutable(self: @This(), ctx: *Check) !void {
     std.log.debug("mark `{s}` as mutable", .{self.name});
-    Item.Info.getNamed(self.name, ctx).?.kind.vari.mutated = true;
+    const item = try Item.Info.getNamed(self.name, ctx);
+    item.?.kind.vari.mutated = true;
 }
 
 pub fn parse(ctx: *Parser, mode: Parser.Mode) !@This() {
@@ -91,13 +93,14 @@ pub fn checkIn(
     typ: Typ,
     location: Location,
     mutability: Mutability,
-    ctx: Expr.Check,
+    ctx: *Check,
 ) !Expr.Info {
     const name_typ = if (typ == .name) typ.name else {
         ctx.failer.noMember(location, self.name, typ);
         return .{ .typ = .err, .mutable = true };
     };
-    const item = Item.Info.getNamed(name_typ.name, ctx).?;
+    const mitem = try Item.Info.getNamed(name_typ.name, ctx);
+    const item = mitem.?;
     std.log.debug("item `{s}` used", .{name_typ.name});
     item.used = true;
     if (item.getTypDecl(name_typ, ctx)) |decl| {
@@ -109,11 +112,10 @@ pub fn checkIn(
     if (std.mem.eql(u8, name_typ.name, Module.getName(ctx))) {
         return self.check(location, mutability, .local, ctx);
     }
-    const inner_ctx = ctx.inside(typ) orelse {
-        ctx.failer.noMember(location, self.name, typ);
-        return .{ .typ = .err, .mutable = true };
-    };
-    return self.check(location, mutability, .external, inner_ctx);
+    const old_id = ctx.mod_id;
+    ctx.mod_id = ctx.program.map.get(name_typ.name).?;
+    defer ctx.mod_id = old_id;
+    return self.check(location, mutability, .external, ctx);
 }
 
 pub fn check(
@@ -121,10 +123,10 @@ pub fn check(
     location: Location,
     mutability: Mutability,
     access: Access,
-    ctx: Expr.Check,
+    ctx: *Check,
 ) !Expr.Info {
     std.log.debug("check var `{s}`", .{self.name});
-    const item = Item.Info.getNamed(self.name, ctx) orelse {
+    const item = try Item.Info.getNamed(self.name, ctx) orelse {
         ctx.failer.notDeclared(location, self.name, Module.getName(ctx));
         return .{ .typ = .err, .mutable = true };
     };

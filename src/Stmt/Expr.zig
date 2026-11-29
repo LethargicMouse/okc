@@ -1,12 +1,22 @@
 const std = @import("std");
 
-const okc = @import("okc");
+const Check = @import("../Check.zig");
+const Codegen = @import("../Codegen.zig");
+const Expr = @import("../Expr.zig");
+const Failer = @import("../Failer.zig");
+const Item = @import("../Item.zig");
+const Location = @import("../Location.zig");
+const Module = @import("../Module.zig");
+const Parser = @import("../Parser.zig");
+const Stmt = @import("../Stmt.zig");
+const Typ = @import("../typ.zig").Typ;
+const Val = @import("../val.zig").Val;
 
-expr: okc.Expr,
+expr: Expr,
 
-pub fn parseStmt(ctx: *okc.Parser) !okc.Stmt {
-    const expr: okc.Expr = try .parse(ctx, .quiet);
-    const postfix: okc.Stmt.Expr.Postfix = try .parse(ctx);
+pub fn parseStmt(ctx: *Parser) !Stmt {
+    const expr: Expr = try .parse(ctx, .quiet);
+    const postfix: Stmt.Expr.Postfix = try .parse(ctx);
     try ctx.expect(.semi, .loud);
     switch (postfix) {
         .none => return .{
@@ -36,10 +46,10 @@ pub fn parseStmt(ctx: *okc.Parser) !okc.Stmt {
     }
 }
 
-pub fn check(self: *@This(), ctx: okc.Expr.Check) !okc.ControlFlow {
+pub fn check(self: *@This(), ctx: Check.Fun) !Stmt.ControlFlow {
     // no type hints to disallow `undefined;`
     const info = try self.expr.check(.{}, ctx);
-    const typ = info.typ.unify(.{ .prime = .void }, self.expr.location, ctx.failer);
+    const typ = info.typ.unify(.{ .prime = .void }, self.expr.location, &ctx.s.failer);
     std.log.debug("stmt expr: {f}\n", .{typ});
     if (typ == .never) {
         return .never;
@@ -48,14 +58,14 @@ pub fn check(self: *@This(), ctx: okc.Expr.Check) !okc.ControlFlow {
 }
 
 pub const Postfix = union(enum) {
-    assign: okc.Expr,
+    assign: Expr,
     none,
-    op_assign: okc.Stmt.OpAssign.Postfix,
+    op_assign: Stmt.OpAssign.Postfix,
 
-    pub fn parse(ctx: *okc.Parser) !@This() {
+    pub fn parse(ctx: *Parser) !@This() {
         return ctx.either(.{
-            okc.Stmt.Assign.parseStmtPostfix,
-            okc.Stmt.OpAssign.parsePostfix,
+            Stmt.Assign.parseStmtPostfix,
+            Stmt.OpAssign.parsePostfix,
         }) catch .none;
     }
 };

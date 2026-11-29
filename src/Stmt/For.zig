@@ -1,21 +1,31 @@
-const okc = @import("okc");
+const Check = @import("../Check.zig");
+const Codegen = @import("../Codegen.zig");
+const Expr = @import("../Expr.zig");
+const Failer = @import("../Failer.zig");
+const Item = @import("../Item.zig");
+const Location = @import("../Location.zig");
+const Module = @import("../Module.zig");
+const Parser = @import("../Parser.zig");
+const Stmt = @import("../Stmt.zig");
+const Typ = @import("../typ.zig").Typ;
+const Val = @import("../val.zig").Val;
 
 vari: []const u8,
-expr: okc.Expr,
-body: okc.Stmt.Block,
-vari_location: okc.Location,
+expr: Expr,
+body: Stmt.Block,
+vari_location: Location,
 
-pub fn parseStmt(ctx: *okc.Parser) !okc.Stmt {
+pub fn parseStmt(ctx: *Parser) !Stmt {
     const location = ctx.getLocation();
     try ctx.expect(.whi, .quiet);
     try ctx.expect(.parl, .loud);
     const vari_location = ctx.getLocation();
     const vari = try ctx.parseName(.loud);
     try ctx.expect(.colon, .loud);
-    const expr: okc.Expr = try .parse(ctx, .loud);
+    const expr: Expr = try .parse(ctx, .loud);
     const mend = try ctx.maybe(parseRangeEnd, .{});
     try ctx.expect(.parr, .loud);
-    const body: okc.Stmt.Block = try .parse(ctx);
+    const body: Stmt.Block = try .parse(ctx);
     if (mend) |end| {
         return .{
             .location = location,
@@ -39,15 +49,15 @@ pub fn parseStmt(ctx: *okc.Parser) !okc.Stmt {
     };
 }
 
-fn parseRangeEnd(ctx: *okc.Parser) !okc.Expr {
+fn parseRangeEnd(ctx: *Parser) !Expr {
     try ctx.expect(.dot2, .quiet);
     return .parse(ctx, .loud);
 }
 
-pub fn gen(self: @This(), ctx: *okc.Codegen) !void {
+pub fn gen(self: @This(), ctx: *Codegen) !void {
     const slice = try self.expr.genRef(ctx);
     // int i = 0
-    const iref = try okc.Val.Typed.toStack(.{
+    const iref = try Val.Typed.toStack(.{
         .typ = .{ .prime = .u64 },
         .bare = .{ .int = 0 },
     }, ctx);
@@ -55,51 +65,49 @@ pub fn gen(self: @This(), ctx: *okc.Codegen) !void {
     // start:
     const start_label = ctx.counter.next();
     const cond_label = ctx.counter.next();
-    try okc.Stmt.Branch.uncond(cond_label, start_label, ctx);
+    try Stmt.Branch.uncond(cond_label, start_label, ctx);
     // i++
     const ival = try iref.loadTypVal(ctx);
-    const inew = try okc.Expr.Binary.genOnVals(.add, ival.typ, ival.bare, .{ .int = 1 }, ctx);
-    try okc.Val.Typed.store(.{ .typ = ival.typ, .bare = .{ .tmp = inew } }, iref.val, ctx);
+    const inew = try Expr.Binary.genOnVals(.add, ival.typ, ival.bare, .{ .int = 1 }, ctx);
+    try Val.Typed.store(.{ .typ = ival.typ, .bare = .{ .tmp = inew } }, iref.val, ctx);
     // goto cond
     // cond:
-    try okc.Stmt.Branch.uncond(cond_label, cond_label, ctx);
+    try Stmt.Branch.uncond(cond_label, cond_label, ctx);
     // cond = i < .len
     const ival_ = try iref.loadTypVal(ctx);
-    const len_field: okc.Expr.Field = .{
+    const len_field: Expr.Field = .{
         .expr = self.expr,
         .vari = .{ .name = "len" },
     };
     const len = try len_field.gen(ctx);
-    const less = try okc.Expr.Binary.genOnVals(.les, ival.typ, ival_.bare, len.bare, ctx);
+    const less = try Expr.Binary.genOnVals(.les, ival.typ, ival_.bare, len.bare, ctx);
     // if cond, body, end
     // body:
     const body_label = ctx.counter.next();
     const end_label = ctx.counter.next();
-    try okc.Stmt.Branch.cond(.{ .tmp = less }, body_label, end_label, ctx);
+    try Stmt.Branch.cond(.{ .tmp = less }, body_label, end_label, ctx);
     // var = slice[i]
-    const elem = try okc.Expr.Elem.genOnVals(slice, ival_, ctx);
+    const elem = try Expr.Elem.genOnVals(slice, ival_, ctx);
     try ctx.vars.put(self.vari, elem);
     // <body>
     try self.body.gen(ctx);
     // goto start
     // end:
-    try okc.Stmt.Branch.uncond(start_label, end_label, ctx);
+    try Stmt.Branch.uncond(start_label, end_label, ctx);
 }
 
-pub fn check(self: *@This(), ctx: *okc.Stmt.Check) !okc.ControlFlow {
-    const info = try self.expr.check(.{}, ctx.exprCheckCtx());
-    const elem_info = info.getElem(self.expr.location, ctx.failer) orelse okc.Expr.Info{
+pub fn check(self: *@This(), ctx: Check.Fun) !Stmt.ControlFlow {
+    const rbp = Module.Info.getCurrent(ctx.s).items.items.len;
+    defer Stmt.Declare.freeVars(rbp, ctx.s);
+    const info = try self.expr.check(.{}, ctx);
+    const elem_info = info.getElem(self.expr.location, &ctx.s.failer) orelse Expr.Info{
         .typ = .err,
         .mutable = true,
     };
-    try ctx.declare(self.vari, self.vari_location, .{
+    try Stmt.Declare.Info.reg(.{
         .typ = elem_info.typ,
         .mutable = false,
         .can_be_mutable = false,
-    });
-    defer {
-        _ = ctx.vars_stack.pop();
-        ctx.freeVar(self.vari);
-    }
+    }, self.vari, self.vari_location, ctx.s);
     return self.body.checkLoop(ctx);
 }

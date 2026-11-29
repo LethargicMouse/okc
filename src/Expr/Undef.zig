@@ -1,20 +1,20 @@
 const std = @import("std");
 
-const okc = @import("okc");
+const Check = @import("../Check.zig");
+const Expr = @import("../Expr.zig");
+const Typ = @import("../typ.zig").Typ;
+const Val = @import("../val.zig").Val;
 
-typ: okc.Typ = .any,
+typ: Typ = .any,
 
-pub fn gen(self: @This()) !okc.Val.Typed {
+const Undef = @This();
+
+pub fn gen(self: Undef) Val.Typed {
     return .{ .typ = self.typ, .bare = .undef };
 }
 
-pub fn check(
-    self: *@This(),
-    hint: okc.Typ,
-    gpa: std.mem.Allocator,
-    arena: *std.heap.ArenaAllocator,
-) !okc.Expr.Info {
-    self.typ = try hint.solve(gpa, arena);
+pub fn check(self: *Undef, hint: Typ, ctx: *Check) !Expr.Info {
+    self.typ = try hint.solve(ctx.gpa, ctx.arena);
     return .{
         .typ = self.typ,
         .mutable = false,

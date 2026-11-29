@@ -1,5 +1,6 @@
 const std = @import("std");
 
+const Check = @import("../Check.zig");
 const Expr = @import("../Expr.zig");
 const Failer = @import("../Failer.zig");
 const Item = @import("../Item.zig");
@@ -8,6 +9,7 @@ const Module = @import("../Module.zig");
 const Stmt = @import("../Stmt.zig");
 const Typ = @import("../typ.zig").Typ;
 
+name: []const u8,
 kind: Kind,
 location: Location,
 public: bool,
@@ -32,20 +34,21 @@ pub const Kind = union(enum) {
 
 const Info = @This();
 
-pub fn getNamed(name: []const u8, ctx: anytype) ?*Info {
-    return Module.Info.getCurrent(ctx).items.getPtr(name);
+pub fn getNamed(name: []const u8, ctx: *Check) error{ OutOfMemory, Handled }!?*Info {
+    return Module.Info.getCurrent(ctx).getItem(name, ctx);
 }
 
 pub fn getTypDecl(
     self: Info,
     typ: Typ.Name,
-    ctx: Expr.Check,
+    ctx: *Check,
 ) ?Item.TypDecl.Info {
     if (self.kind == .typ_decl) {
         return self.kind.typ_decl;
     } else if (self.kind == .module) {
-        if (Module.Info.getNamed(typ.name, ctx).?.items.get(typ.name)) |item| {
-            return item.getTypDecl(typ, ctx);
+        const module = Module.Info.getNamed(typ.name, ctx).?;
+        if (module.map.get(typ.name)) |id| {
+            return module.items.items[id].getTypDecl(typ, ctx);
         } else {
             return null;
         }
@@ -54,7 +57,7 @@ pub fn getTypDecl(
     }
 }
 
-pub fn checkUsage(self: Info, name: []const u8, failer: *Failer) void {
+pub fn checkUsage(self: Info, failer: *Failer) void {
     if (self.used) {
         switch (self.kind) {
             .fun, .alias, .module => {},
@@ -62,6 +65,6 @@ pub fn checkUsage(self: Info, name: []const u8, failer: *Failer) void {
             .typ_decl => |typ| typ.checkUsage(failer),
         }
     } else {
-        failer.unused(self.location, name);
+        failer.unused(self.location, self.name);
     }
 }

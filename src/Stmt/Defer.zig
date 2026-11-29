@@ -1,14 +1,16 @@
-const okc = @import("okc");
+const Check = @import("../Check.zig");
+const Parser = @import("../Parser.zig");
+const Stmt = @import("../Stmt.zig");
 
-inner: *okc.Stmt,
+inner: *Stmt,
 
-pub fn check(self: @This(), ctx: *okc.Stmt.Check) !okc.ControlFlow {
+pub fn check(self: @This(), ctx: Check.Fun) !Stmt.ControlFlow {
     const cflow = try self.inner.check(ctx);
     switch (cflow) {
         .cont => {},
-        .ret => ctx.failer.fail(self.inner.location, "no returns inside defer!", .{}),
-        .brek => ctx.failer.fail(self.inner.location, "no breaks inside defer!", .{}),
-        .never => ctx.failer.fail(
+        .ret => ctx.s.failer.fail(self.inner.location, "no returns inside defer!", .{}),
+        .brek => ctx.s.failer.fail(self.inner.location, "no breaks inside defer!", .{}),
+        .never => ctx.s.failer.fail(
             self.inner.location,
             "please don't put diverging code inside defer",
             .{},
@@ -17,11 +19,11 @@ pub fn check(self: @This(), ctx: *okc.Stmt.Check) !okc.ControlFlow {
     return .cont;
 }
 
-pub fn parseStmt(ctx: *okc.Parser) !okc.Stmt {
+pub fn parseStmt(ctx: *Parser) !Stmt {
     const location = ctx.getLocation();
     try ctx.expect(.deferr, .quiet);
-    const inner = try okc.Stmt.parse(ctx);
-    const ptr = try ctx.arena.allocator().create(okc.Stmt);
+    const inner = try Stmt.parse(ctx);
+    const ptr = try ctx.arena.allocator().create(Stmt);
     ptr.* = inner;
     return .{ .location = location, .kind = .{ .deferr = .{ .inner = ptr } } };
 }

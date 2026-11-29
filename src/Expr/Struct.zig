@@ -1,32 +1,44 @@
 const std = @import("std");
 
-const okc = @import("okc");
+const Check = @import("../Check.zig");
+const Codegen = @import("../Codegen.zig");
+const Expr = @import("../Expr.zig");
+const Failer = @import("../Failer.zig");
+const Item = @import("../Item.zig");
+const Location = @import("../Location.zig");
+const Module = @import("../Module.zig");
+const Parser = @import("../Parser.zig");
+const Stmt = @import("../Stmt.zig");
+const Typ = @import("../typ.zig").Typ;
+const Val = @import("../val.zig").Val;
+
+fields: []Field,
+typ: Typ = .any,
 
 pub const Field = @import("Struct/Field.zig");
 pub const Named = @import("Struct/Named.zig");
 const Typed = @import("Struct/Typed.zig");
 
-fields: []Field,
-typ: okc.Typ = .any,
+const Struct = @This();
 
-pub fn parseExpr(ctx: *okc.Parser) !okc.Expr {
+pub fn parseExpr(ctx: *Parser) !Expr {
     const location = ctx.getLocation();
     try ctx.expect(.dot, .quiet);
-    const fields = try okc.Expr.Struct.parseBody(ctx);
+    const fields = try Expr.Struct.parseBody(ctx);
     return .{
         .location = location,
         .kind = .{ .struc = .{ .fields = fields } },
     };
 }
 
-pub fn parseBody(ctx: *okc.Parser) ![]Field {
+pub fn parseBody(ctx: *Parser) ![]Field {
     try ctx.expect(.curl, .quiet);
-    const fields = try ctx.sep(okc.Expr.Struct.Field.parse, .{});
+    const fields = try ctx.sep(Expr.Struct.Field.parse, .{});
     try ctx.expect(.curr, .loud);
     return fields;
 }
 
-pub fn gen(self: @This(), ctx: *okc.Codegen) !okc.Val.Typed {
+pub fn gen(self: Struct, ctx: *Codegen) !Val.Typed {
     std.log.debug("gen expr struct of type `{f}`", .{self.typ});
     var typ = try self.typ.solve(ctx.gpa, ctx.arena);
     typ = try self.typ.resolve(.{
@@ -35,9 +47,9 @@ pub fn gen(self: @This(), ctx: *okc.Codegen) !okc.Val.Typed {
         .map = ctx.resolve_map,
     });
     if (typ == .name) {
-        try okc.Item.TypDecl.genNamed(typ.name, ctx);
+        try Item.TypDecl.genNamed(typ.name, ctx);
     }
-    var res = okc.Val.Typed{
+    var res = Val.Typed{
         .typ = typ,
         .bare = .undef,
     };
@@ -45,7 +57,7 @@ pub fn gen(self: @This(), ctx: *okc.Codegen) !okc.Val.Typed {
         for (ctx.typ_decls.get(typ.name).?.default_fields) |field| {
             var typ_val = try field.expr.gen(ctx);
             if (field.typ == .slice and typ_val.typ == .ptr) {
-                typ_val = try okc.Expr.Array.castToSlice(
+                typ_val = try Expr.Array.castToSlice(
                     typ_val.typ.ptr.typ.array,
                     typ_val.bare,
                     ctx,
@@ -56,9 +68,9 @@ pub fn gen(self: @This(), ctx: *okc.Codegen) !okc.Val.Typed {
     }
     for (self.fields) |field| {
         var typ_val = try field.expr.gen(ctx);
-        const info = try okc.Item.TypDecl.Field.GenInfo.get(typ, field.name, ctx);
+        const info = try Item.TypDecl.Field.GenInfo.get(typ, field.name, ctx);
         if (info.typ == .slice and typ_val.typ == .ptr) {
-            typ_val = try okc.Expr.Array.castToSlice(
+            typ_val = try Expr.Array.castToSlice(
                 typ_val.typ.ptr.typ.array,
                 typ_val.bare,
                 ctx,
@@ -69,13 +81,13 @@ pub fn gen(self: @This(), ctx: *okc.Codegen) !okc.Val.Typed {
     return res;
 }
 
-pub fn genConst(self: @This(), ctx: *okc.Codegen) !okc.Typ {
+pub fn genConst(self: Struct, ctx: *Codegen) !Typ {
     if (self.typ == .name) {
-        try okc.Item.TypDecl.genNamed(self.typ.name, ctx);
+        try Item.TypDecl.genNamed(self.typ.name, ctx);
     }
-    try ctx.buffer.print(ctx.gpa, "{f} {{", .{okc.Typ.LLPrinter{ .typ = self.typ }});
+    try ctx.buffer.print(ctx.gpa, "{f} {{", .{Typ.LLPrinter{ .typ = self.typ }});
     if (self.fields.len != 0) {
-        const fields = try ctx.gpa.alloc(okc.Expr, self.fields.len);
+        const fields = try ctx.gpa.alloc(Expr, self.fields.len);
         defer ctx.gpa.free(fields);
         if (self.typ == .name) {
             for (ctx.typ_decls.get(self.typ.name).?.default_fields) |field| {
@@ -83,7 +95,7 @@ pub fn genConst(self: @This(), ctx: *okc.Codegen) !okc.Typ {
             }
         }
         for (self.fields) |field| {
-            const info = try okc.Item.TypDecl.Field.GenInfo.get(self.typ, field.name, ctx);
+            const info = try Item.TypDecl.Field.GenInfo.get(self.typ, field.name, ctx);
             fields[info.index] = field.expr;
         }
         try ctx.buffer.print(ctx.gpa, "\n  ", .{});
@@ -98,12 +110,12 @@ pub fn genConst(self: @This(), ctx: *okc.Codegen) !okc.Typ {
 }
 
 pub fn check(
-    self: *@This(),
-    location: okc.Location,
-    hint: okc.Typ,
-    ctx: okc.Expr.Check,
-) error{OutOfMemory}!okc.Expr.Info {
-    const err = okc.Expr.Info{
+    self: *Struct,
+    location: Location,
+    hint: Typ,
+    ctx: Check.Fun,
+) Check.Error!Expr.Info {
+    const err = Expr.Info{
         .typ = .err,
         .mutable = false,
     };
@@ -114,7 +126,7 @@ pub fn check(
         .err => return err,
         .lazy => unreachable,
         else => {
-            ctx.failer.cannotInfer(.any, location);
+            ctx.s.failer.cannotInfer(location, .any);
             for (self.fields) |*field| {
                 _ = try field.expr.check(.{}, ctx);
             }
@@ -124,47 +136,47 @@ pub fn check(
     return self.typed(name).check(location, ctx);
 }
 
-pub fn typed(self: *@This(), typ: okc.Typ.Name) Typed {
+pub fn typed(self: *Struct, typ: Typ.Name) Typed {
     return .{ .bare = self, .typ = typ };
 }
 
 fn checkSlice(
-    self: *@This(),
-    slice: okc.Typ.Slice,
-    location: okc.Location,
-    ctx: okc.Expr.Check,
-) !okc.Expr.Info {
-    var was_ptr: ?*const okc.Typ = null;
+    self: *Struct,
+    slice: Typ.Slice,
+    location: Location,
+    ctx: Check.Fun,
+) !Expr.Info {
+    var was_ptr: ?*const Typ = null;
     var was_len = false;
     for (self.fields) |*field| {
         if (std.mem.eql(u8, field.name, "ptr")) {
             if (was_ptr) |_| {
-                ctx.failer.newFieldSecond(field.location, field.name);
+                ctx.s.failer.newFieldSecond(field.location, field.name);
             }
-            const expected = okc.Typ{ .slice = .{
+            const expected = Typ{ .slice = .{
                 .typ = slice.typ,
                 .mutable = slice.mutable,
                 .sized = false,
             } };
             const info = try field.expr.check(.{ .typ = expected }, ctx);
-            const typ = info.typ.unify(expected, field.expr.location, ctx.failer);
-            was_ptr = if (typ == .slice) typ.slice.typ else try okc.Typ.memo.box(.err, ctx.arena);
+            const typ = info.typ.unify(expected, field.expr.location, &ctx.s.failer);
+            was_ptr = if (typ == .slice) typ.slice.typ else try Typ.memo.box(.err, ctx.s.arena);
         } else if (std.mem.eql(u8, field.name, "len")) {
             if (was_len) {
-                ctx.failer.newFieldSecond(field.location, field.name);
+                ctx.s.failer.newFieldSecond(field.location, field.name);
             }
             const info = try field.expr.check(.{ .typ = .{ .prime = .u64 } }, ctx);
-            _ = info.typ.unify(.{ .prime = .u64 }, field.expr.location, ctx.failer);
+            _ = info.typ.unify(.{ .prime = .u64 }, field.expr.location, &ctx.s.failer);
             was_len = true;
         }
     }
     if (!was_len) {
-        ctx.failer.notInit(location, "len", "[]");
+        ctx.s.failer.notInit(location, "len", "[]");
     }
     if (was_ptr == null) {
-        ctx.failer.notInit(location, "ptr", "[]");
+        ctx.s.failer.notInit(location, "ptr", "[]");
     }
-    self.typ = okc.Typ{ .slice = .{
+    self.typ = Typ{ .slice = .{
         .typ = was_ptr.?,
         .sized = true,
         .mutable = slice.mutable,
