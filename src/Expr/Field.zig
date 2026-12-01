@@ -15,7 +15,7 @@ vari: Expr.Var,
 
 pub fn parsePostfix(ctx: *Parser) !Expr.Postfix {
     try ctx.expect(.dot, .quiet);
-    const location = ctx.getLocation();
+    const location = Location.get(ctx);
     const vari: Expr.Var = try .parse(ctx, .loud);
     return .{
         .location = location,
@@ -84,7 +84,7 @@ pub fn check(
             .{ .name = .{ .name = name } },
             location,
             if (hint_mutable) .mutable else .constant,
-            ctx.s,
+            ctx.global(),
         );
     }
     std.log.debug("getting field of {f}", .{norm});
@@ -92,11 +92,11 @@ pub fn check(
         ctx.s.failer.noField(location, self.vari.name, norm);
         return err;
     };
-    const item = try Item.Info.getNamed(name.name, ctx.s) orelse {
+    const item = try Item.Info.getNamed(name.name, ctx.global()) orelse {
         ctx.s.failer.noField(location, self.vari.name, norm);
         return err;
     };
-    const struc = item.getTypDecl(name, ctx.s) orelse {
+    const struc = try item.getTypDecl(name, ctx.global()) orelse {
         ctx.s.failer.noField(location, self.vari.name, norm);
         return err;
     };
@@ -105,15 +105,15 @@ pub fn check(
         return err;
     };
     fiel.used = true;
-    var resolve_map: std.StringHashMap(Typ) = .init(ctx.s.gpa);
+    var resolve_map: std.StringHashMap(Typ) = .init(ctx.gpa);
     defer resolve_map.deinit();
     for (struc.generics, name.generics) |generic, typ| {
         try resolve_map.put(generic.name, typ);
     }
     return .{
         .typ = try fiel.typ.resolve(.{
-            .gpa = ctx.s.gpa,
-            .arena = ctx.s.arena,
+            .gpa = ctx.gpa,
+            .arena = ctx.arena,
             .map = resolve_map,
         }),
         .mutable = info.mutable,

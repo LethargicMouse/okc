@@ -1,14 +1,18 @@
-const okc = @import("okc");
+const Codegen = @import("../../Codegen.zig");
+const Location = @import("../../Location.zig");
+const Parser = @import("../../Parser.zig");
+const Typ = @import("../../typ.zig").Typ;
+const Val = @import("../../val.zig").Val;
 
 name: []const u8,
-typ: okc.Typ,
-location: okc.Location,
+typ: Typ,
+location: Location,
 
-pub fn parse(ctx: *okc.Parser) !@This() {
-    const location = ctx.getLocation();
+pub fn parse(ctx: *Parser) !@This() {
+    const location = Location.get(ctx);
     const name = try ctx.parseName(.loud);
     try ctx.expect(.colon, .loud);
-    const typ: okc.Typ = try .parse(ctx);
+    const typ: Typ = try .parse(ctx);
     return .{
         .name = name,
         .typ = typ,
@@ -16,12 +20,12 @@ pub fn parse(ctx: *okc.Parser) !@This() {
     };
 }
 
-pub fn gen(typ: okc.Typ, ctx: *okc.Codegen) !okc.Val.Typed {
+pub fn gen(typ: Typ, ctx: *Codegen) !Val.Typed {
     const tmp = ctx.counter.next();
     try ctx.extra_buffer.print(
         ctx.gpa,
         "{f} %t{}",
-        .{ okc.Typ.LLPrinter{ .typ = typ }, tmp },
+        .{ Typ.LLPrinter{ .typ = typ }, tmp },
     );
     return .{ .typ = typ, .bare = .{ .tmp = tmp } };
 }

@@ -13,7 +13,7 @@ const Val = @import("../val.zig").Val;
 branch: Stmt.Branch,
 
 pub fn parseStmt(ctx: *Parser) !Stmt {
-    const location = ctx.getLocation();
+    const location = Location.get(ctx);
     try ctx.expect(.whi, .quiet);
     const branch: Stmt.Branch = try .parse(ctx);
     return .{ .location = location, .kind = .{ .whi = .{ .branch = branch } } };

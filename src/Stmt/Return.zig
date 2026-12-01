@@ -15,7 +15,7 @@ const Val = @import("../val.zig").Val;
 expr: ?Expr,
 
 pub fn parseStmt(ctx: *Parser) !Stmt {
-    const location = ctx.getLocation();
+    const location = Location.get(ctx);
     try ctx.expect(.ret, .quiet);
     const expr = try ctx.maybe(Expr.parse, .{.loud});
     try ctx.expect(.semi, .loud);
@@ -42,11 +42,11 @@ pub fn gen(self: @This(), ctx: *Codegen) !void {
 }
 
 pub fn check(ret: *@This(), location: Location, ctx: Check.Fun) !Stmt.ControlFlow {
-    std.log.debug("ret stmt, expect `{f}`", .{ctx.header.ret_typ});
+    std.log.debug("ret stmt, expect `{f}`", .{ctx.f.ret_typ});
     if (ret.expr) |*expr| {
-        const info = try expr.check(.{ .typ = ctx.header.ret_typ }, ctx);
-        _ = info.typ.unify(ctx.header.ret_typ, expr.location, &ctx.s.failer);
-    } else if (!ctx.header.ret_typ.isVoid()) {
+        const info = try expr.check(.{ .typ = ctx.f.ret_typ }, ctx);
+        _ = info.typ.unify(ctx.f.ret_typ, expr.location, &ctx.s.failer);
+    } else if (!ctx.f.ret_typ.isVoid()) {
         ctx.s.failer.fail(location, "should return a value", .{});
     }
     return .ret;

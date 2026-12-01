@@ -17,7 +17,7 @@ expr: Expr,
 location: Location,
 
 pub fn parse(ctx: *Parser) !@This() {
-    const location = ctx.getLocation();
+    const location = Location.get(ctx);
     const name = try ctx.parseName(.loud);
     try ctx.expect(.equ, .loud);
     const expr: Expr = try .parse(ctx, .loud);
@@ -40,8 +40,8 @@ pub fn check(
         return;
     };
     const decl_typ = try f_decl.typ.resolve(.{
-        .gpa = ctx.s.gpa,
-        .arena = ctx.s.arena,
+        .gpa = ctx.gpa,
+        .arena = ctx.arena,
         .map = resolve_map,
     });
     const info = try self.expr.check(.{ .typ = decl_typ }, ctx);

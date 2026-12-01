@@ -13,11 +13,11 @@ const Val = @import("../val.zig").Val;
 typ: Typ,
 
 pub fn parseExpr(ctx: *Parser) !Expr {
-    const start = ctx.getLocation();
+    const start = Location.get(ctx);
     try ctx.expect(.sizeof, .quiet);
     try ctx.expect(.les, .loud);
     const typ: Typ = try .parse(ctx);
-    const end = ctx.getLocation();
+    const end = Location.get(ctx);
     try ctx.expect(.mor, .loud);
     return .{
         .location = start.combine(end),
@@ -38,7 +38,7 @@ pub fn gen(self: @This(), ctx: *Codegen) !Val.Typed {
     };
 }
 
-pub fn check(self: *@This(), ctx: *Check) !Expr.Info {
+pub fn check(self: *@This(), ctx: Check) !Expr.Info {
     self.typ = try self.typ.check(ctx);
     return .{
         .typ = .{ .prime = .u64 },

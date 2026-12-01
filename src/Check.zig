@@ -1,60 +1,120 @@
 const std = @import("std");
+const Io = std.Io;
+const Allocator = std.mem.Allocator;
+const ArenaAllocator = std.heap.ArenaAllocator;
 
 const Failer = @import("Failer.zig");
 const Item = @import("Item.zig");
 const Program = @import("Program.zig");
 const Stmt = @import("Stmt.zig");
 const Typ = @import("typ.zig").Typ;
+const Scope = @import("Scope.zig");
 
-io: std.Io,
-gpa: std.mem.Allocator,
-arena: *std.heap.ArenaAllocator,
-failer: Failer = .{},
+io: Io,
+gpa: Allocator,
+arena: *ArenaAllocator,
 program: *Program,
-checked_mods: std.StringHashMap(void),
-check_queue: std.Deque(usize) = .empty,
-defers: std.ArrayList(Stmt) = .empty,
-loops_nested: u16 = 0,
 root: []const u8,
 mod_id: usize,
+loops_nested: u16 = 0,
+scope: ?*Scope = null,
+s: *State,
+
+pub const State = struct {
+    failer: Failer = .{},
+    checked_mods: std.StringHashMap(void),
+    check_queue: std.Deque(usize) = .empty,
+    defers: std.ArrayList(Stmt) = .empty,
+
+    pub fn init(gpa: std.mem.Allocator) State {
+        return .{ .checked_mods = .init(gpa) };
+    }
+
+    pub fn deinit(self: *State, gpa: std.mem.Allocator) void {
+        self.defers.deinit(gpa);
+        self.check_queue.deinit(gpa);
+        self.checked_mods.deinit();
+        self.* = undefined;
+    }
+};
 
 pub const Fun = struct {
-    s: *Check,
-    header: Item.Fun.Header,
+    io: Io,
+    gpa: Allocator,
+    arena: *ArenaAllocator,
+    program: *Program,
+    root: []const u8,
+    mod_id: usize,
+    loops_nested: u16,
+    scope: ?*Scope,
+    s: *State,
+    f: Item.Fun.Header,
+
+    pub fn inScope(self: Fun, scope: *Scope) Fun {
+        var res = self;
+        res.scope = scope;
+        return res;
+    }
+
+    pub fn withLayer(self: Fun, layer: ?u15) Fun {
+        var res = self;
+        res.layer = layer;
+        return res;
+    }
+
+    pub fn global(self: Fun) Check {
+        return .{
+            .io = self.io,
+            .gpa = self.gpa,
+            .arena = self.arena,
+            .program = self.program,
+            .scope = self.scope,
+            .root = self.root,
+            .mod_id = self.mod_id,
+            .loops_nested = self.loops_nested,
+            .s = self.s,
+        };
+    }
+
+    pub fn inLoop(self: Fun) Fun {
+        var res = self;
+        res.loops_nested += 1;
+        return res;
+    }
 };
 
 pub const Error = error{ OutOfMemory, Handled };
 
 const Check = @This();
 
-pub fn init(mod_id: usize, ctx: struct {
-    io: std.Io,
-    gpa: std.mem.Allocator,
-    arena: *std.heap.ArenaAllocator,
-    program: *Program,
-    root: []const u8,
-}) Check {
+pub fn fun(self: Check, header: Item.Fun.Header) Fun {
     return .{
-        .io = ctx.io,
-        .gpa = ctx.gpa,
-        .arena = ctx.arena,
-        .program = ctx.program,
-        .checked_mods = .init(ctx.gpa),
-        .root = ctx.root,
-        .mod_id = mod_id,
+        .arena = self.arena,
+        .gpa = self.gpa,
+        .io = self.io,
+        .scope = self.scope,
+        .mod_id = self.mod_id,
+        .program = self.program,
+        .root = self.root,
+        .s = self.s,
+        .loops_nested = self.loops_nested,
+        .f = header,
     };
 }
 
-pub fn fun(self: *Check, header: Item.Fun.Header) Fun {
-    return .{
-        .s = self,
-        .header = header,
-    };
+pub fn inModNamed(self: Check, name: []const u8) Check {
+    return self.inMod(self.program.map.get(name).?);
 }
 
-pub fn deinit(self: *Check) void {
-    self.defers.deinit(self.gpa);
-    self.check_queue.deinit(self.gpa);
-    self.checked_mods.deinit();
-    self.* = undefined;
+pub fn inMod(self: Check, mod_id: usize) Check {
+    var res = self;
+    res.mod_id = mod_id;
+    res.scope = null;
+    return res;
+}
+
+pub fn inScope(self: Check, scope: ?*Scope) Check {
+    var res = self;
+    res.scope = scope;
+    return res;
 }

@@ -51,7 +51,7 @@ pub fn gen(self: @This(), fun_name: []const u8, ctx: *Codegen) !Val.Typed {
 pub fn fillFromHeader(
     self: *@This(),
     header: Item.Fun.Header,
-    ctx: *Check,
+    ctx: Check,
 ) !Expr.Info {
     var resolve_map: std.StringHashMap(Typ) = .init(ctx.gpa);
     defer resolve_map.deinit();

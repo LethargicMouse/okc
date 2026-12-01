@@ -15,7 +15,7 @@ caller: Typ.Name = .{ .name = "<unknown>" },
 
 pub fn parsePostfix(ctx: *Parser) !Expr.Postfix {
     try ctx.expect(.dot, .quiet);
-    const location = ctx.getLocation();
+    const location = Location.get(ctx);
     const name = try ctx.parseName(.quiet);
     const call: Expr.Call.Postfix = try .parse(ctx);
     return .{
@@ -65,7 +65,7 @@ pub fn check(self: *@This(), hint: Typ, ctx: Check.Fun) !Expr.Info {
     if (caller.typ == .ptr) {
         caller.typ = caller.typ.ptr.typ.*;
     }
-    const callee = try self.vari.checkIn(caller.typ, self.name_location, .constant, ctx.s);
+    const callee = try self.vari.checkIn(caller.typ, self.name_location, .constant, ctx.global());
     if (callee.typ != .err) {
         self.caller = caller.typ.name;
     }

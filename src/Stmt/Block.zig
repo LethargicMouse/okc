@@ -3,6 +3,7 @@ const Codegen = @import("../Codegen.zig");
 const Module = @import("../Module.zig");
 const Parser = @import("../Parser.zig");
 const Stmt = @import("../Stmt.zig");
+const Scope = @import("../Scope.zig");
 
 stmts: []Stmt,
 
@@ -28,9 +29,7 @@ pub fn gen(self: Block, ctx: *Codegen) !void {
 }
 
 pub fn checkLoop(self: Block, ctx: Check.Fun) !Stmt.ControlFlow {
-    ctx.s.loops_nested += 1;
-    const res = try self.check(ctx);
-    ctx.s.loops_nested -= 1;
+    const res = try self.check(ctx.inLoop());
     switch (res) {
         .brek, .cont => return .cont,
         else => return res,
@@ -39,10 +38,10 @@ pub fn checkLoop(self: Block, ctx: Check.Fun) !Stmt.ControlFlow {
 
 pub fn check(self: Block, ctx: Check.Fun) !Stmt.ControlFlow {
     var res: Stmt.ControlFlow = .cont;
-    const rbp = Module.Info.getCurrent(ctx.s).items.items.len;
-    defer Stmt.Declare.freeVars(rbp, ctx.s);
+    var scope = Scope.init(ctx.gpa, ctx.scope);
+    defer scope.deinit(ctx.global());
     for (self.stmts, 0..) |*stmt, i| {
-        const control_flow = try stmt.check(ctx);
+        const control_flow = try stmt.check(ctx.inScope(&scope));
         if (control_flow != .cont) {
             if (res == .cont) {
                 res = control_flow;

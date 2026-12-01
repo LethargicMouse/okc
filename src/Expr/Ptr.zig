@@ -24,7 +24,7 @@ pub fn check(self: *@This(), hint: Typ, ctx: Check.Fun) !Expr.Info {
     else
         false;
     const info = try self.expr.check(.{ .mutable = mutable }, ctx);
-    const ptr = try Typ.memo.box(info.typ, ctx.s.arena);
+    const ptr = try Typ.memo.box(info.typ, ctx.arena);
     return .{
         .typ = .{ .ptr = .{
             .typ = ptr,

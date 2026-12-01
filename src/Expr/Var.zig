@@ -7,13 +7,14 @@ const Item = @import("../Item.zig");
 const Location = @import("../Location.zig");
 const Module = @import("../Module.zig");
 const Parser = @import("../Parser.zig");
+const Scope = @import("../Scope.zig");
 const Typ = @import("../typ.zig").Typ;
 const Val = @import("../val.zig").Val;
 
 name: []const u8,
 kind: Kind = .simple,
 
-pub fn markMutable(self: @This(), ctx: *Check) !void {
+pub fn markMutable(self: @This(), ctx: Check) !void {
     std.log.debug("mark `{s}` as mutable", .{self.name});
     const item = try Item.Info.getNamed(self.name, ctx);
     item.?.kind.vari.mutated = true;
@@ -93,17 +94,18 @@ pub fn checkIn(
     typ: Typ,
     location: Location,
     mutability: Mutability,
-    ctx: *Check,
+    ctx: Check,
 ) !Expr.Info {
+    std.log.debug("check var `{s}` in type `{f}`", .{ self.name, typ });
     const name_typ = if (typ == .name) typ.name else {
-        ctx.failer.noMember(location, self.name, typ);
+        ctx.s.failer.noMember(location, self.name, typ);
         return .{ .typ = .err, .mutable = true };
     };
     const mitem = try Item.Info.getNamed(name_typ.name, ctx);
     const item = mitem.?;
     std.log.debug("item `{s}` used", .{name_typ.name});
     item.used = true;
-    if (item.getTypDecl(name_typ, ctx)) |decl| {
+    if (try item.getTypDecl(name_typ, ctx)) |decl| {
         if (decl.variants.getPtr(self.name)) |variant| {
             variant.used = true;
             return .{ .typ = typ, .mutable = false };
@@ -112,10 +114,8 @@ pub fn checkIn(
     if (std.mem.eql(u8, name_typ.name, Module.getName(ctx))) {
         return self.check(location, mutability, .local, ctx);
     }
-    const old_id = ctx.mod_id;
-    ctx.mod_id = ctx.program.map.get(name_typ.name).?;
-    defer ctx.mod_id = old_id;
-    return self.check(location, mutability, .external, ctx);
+    const inner = ctx.inModNamed(name_typ.name);
+    return self.check(location, mutability, .external, inner);
 }
 
 pub fn check(
@@ -123,15 +123,18 @@ pub fn check(
     location: Location,
     mutability: Mutability,
     access: Access,
-    ctx: *Check,
+    ctx: Check,
 ) !Expr.Info {
-    std.log.debug("check var `{s}`", .{self.name});
+    std.log.debug(
+        "check var `{s}` in scope {x} in mod `{s}`",
+        .{ self.name, Scope.debugId(ctx.scope), Module.getName(ctx) },
+    );
     const item = try Item.Info.getNamed(self.name, ctx) orelse {
-        ctx.failer.notDeclared(location, self.name, Module.getName(ctx));
+        ctx.s.failer.notDeclared(location, self.name, Module.getName(ctx));
         return .{ .typ = .err, .mutable = true };
     };
     switch (access) {
-        .external => if (!item.public) ctx.failer.private(location, self.name),
+        .external => if (!item.public) ctx.s.failer.private(location, self.name),
         .local => item.used = true,
     }
     switch (item.kind) {

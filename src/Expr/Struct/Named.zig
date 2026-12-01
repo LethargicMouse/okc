@@ -14,7 +14,7 @@ bare: Expr.Struct,
 name: []const u8,
 
 pub fn parseExpr(ctx: *Parser) !Expr {
-    const location = ctx.getLocation();
+    const location = Location.get(ctx);
     const name = try ctx.parseName(.quiet);
     const fields = try Expr.Struct.parseBody(ctx);
     return .{

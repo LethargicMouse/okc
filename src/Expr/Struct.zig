@@ -22,7 +22,7 @@ const Typed = @import("Struct/Typed.zig");
 const Struct = @This();
 
 pub fn parseExpr(ctx: *Parser) !Expr {
-    const location = ctx.getLocation();
+    const location = Location.get(ctx);
     try ctx.expect(.dot, .quiet);
     const fields = try Expr.Struct.parseBody(ctx);
     return .{
@@ -160,7 +160,7 @@ fn checkSlice(
             } };
             const info = try field.expr.check(.{ .typ = expected }, ctx);
             const typ = info.typ.unify(expected, field.expr.location, &ctx.s.failer);
-            was_ptr = if (typ == .slice) typ.slice.typ else try Typ.memo.box(.err, ctx.s.arena);
+            was_ptr = if (typ == .slice) typ.slice.typ else try Typ.memo.box(.err, ctx.arena);
         } else if (std.mem.eql(u8, field.name, "len")) {
             if (was_len) {
                 ctx.s.failer.newFieldSecond(field.location, field.name);

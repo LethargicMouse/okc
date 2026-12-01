@@ -25,22 +25,22 @@ pub fn check(
         .typ = .err,
         .mutable = false,
     };
-    const item = try Item.Info.getNamed(self.typ.name, ctx.s) orelse {
-        ctx.s.failer.notDeclared(location, self.typ.name, Module.getName(ctx.s));
+    const item = try Item.Info.getNamed(self.typ.name, ctx.global()) orelse {
+        ctx.s.failer.notDeclared(location, self.typ.name, Module.getName(ctx.global()));
         return err;
     };
     item.used = true;
-    const decl = item.getTypDecl(self.typ, ctx.s) orelse {
+    const decl = try item.getTypDecl(self.typ, ctx.global()) orelse {
         ctx.s.failer.notCompound(location, self.typ);
         return err;
     };
-    const generics = try ctx.s.arena.allocator().alloc(Typ, decl.generics.len);
+    const generics = try ctx.arena.allocator().alloc(Typ, decl.generics.len);
     if (self.typ.generics.len == 0) {
         @memset(generics, .any);
     } else {
         @memcpy(generics, self.typ.generics);
     }
-    var resolve_map: std.StringHashMap(Typ) = .init(ctx.s.gpa);
+    var resolve_map: std.StringHashMap(Typ) = .init(ctx.gpa);
     defer resolve_map.deinit();
     for (decl.generics, generics) |generic, *typ| {
         try resolve_map.put(generic.name, .{ .lazy = .from(typ) });
@@ -65,7 +65,7 @@ pub fn check(
         }
     }
     self.bare.typ = Typ{ .name = .{
-        .generics = try Typ.memo.save(generics, ctx.s.arena),
+        .generics = try Typ.memo.save(generics, ctx.arena),
         .name = self.typ.name,
     } };
     return .{

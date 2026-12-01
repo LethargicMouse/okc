@@ -11,7 +11,7 @@ const Typ = @import("../typ.zig").Typ;
 const Val = @import("../val.zig").Val;
 
 pub fn parseStmt(ctx: *Parser) !Stmt {
-    const location = ctx.getLocation();
+    const location = Location.get(ctx);
     try ctx.expect(.brek, .quiet);
     try ctx.expect(.semi, .loud);
     return .{
@@ -25,9 +25,9 @@ pub fn gen(ctx: *Codegen) !void {
     try Stmt.Branch.uncond(ctx.loop_ends.getLast(), label, ctx);
 }
 
-pub fn check(location: Location, ctx: *Check) Check.Error!Stmt.ControlFlow {
+pub fn check(location: Location, ctx: Check) Check.Error!Stmt.ControlFlow {
     if (ctx.loops_nested == 0) {
-        ctx.failer.fail(location, "`break` outside of loop", .{});
+        ctx.s.failer.fail(location, "`break` outside of loop", .{});
         return .cont;
     }
     return .brek;

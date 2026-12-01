@@ -19,7 +19,7 @@ pub fn parsePostfix(ctx: *Parser) !Expr.Postfix {
     const start: Expr = try .parse(ctx, .quiet);
     try ctx.expect(.dot2, .quiet);
     const end: Expr = try .parse(ctx, .loud);
-    const location = ctx.getLocation();
+    const location = Location.get(ctx);
     try ctx.expect(.brar, .loud);
     return .{
         .location = location,
@@ -76,7 +76,7 @@ pub fn check(self: *@This(), location: Location, ctx: Check.Fun) !Expr.Info {
             ctx.s.failer.fail(location, "cannot take slice of `{f}`", .{typ});
             return .{
                 .typ = .{ .slice = .{
-                    .typ = try Typ.memo.box(.err, ctx.s.arena),
+                    .typ = try Typ.memo.box(.err, ctx.arena),
                     .sized = true,
                     .mutable = true,
                 } },

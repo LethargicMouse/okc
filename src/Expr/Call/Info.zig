@@ -30,12 +30,12 @@ pub fn check(self: @This(), hint: Typ, ctx: Check.Fun) !Expr.Info {
         var fstyp = first.info.typ;
         if (fun.params[0] == .ptr and first.info.typ != .ptr) {
             fstyp = .{ .ptr = .{
-                .typ = try Typ.memo.box(first.info.typ, ctx.s.arena),
+                .typ = try Typ.memo.box(first.info.typ, ctx.arena),
                 .mutable = first.info.mutable,
             } };
             if (first.info.mutable) {
-                try first.expr.markMutable(ctx.s);
-                const ptr = try ctx.s.arena.allocator().create(Expr.Ptr);
+                try first.expr.markMutable(ctx.global());
+                const ptr = try ctx.arena.allocator().create(Expr.Ptr);
                 ptr.* = .{ .expr = first.expr.* };
                 first.expr.kind = .{ .ptr = ptr };
             }
@@ -55,7 +55,7 @@ pub fn check(self: @This(), hint: Typ, ctx: Check.Fun) !Expr.Info {
         const info = try arg.check(.{ .typ = param }, ctx);
         _ = info.typ.unify(param, arg.location, &ctx.s.failer);
     }
-    var defined: std.StringHashMap(Location) = .init(ctx.s.gpa);
+    var defined: std.StringHashMap(Location) = .init(ctx.gpa);
     defer defined.deinit();
     for (self.context.fields) |*field| {
         for (fun.context) |param| {
@@ -76,10 +76,10 @@ pub fn check(self: @This(), hint: Typ, ctx: Check.Fun) !Expr.Info {
     }
     for (fun.context) |param| {
         if (!defined.contains(param.name)) {
-            for (ctx.header.context) |outer| {
+            for (ctx.f.context) |outer| {
                 if (std.mem.eql(u8, outer.name, param.name)) {
                     _ = outer.typ.unify(param.typ, self.location, &ctx.s.failer);
-                    const item = try Item.Info.getNamed(outer.name, ctx.s);
+                    const item = try Item.Info.getNamed(outer.name, ctx.global());
                     item.?.used = true;
                     break;
                 }

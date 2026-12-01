@@ -1,17 +1,29 @@
 const std = @import("std");
+const debug = std.debug;
+const log = std.log;
 
+const Lexer = @import("Lexer.zig");
+const Source = @import("Source.zig");
+const Lexeme = @import("lexeme.zig").Lexeme;
+const Codegen = @import("Codegen.zig");
+const Expr = @import("Expr.zig");
+const Failer = @import("Failer.zig");
+const Item = @import("Item.zig");
+const Module = @import("Module.zig");
+const Parser = @import("Parser.zig");
+const Stmt = @import("Stmt.zig");
+const Typ = @import("typ.zig").Typ;
+const Val = @import("val.zig").Val;
 const Check = @import("Check.zig");
-
-const okc = @import("okc");
-
+const Location = @import("Location.zig");
 pub const GenInfo = @import("Module/GenInfo.zig");
 pub const Info = @import("Module/Info.zig");
 
 name: []const u8,
-items: []okc.Item,
-location: okc.Location,
+items: []Item,
+location: Location,
 
-pub fn makePath(dirs: []const []const u8, name: []const u8, ctx: *Check) ![]const u8 {
+pub fn makePath(dirs: []const []const u8, name: []const u8, ctx: Check) ![]const u8 {
     var len = ctx.root.len + name.len + 4;
     for (dirs) |dir| {
         len += dir.len + 1;
@@ -31,42 +43,40 @@ pub fn makePath(dirs: []const []const u8, name: []const u8, ctx: *Check) ![]cons
     return res;
 }
 
-pub fn getName(ctx: *Check) []const u8 {
+pub fn getName(ctx: Check) []const u8 {
     return ctx.program.ast_modules.items[ctx.mod_id].name;
 }
 
-pub fn load(dirs: []const []const u8, name: []const u8, location: okc.Location, ctx: *Check) !void {
+pub fn load(dirs: []const []const u8, name: []const u8, location: Location, ctx: Check) !void {
     if (ctx.program.map.contains(name)) {
         return;
     }
     const new_id = ctx.program.modules.items.len;
     try ctx.program.map.put(name, new_id);
     const path = try makePath(dirs, name, ctx);
-    const module: okc.Module = try .read(path, name, ctx.io, ctx.gpa, ctx.arena, location);
+    log.debug("Module.load {s}", .{path});
+    const module: Module = try .read(path, name, ctx.io, ctx.gpa, ctx.arena, location);
     try ctx.program.ast_modules.append(ctx.gpa, module);
-    if (!ctx.checked_mods.contains(name)) {
-        try ctx.check_queue.pushBack(ctx.gpa, new_id);
-        try ctx.checked_mods.put(name, {});
+    if (!ctx.s.checked_mods.contains(name)) {
+        try ctx.s.check_queue.pushBack(ctx.gpa, new_id);
+        try ctx.s.checked_mods.put(name, {});
     }
-    const old_id = ctx.mod_id;
-    ctx.mod_id = new_id;
-    defer ctx.mod_id = old_id;
-    try module.makeInfo(ctx);
+    try module.makeInfo(ctx.inMod(new_id));
 }
 
-fn parseOrDie(name: []const u8, ctx: *okc.Parser) error{ OutOfMemory, Handled }!okc.Module {
-    const module = try ctx.maybe(okc.Module.parse, .{name}) orelse {
-        std.log.err("failed to parse {f}\n{f}", .{
+fn parseOrDie(name: []const u8, ctx: *Parser) error{ OutOfMemory, Handled }!Module {
+    const module = try ctx.maybe(Module.parse, .{name}) orelse {
+        log.err("failed to parse {f}\n{f}", .{
             ctx.tokens[ctx.err_cursor].location,
-            okc.Parser.ErrMsgsPrinter{
+            Parser.ErrMsgsPrinter{
                 .msgs = ctx.err_msgs.items,
-                .found = okc.Lexeme.describe(ctx.tokens[ctx.err_cursor].lexeme),
+                .found = Lexeme.describe(ctx.tokens[ctx.err_cursor].lexeme),
             },
         });
         if (ctx.err_cursor != 0) {
             const before = ctx.tokens[ctx.err_cursor - 1];
             if (before.lexeme == .name and std.mem.eql(u8, before.lexeme.name, "else")) {
-                std.log.info("use `or` instead of `else`", .{});
+                log.info("use `or` instead of `else`", .{});
             }
         }
         return error.Handled;
@@ -74,10 +84,10 @@ fn parseOrDie(name: []const u8, ctx: *okc.Parser) error{ OutOfMemory, Handled }!
     return module;
 }
 
-fn parse(ctx: *okc.Parser, name: []const u8) !@This() {
-    const items = try ctx.many(okc.Item.parse, .{});
-    const location = ctx.getLocation();
-    std.debug.assert(location.start.line == location.end.line);
+fn parse(ctx: *Parser, name: []const u8) !@This() {
+    const items = try ctx.many(Item.parse, .{});
+    const location = Location.get(ctx);
+    debug.assert(location.start.line == location.end.line);
     try ctx.expect(.eof, .quiet);
     return .{
         .name = name,
@@ -86,19 +96,19 @@ fn parse(ctx: *okc.Parser, name: []const u8) !@This() {
     };
 }
 
-pub fn gen(self: @This(), name: []const u8, ctx: *okc.Codegen) error{ WriteFailed, OutOfMemory }!void {
+pub fn gen(self: @This(), name: []const u8, ctx: *Codegen) error{ WriteFailed, OutOfMemory }!void {
     const info = try self.makeGenInfo(ctx.gpa, name);
     try ctx.modules.put(name, info);
     ctx.module = info;
     try ctx.writer.interface.writeAll("target triple = \"x86_64-pc-linux-gnu\"");
-    try okc.Item.TypDecl.genSlice(ctx);
-    try okc.Item.Fun.GenReq.handle(.{
+    try Item.TypDecl.genSlice(ctx);
+    try Item.Fun.GenReq.handle(.{
         .module = ctx.module,
         .name = .{ .name = "main" },
         .fun = .{
             .params = &.{.{ .name = .{ .name = "Args" } }},
             .context = &.{},
-            .ret_typ = try okc.Typ.memo.box(.{ .prime = .i32 }, ctx.arena),
+            .ret_typ = try Typ.memo.box(.{ .prime = .i32 }, ctx.arena),
         },
     }, ctx);
     while (ctx.fun_queue.items.len != 0) {
@@ -119,21 +129,24 @@ pub fn makeGenInfo(self: @This(), gpa: std.mem.Allocator, name: []const u8) !*Ge
     return res;
 }
 
-pub fn makeInfo(self: @This(), ctx: *Check) error{ OutOfMemory, Handled }!void {
+pub fn makeInfo(self: @This(), ctx: Check) error{ OutOfMemory, Handled }!void {
+    debug.assert(ctx.mod_id == ctx.program.modules.items.len);
     var info = try Info.init(self.items, ctx.gpa);
     for (self.items, 0..) |item, i| {
-        const name = if (std.mem.eql(u8, self.name, "Self"))
-            getName(ctx)
+        const name = if (std.mem.eql(u8, item.name, "Self"))
+            self.name
         else
             item.name;
+        debug.assert(!std.mem.eql(u8, name, "Self"));
+        log.debug("load {s}.{s}", .{ self.name, name });
         if (info.map.get(name)) |prev| {
-            ctx.failer.alreadyDeclared(item.location, name, self.items[prev].location);
+            ctx.s.failer.alreadyDeclared(item.location, name, self.items[prev].location);
         } else {
             try info.map.put(name, i);
         }
     }
-    _ = try info.getItem(self.name, ctx);
     try ctx.program.modules.append(ctx.gpa, info);
+    _ = try Item.Info.getNamed(self.name, ctx); // to reg Self generics
 }
 
 pub fn read(
@@ -142,25 +155,25 @@ pub fn read(
     io: std.Io,
     gpa: std.mem.Allocator,
     arena: *std.heap.ArenaAllocator,
-    location: ?okc.Location,
+    location: ?Location,
 ) !@This() {
-    const source: okc.Source = try .read(io, gpa, arena, path, location);
-    var lexer: okc.Lexer = try .init(gpa, source);
+    const source: Source = try .read(io, gpa, arena, path, location);
+    var lexer: Lexer = try .init(gpa, source);
     const tokens = try lexer.lex(gpa);
-    var parser: okc.Parser = .init(gpa, arena, tokens);
+    var parser: Parser = .init(gpa, arena, tokens);
     defer parser.deinit();
     return .parseOrDie(name, &parser);
 }
 
-pub fn check(self: @This(), kind: Kind, ctx: *Check) !void {
-    std.log.debug("Module.check {s}", .{getName(ctx)});
+pub fn check(self: @This(), kind: Kind, ctx: Check) !void {
+    log.debug("Module.check {s}", .{getName(ctx)});
     for (self.items) |item| {
         try item.check(ctx);
     }
     if (kind == .main) {
         Info.getCurrent(ctx).checkMain(self.location, ctx);
     }
-    Info.getCurrent(ctx).checkUsage(&ctx.failer);
+    Info.getCurrent(ctx).checkUsage(ctx);
 }
 
 pub const Kind = enum {

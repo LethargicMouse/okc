@@ -1,5 +1,6 @@
 const std = @import("std");
 
+const Scope = @import("../Scope.zig");
 const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
 const Expr = @import("../Expr.zig");
@@ -19,30 +20,29 @@ generics: []const Item.Generic,
 fields: []Field,
 variants: []const Variant,
 
-pub fn checkTyped(typ: Typ.Name.Located, ctx: *Check) !?Typ {
+pub fn checkTyped(typ: Typ.Name.Located, ctx: Check) !?Typ {
     std.log.debug("TypDecl.checkTyped {f}", .{typ.bare});
     const name = if (std.mem.eql(u8, typ.bare.name, "Self"))
         Module.getName(ctx)
     else
         typ.bare.name;
     const item = try Item.Info.getNamed(name, ctx) orelse {
-        ctx.failer.notDeclared(typ.location, typ.bare.name, Module.getName(ctx));
+        ctx.s.failer.notDeclared(typ.location, typ.bare.name, Module.getName(ctx));
         return .err;
     };
     sw: switch (item.kind) {
         .module => {
-            const module = Module.Info.getNamed(name, ctx).?;
-            if (module.map.get(name)) |id| {
+            if (try Item.Info.getNamed(name, ctx.inModNamed(name))) |inner| {
                 item.used = true;
                 std.log.debug("item {s} used", .{name});
-                continue :sw module.items.items[id].kind;
+                continue :sw inner.kind;
             } else {
-                ctx.failer.notTyp(typ.location, typ.bare.name);
+                ctx.s.failer.notTyp(typ.location, typ.bare.name);
                 return .err;
             }
         },
         .fun => {
-            ctx.failer.notTyp(typ.location, typ.bare.name);
+            ctx.s.failer.notTyp(typ.location, typ.bare.name);
             return .err;
         },
         .vari => |vari| {
@@ -51,7 +51,7 @@ pub fn checkTyped(typ: Typ.Name.Located, ctx: *Check) !?Typ {
                 std.log.debug("item {s} used", .{name});
                 return .{ .name = .{ .name = name } };
             }
-            ctx.failer.notTyp(typ.location, typ.bare.name);
+            ctx.s.failer.notTyp(typ.location, typ.bare.name);
             return .err;
         },
         .alias => |alias| {
@@ -62,7 +62,7 @@ pub fn checkTyped(typ: Typ.Name.Located, ctx: *Check) !?Typ {
             item.used = true;
             std.log.debug("item {s} used", .{name});
             if (decl.generics.len != typ.bare.generics.len) {
-                ctx.failer.wrongCount(typ.location, decl.generics.len, typ.bare.generics.len);
+                ctx.s.failer.wrongCount(typ.location, decl.generics.len, typ.bare.generics.len);
             }
             if (std.mem.eql(u8, typ.bare.name, "Self")) {
                 return .{ .name = .{ .name = Module.getName(ctx), .generics = typ.bare.generics } };
@@ -77,7 +77,7 @@ pub fn parseItem(ctx: *Parser) !Item {
     var public = false;
     if (try ctx.maybe(Parser.expect, .{ .pubb, .quiet }) != null) public = true;
     try ctx.expect(.typ, .quiet);
-    const location = ctx.getLocation();
+    const location = Location.get(ctx);
     const name = try ctx.parseName(.loud);
     const generics = try ctx.maybe(Item.parseGenerics, .{}) orelse &.{};
     try ctx.expect(.curl, .loud);
@@ -182,23 +182,25 @@ pub fn gen(self: @This(), name: Typ.Name, ctx: *Codegen) !void {
     });
 }
 
-pub fn makeInfo(self: @This(), ctx: *Check) !Info {
-    try Item.regGenerics(self.generics, null, ctx);
+pub fn makeInfo(self: @This(), ctx: Check) !Info {
+    var scope = Scope.init(ctx.gpa, ctx.scope);
+    defer scope.deinit(ctx);
+    try Item.regGenerics(self.generics, null, ctx.inScope(&scope));
     var res = Info{
         .generics = self.generics,
         .fields = .init(ctx.gpa),
         .variants = .init(ctx.gpa),
     };
     for (self.fields) |*field| {
-        field.typ = try field.typ.check(ctx);
+        field.typ = try field.typ.check(ctx.inScope(&scope));
         var defaulted = false;
         if (field.default) |*expr| {
-            const expr_typ = try expr.checkConst(.{ .typ = field.typ }, ctx);
-            _ = expr_typ.unify(field.typ, expr.location, &ctx.failer);
+            const expr_typ = try expr.checkConst(.{ .typ = field.typ }, ctx.inScope(&scope));
+            _ = expr_typ.unify(field.typ, expr.location, &ctx.s.failer);
             defaulted = true;
         }
         if (res.fields.get(field.name)) |prev| {
-            ctx.failer.alreadyDeclared(field.location, field.name, prev.location);
+            ctx.s.failer.alreadyDeclared(field.location, field.name, prev.location);
             continue;
         }
         try res.fields.put(field.name, .{
@@ -210,7 +212,7 @@ pub fn makeInfo(self: @This(), ctx: *Check) !Info {
     }
     for (self.variants) |variant| {
         if (res.variants.get(variant.name)) |prev| {
-            ctx.failer.alreadyDeclared(variant.location, variant.name, prev.location);
+            ctx.s.failer.alreadyDeclared(variant.location, variant.name, prev.location);
             continue;
         }
         try res.variants.put(variant.name, .{ .location = variant.location });
@@ -225,7 +227,7 @@ pub const Field = struct {
     location: Location,
 
     pub fn parse(ctx: *Parser) !@This() {
-        const location = ctx.getLocation();
+        const location = Location.get(ctx);
         const name = try ctx.parseName(.loud);
         try ctx.expect(.colon, .loud);
         const typ: Typ = try .parse(ctx);

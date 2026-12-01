@@ -39,7 +39,7 @@ pub const Typ = union(enum) {
     pub var memo: Memo(Typ) = undefined;
 
     pub fn parseVerbal(ctx: *Parser) error{ OutOfMemory, ParseFailed }!Typ {
-        const location = ctx.getLocation();
+        const location = Location.get(ctx);
         const name = try ctx.parseName(.quiet);
         return Typ.fromName(name, location);
     }
@@ -109,13 +109,19 @@ pub const Typ = union(enum) {
         }
     }
 
-    pub fn check(self: Typ, ctx: *Check) Check.Error!Typ {
+    pub fn check(self: Typ, ctx: Check) Check.Error!Typ {
         std.log.debug("Typ.check {f}", .{self});
         if (self == .name) {
             unreachable;
         }
         if (self == .loc_name) {
-            const res = try updateRec(.{ .name = self.loc_name.bare }, check, .{ctx}, ctx.gpa, ctx.arena);
+            const res = try updateRec(
+                .{ .name = self.loc_name.bare },
+                check,
+                .{ctx},
+                ctx.gpa,
+                ctx.arena,
+            );
             if (try Item.TypDecl.checkTyped(.{
                 .bare = res.name,
                 .location = self.loc_name.location,

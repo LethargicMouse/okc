@@ -78,10 +78,6 @@ pub fn maybe(self: *@This(), parse: anytype, args: anytype) !?ParseRes(parse) {
     return res;
 }
 
-pub fn getLocation(self: @This()) okc.Location {
-    return self.tokens[self.cursor].location;
-}
-
 pub fn parseName(self: *@This(), mode: Mode) ![]const u8 {
     return self.parseLexeme(.name, if (mode == .loud) "<name>" else null);
 }

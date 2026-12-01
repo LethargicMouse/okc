@@ -35,14 +35,14 @@ pub fn castToSlice(typ: Typ.Array, val: Val, ctx: *Codegen) !Val.Typed {
 }
 
 pub fn parseExpr(ctx: *Parser) !Expr {
-    const start = ctx.getLocation();
+    const start = Location.get(ctx);
     const mtyp = try ctx.maybe(parseTypHint, .{});
     try ctx.expect(.bral, .quiet);
     const exprs = try ctx.sep(Expr.parse, .{.loud});
     if (try ctx.maybe(Parser.expect, .{ .equ, .quiet }) != null) {
         return Indexed.parseExpr(ctx, start, exprs);
     }
-    const end = ctx.getLocation();
+    const end = Location.get(ctx);
     try ctx.expect(.brar, .loud);
     return .{
         .location = start.combine(end),
@@ -102,7 +102,7 @@ pub fn genConst(self: @This(), ctx: *Codegen) !Typ {
 pub fn check(self: *@This(), hint: Typ, ctx: Check.Fun) !Expr.Info {
     var inner_hint: Typ = .any;
     if (self.typ_hint) |typ| {
-        const checked = try typ.check(ctx.s);
+        const checked = try typ.check(ctx.global());
         self.typ = checked;
         inner_hint = checked;
     } else if (hint == .array) {
@@ -111,7 +111,7 @@ pub fn check(self: *@This(), hint: Typ, ctx: Check.Fun) !Expr.Info {
     if (self.exprs.len == 0) {
         return .{
             .typ = .{ .array = .{
-                .typ = try Typ.memo.box(.{ .lazy = .from(&self.typ) }, ctx.s.arena),
+                .typ = try Typ.memo.box(.{ .lazy = .from(&self.typ) }, ctx.arena),
                 .index = .{ .len = 0 },
             } },
             .mutable = true,
@@ -123,7 +123,7 @@ pub fn check(self: *@This(), hint: Typ, ctx: Check.Fun) !Expr.Info {
     }
     return .{
         .typ = .{ .array = .{
-            .typ = try Typ.memo.box(self.typ, ctx.s.arena),
+            .typ = try Typ.memo.box(self.typ, ctx.arena),
             .index = .{ .len = self.exprs.len },
         } },
         .mutable = false,
@@ -192,7 +192,7 @@ pub const Indexed = struct {
             return .{ .typ = .err, .mutable = false };
         };
         self.typ = .{ .array = .{
-            .typ = try Typ.memo.box(inner_typ, ctx.s.arena),
+            .typ = try Typ.memo.box(inner_typ, ctx.arena),
             .index = .{ .enumm = name_typ.name },
         } };
         return .{
@@ -211,7 +211,7 @@ pub const Indexed = struct {
         });
         const assocs = try ctx.manyTo(&vec, Assoc.parse, .{});
         _ = try ctx.maybe(Parser.expect, .{ .comma, .quiet });
-        const end = ctx.getLocation();
+        const end = Location.get(ctx);
         try ctx.expect(.brar, .loud);
         return .{
             .location = start.combine(end),

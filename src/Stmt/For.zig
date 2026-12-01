@@ -1,3 +1,4 @@
+const Scope = @import("../Scope.zig");
 const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
 const Expr = @import("../Expr.zig");
@@ -16,10 +17,10 @@ body: Stmt.Block,
 vari_location: Location,
 
 pub fn parseStmt(ctx: *Parser) !Stmt {
-    const location = ctx.getLocation();
+    const location = Location.get(ctx);
     try ctx.expect(.whi, .quiet);
     try ctx.expect(.parl, .loud);
-    const vari_location = ctx.getLocation();
+    const vari_location = Location.get(ctx);
     const vari = try ctx.parseName(.loud);
     try ctx.expect(.colon, .loud);
     const expr: Expr = try .parse(ctx, .loud);
@@ -97,8 +98,6 @@ pub fn gen(self: @This(), ctx: *Codegen) !void {
 }
 
 pub fn check(self: *@This(), ctx: Check.Fun) !Stmt.ControlFlow {
-    const rbp = Module.Info.getCurrent(ctx.s).items.items.len;
-    defer Stmt.Declare.freeVars(rbp, ctx.s);
     const info = try self.expr.check(.{}, ctx);
     const elem_info = info.getElem(self.expr.location, &ctx.s.failer) orelse Expr.Info{
         .typ = .err,
@@ -108,6 +107,8 @@ pub fn check(self: *@This(), ctx: Check.Fun) !Stmt.ControlFlow {
         .typ = elem_info.typ,
         .mutable = false,
         .can_be_mutable = false,
-    }, self.vari, self.vari_location, ctx.s);
-    return self.body.checkLoop(ctx);
+    }, self.vari, self.vari_location, ctx.global());
+    var scope = Scope.init(ctx.gpa, ctx.scope);
+    defer scope.deinit(ctx.global());
+    return self.body.checkLoop(ctx.inScope(&scope));
 }

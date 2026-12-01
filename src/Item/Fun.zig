@@ -1,5 +1,6 @@
 const std = @import("std");
 
+const Scope = @import("../Scope.zig");
 const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
 const Item = @import("../Item.zig");
@@ -108,35 +109,35 @@ pub fn check(
     self: @This(),
     location: Location,
     generics_usage: std.bit_set.Dynamic,
-    ctx: *Check,
+    ctx: Check,
 ) !void {
     std.log.debug("check fun in {f}\n", .{location});
-    const rbp = Module.Info.getCurrent(ctx).items.items.len;
-    defer Stmt.Declare.freeVars(rbp, ctx);
-    try Item.regGenerics(self.header.generics, generics_usage, ctx);
+    var scope = Scope.init(ctx.gpa, ctx.scope);
+    defer scope.deinit(ctx);
+    try Item.regGenerics(self.header.generics, generics_usage, ctx.inScope(&scope));
     for (self.header.params) |param| {
         try Stmt.Declare.Info.reg(.{
             .typ = param.typ,
             .mutable = false,
             .can_be_mutable = false,
-        }, param.name, param.location, ctx);
+        }, param.name, param.location, ctx.inScope(&scope));
     }
     for (self.header.context) |param| {
         try Stmt.Declare.Info.reg(.{
             .typ = param.typ,
             .mutable = false,
             .can_be_mutable = false,
-        }, param.name, param.location, ctx);
+        }, param.name, param.location, ctx.inScope(&scope));
     }
-    const control_flow = try self.body.check(ctx.fun(self.header));
+    const control_flow = try self.body.check(ctx.inScope(&scope).fun(self.header));
     if (@backingInt(control_flow) < @backingInt(Stmt.ControlFlow.ret) and
         !self.header.ret_typ.isVoid() and
         self.header.ret_typ != .never)
     {
-        ctx.failer.fail(location, "function may not return", .{});
+        ctx.s.failer.fail(location, "function may not return", .{});
     }
     if (self.header.ret_typ == .never and control_flow != .never) {
-        ctx.failer.fail(location, "function may return", .{});
+        ctx.s.failer.fail(location, "function may return", .{});
     }
 }
 

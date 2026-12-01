@@ -7,11 +7,11 @@ typ: Typ = .any,
 
 const Null = @This();
 
-pub fn check(self: *Null, hint: Typ, location: Location, ctx: *Check) !Expr.Info {
+pub fn check(self: *Null, hint: Typ, location: Location, ctx: Check) !Expr.Info {
     if (hint == .maybe) {
         self.typ = try hint.maybe.typ.solve(ctx.gpa, ctx.arena);
     } else {
-        ctx.failer.cannotInfer(location, .any);
+        ctx.s.failer.cannotInfer(location, .any);
         self.typ = .err;
     }
     return .{

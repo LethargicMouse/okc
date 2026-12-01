@@ -3,6 +3,7 @@ const Codegen = @import("../Codegen.zig");
 const Expr = @import("../Expr.zig");
 const Parser = @import("../Parser.zig");
 const Stmt = @import("../Stmt.zig");
+const Location = @import("../Location.zig");
 
 expr: Expr,
 branches: []const Branch,
@@ -48,7 +49,7 @@ pub fn check(self: *@This(), ctx: Check.Fun) !Stmt.ControlFlow {
 }
 
 pub fn parseStmt(ctx: *Parser) !Stmt {
-    const location = ctx.getLocation();
+    const location = Location.get(ctx);
     try ctx.expect(.swi, .quiet);
     try ctx.expect(.parl, .loud);
     const expr: Expr = try .parse(ctx, .loud);

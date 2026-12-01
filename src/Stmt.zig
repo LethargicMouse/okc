@@ -76,7 +76,7 @@ pub fn check(self: *@This(), ctx: Check.Fun) Check.Error!ControlFlow {
         .for_range => |*forr| forr.check(ctx),
         .forr => |*forr| forr.check(ctx),
         .unre => .never,
-        .brek => brek.check(self.location, ctx.s),
+        .brek => brek.check(self.location, ctx.global()),
         .ret => |*ret| ret.check(self.location, ctx),
         .expr => |*expr| expr.check(ctx),
         .declare => |*named| named.check(self.location, ctx),

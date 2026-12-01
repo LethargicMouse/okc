@@ -45,11 +45,11 @@ pub fn genNamed(name: []const u8, ctx: *Codegen) !void {
     try ctx.writer.interface.writeAll(ctx.buffer.items);
 }
 
-pub fn reg(self: *@This(), ctx: *Check) !Stmt.Declare.Info {
+pub fn reg(self: *@This(), ctx: Check) !Stmt.Declare.Info {
     const hint_typ = if (self.declare.typ) |typ| typ else .any;
     const typ = try self.declare.expr.checkConst(.{ .typ = hint_typ }, ctx);
     if (self.declare.typ) |typ_decl| {
-        _ = typ.unify(typ_decl, self.declare.expr.location, &ctx.failer);
+        _ = typ.unify(typ_decl, self.declare.expr.location, &ctx.s.failer);
     }
     return .{
         .mutable = false,

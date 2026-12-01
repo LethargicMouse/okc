@@ -8,6 +8,7 @@ const Item = @import("../Item.zig");
 const Location = @import("../Location.zig");
 const Module = @import("../Module.zig");
 const Parser = @import("../Parser.zig");
+const Scope = @import("../Scope.zig");
 const Stmt = @import("../Stmt.zig");
 const Typ = @import("../typ.zig").Typ;
 const Val = @import("../val.zig").Val;
@@ -18,7 +19,9 @@ end: Expr,
 body: Stmt.Block,
 vari_location: Location,
 
-pub fn gen(self: @This(), ctx: *Codegen) !void {
+const ForRange = @This();
+
+pub fn gen(self: ForRange, ctx: *Codegen) !void {
     // int i = start
     try Stmt.Declare.Named.gen(.{
         .name = self.vari,
@@ -60,7 +63,7 @@ pub fn gen(self: @This(), ctx: *Codegen) !void {
     try Stmt.Branch.uncond(start_label, end_label, ctx);
 }
 
-pub fn check(self: *@This(), ctx: Check.Fun) !Stmt.ControlFlow {
+pub fn check(self: *ForRange, ctx: Check.Fun) !Stmt.ControlFlow {
     var start = try self.start.check(.{}, ctx);
     if (!start.typ.isNumber()) {
         ctx.s.failer.wrongTyp(self.start.location, .int, start.typ);
@@ -68,17 +71,12 @@ pub fn check(self: *@This(), ctx: Check.Fun) !Stmt.ControlFlow {
     }
     const end = try self.end.check(.{}, ctx);
     const typ = end.typ.unify(start.typ, self.end.location, &ctx.s.failer);
+    var scope = Scope.init(ctx.gpa, ctx.scope);
+    defer scope.deinit(ctx.global());
     try Stmt.Declare.Info.reg(.{
         .typ = typ,
         .mutable = false,
         .can_be_mutable = false,
-    }, self.vari, self.vari_location, ctx.s);
-    defer {
-        const module = Module.Info.getCurrent(ctx.s);
-        std.debug.assert(module.map.remove(self.vari));
-        const item = module.items.pop().?;
-        std.debug.assert(std.mem.eql(u8, item.name, self.vari));
-        Stmt.Declare.freeVar(item, ctx.s);
-    }
-    return self.body.checkLoop(ctx);
+    }, self.vari, self.vari_location, ctx.global().inScope(&scope));
+    return self.body.checkLoop(ctx.inScope(&scope));
 }

@@ -1,5 +1,7 @@
 const std = @import("std");
+const log = std.log;
 
+const Scope = @import("Scope.zig");
 const Check = @import("Check.zig");
 const Location = @import("Location.zig");
 const Module = @import("Module.zig");
@@ -38,7 +40,7 @@ fn parseUse(ctx: *Parser) !Item {
     if (try ctx.maybe(Parser.expect, .{ .pubb, .quiet }) != null) public = true;
     try ctx.expect(.use, .quiet);
     const path = try ctx.many(parseUsePath, .{});
-    const location = ctx.getLocation();
+    const location = Location.get(ctx);
     const name = try ctx.parseName(.loud);
     try ctx.expect(.semi, .loud);
     return .{
@@ -63,7 +65,11 @@ pub fn parse(ctx: *Parser) error{ OutOfMemory, ParseFailed }!Item {
     };
 }
 
-pub fn makeInfo(self: *Item, ctx: *Check) !Info {
+pub fn makeInfo(self: *Item, ctx: Check) !Info {
+    log.debug(
+        "Item.makeInfo `{s}` scope {x} mod {s}",
+        .{ self.name, Scope.debugId(ctx.scope), Module.getName(ctx) },
+    );
     const kind: Item.Info.Kind = switch (self.kind) {
         .typ_alias => |alias| .{ .alias = alias },
         .ext_fun => |*ext_fun| .{ .fun = try ext_fun.header.makeInfo(ctx) },
@@ -78,13 +84,7 @@ pub fn makeInfo(self: *Item, ctx: *Check) !Info {
         self.name;
     if (std.mem.eql(u8, self.name, "Self")) {
         for (self.kind.typ_decl.generics) |generic| {
-            if (try Info.getNamed(generic.name, ctx)) |prev| {
-                ctx.failer.alreadyDeclared(generic.location, generic.name, prev.location);
-                continue;
-            }
-            const module = Module.Info.getCurrent(ctx);
-            try module.map.put(generic.name, module.items.items.len);
-            try module.items.append(ctx.gpa, .{
+            try Item.Info.reg(.{
                 .name = generic.name,
                 .public = false,
                 .used = true,
@@ -94,7 +94,7 @@ pub fn makeInfo(self: *Item, ctx: *Check) !Info {
                     .can_be_mutable = false,
                     .typ = .typ,
                 } },
-            });
+            }, ctx);
         }
     }
     return .{
@@ -109,22 +109,24 @@ pub fn makeInfo(self: *Item, ctx: *Check) !Info {
 pub fn regGenerics(
     generics: []const Item.Generic,
     musage: ?std.bit_set.Dynamic,
-    ctx: *Check,
+    ctx: Check,
 ) !void {
     for (generics, 0..) |generic, i| {
-        try Stmt.Declare.Info.reg(.{
-            .typ = .typ,
-            .can_be_mutable = false,
-            .mutable = false,
-        }, generic.name, generic.location, ctx);
-        if (musage) |usage| {
-            const item = try Info.getNamed(generic.name, ctx);
-            item.?.used = usage.isSet(i);
-        }
+        try Item.Info.reg(.{
+            .name = generic.name,
+            .location = generic.location,
+            .public = false,
+            .used = if (musage) |usage| usage.isSet(i) else false,
+            .kind = .{ .vari = .{
+                .typ = .typ,
+                .can_be_mutable = false,
+                .mutable = false,
+            } },
+        }, ctx);
     }
 }
 
-pub fn check(self: Item, ctx: *Check) Check.Error!void {
+pub fn check(self: Item, ctx: Check) Check.Error!void {
     switch (self.kind) {
         .typ_alias, .constant, .typ_decl, .ext_fun, .use => {},
         .fun => |fun| {

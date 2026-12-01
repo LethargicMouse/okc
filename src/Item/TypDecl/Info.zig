@@ -1,16 +1,26 @@
 const std = @import("std");
 
-const okc = @import("okc");
+const Check = @import("../../Check.zig");
+const Codegen = @import("../../Codegen.zig");
+const Expr = @import("../../Expr.zig");
+const Failer = @import("../../Failer.zig");
+const Item = @import("../../Item.zig");
+const Location = @import("../../Location.zig");
+const Module = @import("../../Module.zig");
+const Parser = @import("../../Parser.zig");
+const Stmt = @import("../../Stmt.zig");
+const Typ = @import("../../typ.zig").Typ;
+const Val = @import("../../val.zig").Val;
 
-generics: []const okc.Item.Generic,
-fields: std.StringHashMap(okc.Item.TypDecl.Field.Info),
-variants: std.StringHashMap(okc.Item.TypDecl.Variant.Info),
+generics: []const Item.Generic,
+fields: std.StringHashMap(Item.TypDecl.Field.Info),
+variants: std.StringHashMap(Item.TypDecl.Variant.Info),
 
-pub fn checkUsage(self: @This(), failer: *okc.Failer) void {
+pub fn checkUsage(self: @This(), ctx: Check) void {
     var iter = self.fields.iterator();
     while (iter.next()) |entry| {
         if (!entry.value_ptr.used) {
-            failer.unused(entry.value_ptr.location, entry.key_ptr.*);
+            ctx.s.failer.unused(entry.value_ptr.location, entry.key_ptr.*);
         }
     }
 }

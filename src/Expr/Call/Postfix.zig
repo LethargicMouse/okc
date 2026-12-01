@@ -1,17 +1,19 @@
-const okc = @import("okc");
+const Location = @import("../../Location.zig");
+const Expr = @import("../../Expr.zig");
+const Parser = @import("../../Parser.zig");
 
-args: []okc.Expr,
-context: okc.Expr.Call.Context,
+args: []Expr,
+context: Expr.Call.Context,
 
-pub fn parse(ctx: *okc.Parser) !@This() {
+pub fn parse(ctx: *Parser) !@This() {
     try ctx.expect(.parl, .quiet);
-    const args = try ctx.sep(okc.Expr.parse, .{.loud});
-    const location = ctx.getLocation();
+    const args = try ctx.sep(Expr.parse, .{.loud});
+    const location = Location.get(ctx);
     const prev = ctx.tokens[ctx.cursor - 1].lexeme;
-    const endmode: okc.Parser.Mode = if (prev == .comma or prev == .parl) .quiet else .loud;
+    const endmode: Parser.Mode = if (prev == .comma or prev == .parl) .quiet else .loud;
     try ctx.expect(.parr, endmode);
-    const context = try ctx.maybe(okc.Expr.Call.Context.parse, .{}) orelse
-        okc.Expr.Call.Context{ .fields = &.{} };
+    const context = try ctx.maybe(Expr.Call.Context.parse, .{}) orelse
+        Expr.Call.Context{ .fields = &.{} };
     ctx.tmp_location = location;
     return .{
         .args = args,

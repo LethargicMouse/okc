@@ -1,15 +1,17 @@
 const std = @import("std");
 
-const okc = @import("okc");
+const Location = @import("../Location.zig");
+const Parser = @import("../Parser.zig");
+const Typ = @import("../typ.zig").Typ;
 
 name: []const u8,
-generics: []const okc.Typ = &.{},
+generics: []const Typ = &.{},
 
-pub fn parseGenericTyp(ctx: *okc.Parser) !okc.Typ {
-    const location = ctx.getLocation();
+pub fn parseGenericTyp(ctx: *Parser) !Typ {
+    const location = Location.get(ctx);
     const name = try ctx.parseName(.quiet);
     try ctx.expect(.les, .quiet);
-    const generics = try ctx.sep(okc.Typ.parse, .{});
+    const generics = try ctx.sep(Typ.parse, .{});
     try ctx.expect(.mor, .loud);
     return .{ .loc_name = .{
         .bare = .{
@@ -27,14 +29,14 @@ pub fn updateGenerics(
     gpa: std.mem.Allocator,
     arena: *std.heap.ArenaAllocator,
 ) !@This() {
-    const generics = try gpa.alloc(okc.Typ, self.generics.len);
+    const generics = try gpa.alloc(Typ, self.generics.len);
     defer gpa.free(generics);
     for (generics, self.generics) |*target, generic| {
         target.* = try @call(.auto, fun, .{generic} ++ args);
     }
     return .{
         .name = self.name,
-        .generics = try okc.Typ.memo.save(generics, arena),
+        .generics = try Typ.memo.save(generics, arena),
     };
 }
 
@@ -73,5 +75,5 @@ const Name = @This();
 
 pub const Located = struct {
     bare: Name,
-    location: okc.Location,
+    location: Location,
 };

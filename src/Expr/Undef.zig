@@ -13,7 +13,7 @@ pub fn gen(self: Undef) Val.Typed {
     return .{ .typ = self.typ, .bare = .undef };
 }
 
-pub fn check(self: *Undef, hint: Typ, ctx: *Check) !Expr.Info {
+pub fn check(self: *Undef, hint: Typ, ctx: Check) !Expr.Info {
     self.typ = try hint.solve(ctx.gpa, ctx.arena);
     return .{
         .typ = self.typ,

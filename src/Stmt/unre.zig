@@ -1,7 +1,10 @@
-const okc = @import("okc");
+const Location = @import("../Location.zig");
+const Parser = @import("../Parser.zig");
+const Stmt = @import("../Stmt.zig");
+const Codegen = @import("../Codegen.zig");
 
-pub fn parseStmt(ctx: *okc.Parser) !okc.Stmt {
-    const location = ctx.getLocation();
+pub fn parseStmt(ctx: *Parser) !Stmt {
+    const location = Location.get(ctx);
     try ctx.expect(.unre, .quiet);
     try ctx.expect(.semi, .loud);
     return .{
@@ -10,6 +13,6 @@ pub fn parseStmt(ctx: *okc.Parser) !okc.Stmt {
     };
 }
 
-pub fn gen(ctx: *okc.Codegen) !void {
+pub fn gen(ctx: *Codegen) !void {
     try ctx.buffer.appendSlice(ctx.gpa, "\n  unreachable");
 }

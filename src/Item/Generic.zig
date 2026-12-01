@@ -1,10 +1,12 @@
-const okc = @import("okc");
+const Item = @import("../Item.zig");
+const Location = @import("../Location.zig");
+const Parser = @import("../Parser.zig");
 
 name: []const u8,
-location: okc.Location,
+location: Location,
 
-pub fn parse(ctx: *okc.Parser) !okc.Item.Generic {
-    const location = ctx.getLocation();
+pub fn parse(ctx: *Parser) !Item.Generic {
+    const location = Location.get(ctx);
     const name = try ctx.parseName(.loud);
     return .{
         .name = name,

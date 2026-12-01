@@ -98,21 +98,23 @@ pub fn compile(io: std.Io, gpa: std.mem.Allocator, path: []const u8) !void {
     var program: Program = .init(gpa);
     defer program.deinit(gpa);
     try program.ast_modules.append(gpa, module);
-    var ctx = Check.init(0, .{
-        .io = io,
-        .gpa = gpa,
+    var check = Check.State.init(gpa);
+    defer check.deinit(gpa);
+    const ctx = Check{
+        .s = &check,
         .arena = &arena,
+        .gpa = gpa,
+        .io = io,
+        .mod_id = 0,
         .program = &program,
         .root = root,
-    });
-    defer ctx.deinit();
-    try module.makeInfo(&ctx);
-    try module.check(.main, &ctx);
-    while (ctx.check_queue.popFront()) |mod_id| {
-        ctx.mod_id = mod_id;
-        try program.ast_modules.items[mod_id].check(.simple, &ctx);
+    };
+    try module.makeInfo(ctx);
+    try module.check(.main, ctx);
+    while (ctx.s.check_queue.popFront()) |mod_id| {
+        try program.ast_modules.items[mod_id].check(.simple, ctx.inMod(mod_id));
     }
-    try ctx.failer.ensureNoErrors();
+    try ctx.s.failer.ensureNoErrors();
 
     std.Io.Dir.cwd().createDirPath(io, build_dir_path) catch {
         std.log.err("failed to create `" ++ build_dir_path ++ "`", .{});

@@ -15,7 +15,7 @@ const Val = @import("../val.zig").Val;
 expr: Expr,
 
 pub fn parseStmt(ctx: *Parser) !Stmt {
-    const location = ctx.getLocation();
+    const location = Location.get(ctx);
     try ctx.expect(.wild, .quiet);
     try ctx.expect(.equ, .loud);
     const expr: Expr = try .parse(ctx, .loud);

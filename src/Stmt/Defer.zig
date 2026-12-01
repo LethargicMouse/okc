@@ -1,6 +1,7 @@
 const Check = @import("../Check.zig");
 const Parser = @import("../Parser.zig");
 const Stmt = @import("../Stmt.zig");
+const Location = @import("../Location.zig");
 
 inner: *Stmt,
 
@@ -20,7 +21,7 @@ pub fn check(self: @This(), ctx: Check.Fun) !Stmt.ControlFlow {
 }
 
 pub fn parseStmt(ctx: *Parser) !Stmt {
-    const location = ctx.getLocation();
+    const location = Location.get(ctx);
     try ctx.expect(.deferr, .quiet);
     const inner = try Stmt.parse(ctx);
     const ptr = try ctx.arena.allocator().create(Stmt);

@@ -1,10 +1,11 @@
-const okc = @import("okc");
+const Location = @import("../../Location.zig");
+const Parser = @import("../../Parser.zig");
 
 name: []const u8,
-location: okc.Location,
+location: Location,
 
-pub fn parse(ctx: *okc.Parser) !@This() {
-    const location = ctx.getLocation();
+pub fn parse(ctx: *Parser) !@This() {
+    const location = Location.get(ctx);
     const name = try ctx.parseName(.quiet);
     return .{
         .name = name,
@@ -14,5 +15,5 @@ pub fn parse(ctx: *okc.Parser) !@This() {
 
 pub const Info = struct {
     used: bool = false,
-    location: okc.Location,
+    location: Location,
 };

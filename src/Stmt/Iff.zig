@@ -15,7 +15,7 @@ else_ifs: []Stmt.Branch,
 else_block: Stmt.Block,
 
 pub fn parseStmt(ctx: *Parser) !Stmt {
-    const location = ctx.getLocation();
+    const location = Location.get(ctx);
     try ctx.expect(.iff, .quiet);
     const branch: Stmt.Branch = try .parse(ctx);
     const else_ifs = try ctx.many(parseElseIf, .{});

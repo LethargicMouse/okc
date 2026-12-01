@@ -3,6 +3,7 @@ const std = @import("std");
 const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
 const Expr = @import("../Expr.zig");
+const fail = @import("../fail.zig");
 const Failer = @import("../Failer.zig");
 const Item = @import("../Item.zig");
 const Location = @import("../Location.zig");
@@ -25,26 +26,20 @@ pub const Info = struct {
         self: Info,
         name: []const u8,
         location: Location,
-        ctx: *Check,
+        ctx: Check,
     ) !void {
-        if (try Item.Info.getNamed(name, ctx)) |prev| {
-            ctx.failer.alreadyDeclared(location, name, prev.location);
-            return;
-        }
-        const module = Module.Info.getCurrent(ctx);
-        try module.map.put(name, module.items.items.len);
-        try module.items.append(ctx.gpa, .{
+        try Item.Info.reg(.{
             .name = name,
-            .public = false,
-            .used = false,
             .location = location,
             .kind = .{ .vari = self },
-        });
+            .public = false,
+            .used = false,
+        }, ctx);
     }
 
-    pub fn checkUsage(self: @This(), location: Location, failer: *Failer) void {
+    pub fn checkUsage(self: @This(), location: Location, ctx: Check) void {
         if (self.mutable and !self.mutated) {
-            failer.fail(location, "variable is never mutated", .{});
+            ctx.s.failer.fail(location, "variable is never mutated", .{});
             std.log.info("remove `mut` before name\n", .{});
         }
     }
@@ -52,7 +47,7 @@ pub const Info = struct {
 
 const Declare = @This();
 
-pub fn freeVars(rbp: usize, ctx: *Check) void {
+pub fn freeVars(rbp: usize, ctx: Check) void {
     const module = Module.Info.getCurrent(ctx);
     for (module.items.items[rbp..]) |item| {
         freeVar(item, ctx);
@@ -61,8 +56,8 @@ pub fn freeVars(rbp: usize, ctx: *Check) void {
     module.items.shrinkRetainingCapacity(rbp);
 }
 
-pub fn freeVar(item: Item.Info, ctx: *Check) void {
-    item.checkUsage(&ctx.failer);
+pub fn freeVar(item: Item.Info, ctx: Check) void {
+    item.checkUsage(&ctx.s.failer);
 }
 
 pub fn parseStmt(ctx: *Parser) !Stmt {
@@ -83,7 +78,7 @@ pub const Named = struct {
         try ctx.maybe(Parser.expect, .{ .mut, .quiet }) orelse {
             mutable = false;
         };
-        const location = ctx.getLocation();
+        const location = Location.get(ctx);
         const name = try ctx.parseName(.loud);
         const typ = try ctx.maybe(parseTypAnnot, .{});
         try ctx.expect(.equ, .loud);
@@ -113,14 +108,14 @@ pub const Named = struct {
     }
 
     pub fn check(self: *@This(), location: Location, ctx: Check.Fun) !Stmt.ControlFlow {
-        const typ_decl = if (self.bare.typ) |typ| try typ.check(ctx.s) else .any;
+        const typ_decl = if (self.bare.typ) |typ| try typ.check(ctx.global()) else .any;
         const info = try self.bare.expr.check(.{ .typ = typ_decl }, ctx);
         const typ = info.typ.unify(typ_decl, self.bare.expr.location, &ctx.s.failer);
         try Info.reg(.{
             .typ = typ,
             .mutable = self.bare.mutable,
             .can_be_mutable = true,
-        }, self.name, location, ctx.s);
+        }, self.name, location, ctx.global());
         return .cont;
     }
 };

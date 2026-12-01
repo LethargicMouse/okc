@@ -23,10 +23,10 @@ pub fn check(
     location: Location,
     hint: Typ,
     mutability: Expr.Var.Mutability,
-    ctx: *Check,
+    ctx: Check,
 ) !Expr.Info {
     if (hint == .any) {
-        ctx.failer.cannotInfer(location, .any);
+        ctx.s.failer.cannotInfer(location, .any);
         return .{ .typ = .err, .mutable = true };
     }
     self.typ = hint;
@@ -35,7 +35,7 @@ pub fn check(
 
 pub fn parseExpr(ctx: *Parser) !Expr {
     try ctx.expect(.dot, .quiet);
-    const location = ctx.getLocation();
+    const location = Location.get(ctx);
     const vari: Expr.Var = try .parse(ctx, .quiet);
     return .{
         .location = location,

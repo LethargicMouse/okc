@@ -1,4 +1,7 @@
-const okc = @import("okc");
+const Location = @import("../Location.zig");
+const Parser = @import("../Parser.zig");
+const Expr = @import("../Expr.zig");
+const Lexeme = @import("../lexeme.zig").Lexeme;
 
 pub const Unary = enum {
     deref,
@@ -6,25 +9,25 @@ pub const Unary = enum {
     notb,
     ptr,
 
-    pub fn parseExpr(ctx: *okc.Parser) error{
+    pub fn parseExpr(ctx: *Parser) error{
         OutOfMemory,
         ParseFailed,
-    }!okc.Expr {
-        const start = ctx.getLocation();
-        const unary: okc.Expr.Unary = try .parse(ctx);
-        const expr: okc.Expr = try .parsePosted(ctx, .loud);
+    }!Expr {
+        const start = Location.get(ctx);
+        const unary: Expr.Unary = try .parse(ctx);
+        const expr: Expr = try .parsePosted(ctx, .loud);
         return .{
             .location = start.combine(expr.location),
             .kind = try .makeUnary(unary, expr, ctx.arena),
         };
     }
 
-    fn parse(ctx: *okc.Parser) !@This() {
+    fn parse(ctx: *Parser) !@This() {
         ctx.cursor += 1;
         return fromLexeme(ctx.tokens[ctx.cursor - 1].lexeme) orelse error.ParseFailed;
     }
 
-    fn fromLexeme(lexeme: okc.Lexeme) ?@This() {
+    fn fromLexeme(lexeme: Lexeme) ?@This() {
         return switch (lexeme) {
             .amp => .ptr,
             .star => .deref,

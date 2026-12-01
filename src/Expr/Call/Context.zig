@@ -1,27 +1,29 @@
-const okc = @import("okc");
+const Expr = @import("../../Expr.zig");
+const Location = @import("../../Location.zig");
+const Parser = @import("../../Parser.zig");
 
 fields: []Field,
 
-pub fn parse(ctx: *okc.Parser) !@This() {
+pub fn parse(ctx: *Parser) !@This() {
     try ctx.expect(.ctx, .quiet);
     try ctx.expect(.curl, .loud);
     const fields = try ctx.sep(Field.parse, .{});
     const prev = ctx.tokens[ctx.cursor - 1].lexeme;
-    const endmode: okc.Parser.Mode = if (prev == .comma or prev == .curl) .quiet else .loud;
+    const endmode: Parser.Mode = if (prev == .comma or prev == .curl) .quiet else .loud;
     try ctx.expect(.curr, endmode);
     return .{ .fields = fields };
 }
 
 pub const Field = struct {
     name: []const u8,
-    expr: okc.Expr,
-    location: okc.Location,
+    expr: Expr,
+    location: Location,
 
-    pub fn parse(ctx: *okc.Parser) !@This() {
-        const location = ctx.getLocation();
+    pub fn parse(ctx: *Parser) !@This() {
+        const location = Location.get(ctx);
         const name = try ctx.parseName(.quiet);
         try ctx.expect(.equ, .loud);
-        const expr = try okc.Expr.parse(ctx, .loud);
+        const expr = try Expr.parse(ctx, .loud);
         return .{
             .name = name,
             .expr = expr,

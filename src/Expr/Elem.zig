@@ -18,7 +18,7 @@ index: Expr,
 pub fn parsePostfix(ctx: *Parser) !Expr.Postfix {
     try ctx.expect(.bral, .quiet);
     const index: Expr = try .parse(ctx, .loud);
-    const location = ctx.getLocation();
+    const location = Location.get(ctx);
     try ctx.expect(.brar, .loud);
     return .{
         .location = location,
