@@ -70,33 +70,19 @@ pub fn makeInfo(self: *Item, ctx: Check) !Info {
         "Item.makeInfo `{s}` scope {x} mod {s}",
         .{ self.name, Scope.debugId(ctx.scope), Module.getName(ctx) },
     );
+    const is_self = std.mem.eql(u8, self.name, "Self");
     const kind: Item.Info.Kind = switch (self.kind) {
         .typ_alias => |alias| .{ .alias = alias },
         .ext_fun => |*ext_fun| .{ .fun = try ext_fun.header.makeInfo(ctx) },
-        .typ_decl => |typ| .{ .typ_decl = try typ.makeInfo(ctx) },
+        .typ_decl => |typ| .{ .typ_decl = try typ.makeInfo(self.public or is_self, ctx) },
         .fun => |*fun| .{ .fun = try fun.header.makeInfo(ctx) },
         .constant => |*constt| .{ .vari = try constt.reg(ctx) },
         .use => |path| .{ .module = try Module.load(path, self.name, self.location, ctx) },
     };
-    const name = if (std.mem.eql(u8, self.name, "Self"))
+    const name = if (is_self)
         Module.getName(ctx)
     else
         self.name;
-    if (std.mem.eql(u8, self.name, "Self")) {
-        for (self.kind.typ_decl.generics) |generic| {
-            try Item.Info.reg(.{
-                .name = generic.name,
-                .public = false,
-                .used = true,
-                .location = self.location,
-                .kind = .{ .vari = .{
-                    .mutable = false,
-                    .can_be_mutable = false,
-                    .typ = .typ,
-                } },
-            }, ctx);
-        }
-    }
     return .{
         .name = name,
         .public = self.public,
@@ -126,10 +112,10 @@ pub fn regGenerics(
     }
 }
 
-pub fn check(self: Item, ctx: Check) Check.Error!void {
+pub fn check(self: *Item, ctx: Check) Check.Error!void {
     switch (self.kind) {
         .typ_alias, .constant, .typ_decl, .ext_fun, .use => {},
-        .fun => |fun| {
+        .fun => |*fun| {
             const info = try Info.getNamed(self.name, ctx);
             try fun.check(self.location, info.?.kind.fun.generics_usage, ctx);
         },

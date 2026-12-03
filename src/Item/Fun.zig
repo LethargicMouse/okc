@@ -18,6 +18,8 @@ pub const Extern = @import("Fun/Extern.zig");
 pub const Header = @import("Fun/Header.zig");
 pub const Param = @import("Fun/Param.zig");
 
+const Fun = @This();
+
 pub fn parseItem(ctx: *Parser) !Item {
     var public = false;
     if (try ctx.maybe(Parser.expect, .{ .pubb, .quiet }) != null) public = true;
@@ -37,7 +39,7 @@ pub fn parseItem(ctx: *Parser) !Item {
 }
 
 pub fn gen(
-    self: @This(),
+    self: Fun,
     name: Typ.Name,
     fun_typ: Typ.Fun,
     ctx: *Codegen,
@@ -106,7 +108,7 @@ pub fn gen(
 }
 
 pub fn check(
-    self: @This(),
+    self: *Fun,
     location: Location,
     generics_usage: std.bit_set.Dynamic,
     ctx: Check,
@@ -129,7 +131,7 @@ pub fn check(
             .can_be_mutable = false,
         }, param.name, param.location, ctx.inScope(&scope));
     }
-    const control_flow = try self.body.check(ctx.inScope(&scope).fun(self.header));
+    const control_flow = try self.body.check(ctx.inScope(&scope).fun(&self.header));
     if (@backingInt(control_flow) < @backingInt(Stmt.ControlFlow.ret) and
         !self.header.ret_typ.isVoid() and
         self.header.ret_typ != .never)

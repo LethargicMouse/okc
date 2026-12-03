@@ -20,6 +20,8 @@ generics: []const Item.Generic,
 fields: []Field,
 variants: []const Variant,
 
+const TypDecl = @This();
+
 pub fn checkTyped(typ: Typ.Name.Located, ctx: Check) !?Typ {
     std.log.debug("TypDecl.checkTyped {f}", .{typ.bare});
     const name = if (std.mem.eql(u8, typ.bare.name, "Self"))
@@ -117,7 +119,7 @@ pub fn genNamed(name_typ: Typ.Name, ctx: *Codegen) error{ OutOfMemory, WriteFail
     }
 }
 
-pub fn gen(self: @This(), name: Typ.Name, ctx: *Codegen) !void {
+pub fn gen(self: TypDecl, name: Typ.Name, ctx: *Codegen) !void {
     const was = try ctx.generated.getOrPut(name);
     if (was.found_existing) {
         return;
@@ -182,7 +184,7 @@ pub fn gen(self: @This(), name: Typ.Name, ctx: *Codegen) !void {
     });
 }
 
-pub fn makeInfo(self: @This(), ctx: Check) !Info {
+pub fn makeInfo(self: TypDecl, public: bool, ctx: Check) !Info {
     var scope = Scope.init(ctx.gpa, ctx.scope);
     defer scope.deinit(ctx);
     try Item.regGenerics(self.generics, null, ctx.inScope(&scope));
@@ -207,7 +209,7 @@ pub fn makeInfo(self: @This(), ctx: Check) !Info {
             .location = field.location,
             .typ = field.typ,
             .defaulted = defaulted,
-            .used = field.name[0] == '_',
+            .used = public or field.name[0] == '_',
         });
     }
     for (self.variants) |variant| {
@@ -226,7 +228,7 @@ pub const Field = struct {
     default: ?Expr,
     location: Location,
 
-    pub fn parse(ctx: *Parser) !@This() {
+    pub fn parse(ctx: *Parser) !Field {
         const location = Location.get(ctx);
         const name = try ctx.parseName(.loud);
         try ctx.expect(.colon, .loud);
@@ -257,7 +259,7 @@ pub const Field = struct {
         index: usize,
         typ: Typ,
 
-        pub fn get(typ: Typ, name: []const u8, ctx: *Codegen) !@This() {
+        pub fn get(typ: Typ, name: []const u8, ctx: *Codegen) !Field.GenInfo {
             std.log.debug("get field `{s}` of `{f}`", .{ name, typ });
             if (typ == .name) {
                 try Item.TypDecl.genNamed(typ.name, ctx);

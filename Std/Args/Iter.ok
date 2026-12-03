@@ -3,10 +3,10 @@ use Std.Args;
 
 type Self {
     args: Args,
-    cursor: u64,
+    cursor: u64 = 0,
 }
 
-fn next(self: &mut Self) ?[]u8 {
+pub fn next(self: &mut Self) ?[]u8 {
     if (self.cursor == self.args.count) {
         return null;
     }

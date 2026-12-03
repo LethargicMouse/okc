@@ -47,10 +47,14 @@ pub fn reg(self: Info, ctx: Check) !void {
 }
 
 pub fn getNamed(name: []const u8, ctx: Check) error{ OutOfMemory, Handled }!?*Info {
+    log.debug(
+        "Item.getNamed `{s}` scope {x} mod {s}",
+        .{ name, Scope.debugId(ctx.scope), Module.getName(ctx) },
+    );
     if (ctx.scope) |scope|
         if (scope.getItem(name)) |item|
             return item;
-    return Module.Info.getCurrent(ctx).getItem(name, ctx);
+    return Module.Info.getItem(name, ctx);
 }
 
 pub fn getTypDecl(

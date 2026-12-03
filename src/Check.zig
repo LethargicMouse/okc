@@ -48,7 +48,7 @@ pub const Fun = struct {
     loops_nested: u16,
     scope: ?*Scope,
     s: *State,
-    f: Item.Fun.Header,
+    header: *const Item.Fun.Header,
 
     pub fn inScope(self: Fun, scope: *Scope) Fun {
         var res = self;
@@ -87,7 +87,7 @@ pub const Error = error{ OutOfMemory, Handled };
 
 const Check = @This();
 
-pub fn fun(self: Check, header: Item.Fun.Header) Fun {
+pub fn fun(self: Check, header: *const Item.Fun.Header) Fun {
     return .{
         .arena = self.arena,
         .gpa = self.gpa,
@@ -98,7 +98,7 @@ pub fn fun(self: Check, header: Item.Fun.Header) Fun {
         .root = self.root,
         .s = self.s,
         .loops_nested = self.loops_nested,
-        .f = header,
+        .header = header,
     };
 }
 

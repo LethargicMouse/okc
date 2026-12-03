@@ -18,23 +18,18 @@ items: []Item.Info,
 
 const Info = @This();
 
-pub fn getItem(self: *Info, name: []const u8, ctx: Check) !?*Item.Info {
-    debug.print("0. {} {*}\n", .{ self.items.len, self.items.ptr });
+pub fn getItem(name: []const u8, ctx: Check) !?*Item.Info {
     log.debug(
         "Module.getItem `{s}` scope {x} mod {s}",
         .{ name, Scope.debugId(ctx.scope), Module.getName(ctx) },
     );
-    debug.print("1. {} {*}\n", .{ self.items.len, self.items.ptr });
+    var self = getCurrent(ctx);
     const id = self.map.get(name) orelse return null;
-    debug.print("2. {} {*}\n", .{ self.items.len, self.items.ptr });
     debug.assert(id < self.items.len);
-    debug.print("3. {} {*}\n", .{ self.items.len, self.items.ptr });
     log.debug("found #{}", .{id});
-    debug.print("4. {} {*}\n", .{ self.items.len, self.items.ptr });
     if (!self.registered.isSet(id)) {
-        debug.print("5. {} {*}\n", .{ self.items.len, self.items.ptr });
         const info = try self.ast_items[id].makeInfo(ctx.inScope(null));
-        debug.print("6. {} {*}\n", .{ self.items.len, self.items.ptr });
+        self = getCurrent(ctx); // in case it was a mod load
         self.items[id] = info;
         self.registered.set(id);
     }
@@ -82,8 +77,10 @@ pub fn init(ast_items: []Item, gpa: std.mem.Allocator) !Info {
 }
 
 pub fn deinit(self: *Info, gpa: std.mem.Allocator) void {
-    for (self.items) |*item| {
-        item.kind.deinit(gpa);
+    for (self.items, 0..) |*item, i| {
+        if (self.registered.isSet(i)) {
+            item.kind.deinit(gpa);
+        }
     }
     gpa.free(self.items);
     self.registered.deinit(gpa);

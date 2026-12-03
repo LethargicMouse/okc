@@ -84,7 +84,7 @@ fn parseOrDie(name: []const u8, ctx: *Parser) error{ OutOfMemory, Handled }!Modu
     return module;
 }
 
-fn parse(ctx: *Parser, name: []const u8) !@This() {
+fn parse(ctx: *Parser, name: []const u8) !Module {
     const items = try ctx.many(Item.parse, .{});
     const location = Location.get(ctx);
     debug.assert(location.start.line == location.end.line);
@@ -96,7 +96,7 @@ fn parse(ctx: *Parser, name: []const u8) !@This() {
     };
 }
 
-pub fn gen(self: @This(), name: []const u8, ctx: *Codegen) error{ WriteFailed, OutOfMemory }!void {
+pub fn gen(self: Module, name: []const u8, ctx: *Codegen) error{ WriteFailed, OutOfMemory }!void {
     const info = try self.makeGenInfo(ctx.gpa, name);
     try ctx.modules.put(name, info);
     ctx.module = info;
@@ -119,7 +119,7 @@ pub fn gen(self: @This(), name: []const u8, ctx: *Codegen) error{ WriteFailed, O
     try ctx.writer.interface.flush();
 }
 
-pub fn makeGenInfo(self: @This(), gpa: std.mem.Allocator, name: []const u8) !*GenInfo {
+pub fn makeGenInfo(self: Module, gpa: std.mem.Allocator, name: []const u8) !*GenInfo {
     const res = try gpa.create(GenInfo);
     res.* = .init(gpa, name);
     for (self.items) |item| {
@@ -129,7 +129,7 @@ pub fn makeGenInfo(self: @This(), gpa: std.mem.Allocator, name: []const u8) !*Ge
     return res;
 }
 
-pub fn makeInfo(self: @This(), ctx: Check) error{ OutOfMemory, Handled }!void {
+pub fn makeInfo(self: Module, ctx: Check) error{ OutOfMemory, Handled }!void {
     debug.assert(ctx.mod_id == ctx.program.modules.items.len);
     var info = try Info.init(self.items, ctx.gpa);
     for (self.items, 0..) |item, i| {
@@ -146,7 +146,6 @@ pub fn makeInfo(self: @This(), ctx: Check) error{ OutOfMemory, Handled }!void {
         }
     }
     try ctx.program.modules.append(ctx.gpa, info);
-    _ = try Item.Info.getNamed(self.name, ctx); // to reg Self generics
 }
 
 pub fn read(
@@ -156,7 +155,7 @@ pub fn read(
     gpa: std.mem.Allocator,
     arena: *std.heap.ArenaAllocator,
     location: ?Location,
-) !@This() {
+) !Module {
     const source: Source = try .read(io, gpa, arena, path, location);
     var lexer: Lexer = try .init(gpa, source);
     const tokens = try lexer.lex(gpa);
@@ -165,9 +164,9 @@ pub fn read(
     return .parseOrDie(name, &parser);
 }
 
-pub fn check(self: @This(), kind: Kind, ctx: Check) !void {
+pub fn check(self: Module, kind: Kind, ctx: Check) !void {
     log.debug("Module.check {s}", .{getName(ctx)});
-    for (self.items) |item| {
+    for (self.items) |*item| {
         try item.check(ctx);
     }
     if (kind == .main) {

@@ -308,7 +308,7 @@ fn checkComptime(self: Expr, failer: *Failer) void {
 }
 
 pub fn checkConst(self: *Expr, hint: Expr.Hint, ctx: Check) !Typ {
-    const info = try self.check(hint, ctx.fun(.fake));
+    const info = try self.check(hint, ctx.fun(&.fake));
     self.checkComptime(&ctx.s.failer);
     return info.typ;
 }

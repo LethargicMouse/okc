@@ -49,7 +49,7 @@ pub fn parseContext(ctx: *Parser) ![]Item.Fun.Param {
     return params;
 }
 
-pub fn makeInfo(self: *@This(), ctx: Check) !Info {
+pub fn makeInfo(self: *Header, ctx: Check) !Info {
     var scope = Scope.init(ctx.gpa, ctx.scope);
     defer scope.deinit(ctx);
     // for typ `vars` functionality
@@ -68,15 +68,15 @@ pub fn makeInfo(self: *@This(), ctx: Check) !Info {
     }
     return .{
         .generics_usage = generics_usage,
-        .header = self.*,
+        .header = self,
     };
 }
 
 pub const Info = struct {
-    header: Header,
+    header: *Header,
     generics_usage: std.bit_set.Dynamic,
 
-    pub fn deinit(self: *@This(), gpa: std.mem.Allocator) void {
+    pub fn deinit(self: *Info, gpa: std.mem.Allocator) void {
         self.generics_usage.deinit(gpa);
         self.* = undefined;
     }

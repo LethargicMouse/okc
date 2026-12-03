@@ -76,7 +76,7 @@ pub fn check(self: @This(), hint: Typ, ctx: Check.Fun) !Expr.Info {
     }
     for (fun.context) |param| {
         if (!defined.contains(param.name)) {
-            for (ctx.f.context) |outer| {
+            for (ctx.header.context) |outer| {
                 if (std.mem.eql(u8, outer.name, param.name)) {
                     _ = outer.typ.unify(param.typ, self.location, &ctx.s.failer);
                     const item = try Item.Info.getNamed(outer.name, ctx.global());

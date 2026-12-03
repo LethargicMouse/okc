@@ -1,4 +1,5 @@
 const std = @import("std");
+const debug = std.debug;
 
 const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
@@ -128,9 +129,12 @@ pub const Typ = union(enum) {
             }, ctx)) |resolved| {
                 return resolved;
             }
+            debug.assert(res != .loc_name);
             return res;
         }
-        return self.updateRec(check, .{ctx}, ctx.gpa, ctx.arena);
+        const res = try self.updateRec(check, .{ctx}, ctx.gpa, ctx.arena);
+        debug.assert(res != .loc_name);
+        return res;
     }
 
     pub fn resolve(self: Typ, ctx: Resolve) error{OutOfMemory}!Typ {
@@ -250,6 +254,8 @@ pub const Typ = union(enum) {
 
     pub fn unifyOrNull(a: Typ, b: Typ, mode: UnifyMode) ?Typ {
         std.log.debug("unify {f} vs {f}", .{ a, b });
+        debug.assert(a != .loc_name);
+        debug.assert(b != .loc_name);
         if (a.eql(b)) {
             return a;
         }
