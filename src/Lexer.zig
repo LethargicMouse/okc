@@ -1,13 +1,16 @@
 const std = @import("std");
 
-const okc = @import("okc");
+const Pos = @import("Pos.zig");
+const Source = @import("Source.zig");
+const Lexeme = @import("lexeme.zig").Lexeme;
+const Location = @import("Location.zig");
 
-source: okc.Source,
-poses: []const okc.Pos,
+source: Source,
+poses: []const Pos,
 cursor: usize = 0,
 
-pub fn init(gpa: std.mem.Allocator, source: okc.Source) error{OutOfMemory}!@This() {
-    const poses = try okc.Pos.makePoses(gpa, source.code);
+pub fn init(gpa: std.mem.Allocator, source: Source) error{OutOfMemory}!@This() {
+    const poses = try Pos.makePoses(gpa, source.code);
     return .{
         .source = source,
         .poses = poses,
@@ -257,8 +260,8 @@ fn isNameChar(c: u8) bool {
     return isNameFirstChar(c) or std.ascii.isDigit(c);
 }
 
-fn makeToken(self: *@This(), lexeme: okc.Lexeme, len: usize) Token {
-    var location = okc.Location{
+fn makeToken(self: *@This(), lexeme: Lexeme, len: usize) Token {
+    var location = Location{
         .name = self.source.name,
         .start = self.poses[self.cursor],
         .end = self.poses[self.cursor + len],
@@ -276,6 +279,6 @@ fn deinit(self: *@This(), gpa: std.mem.Allocator) void {
     self.* = undefined;
 }
 
-pub const Token = struct { lexeme: okc.Lexeme, location: okc.Location };
+pub const Token = struct { lexeme: Lexeme, location: Location };
 
-const LexPair = struct { str: []const u8, lexeme: okc.Lexeme };
+const LexPair = struct { str: []const u8, lexeme: Lexeme };

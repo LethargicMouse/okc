@@ -1,11 +1,12 @@
 const std = @import("std");
 
-const okc = @import("okc");
+const Codegen = @import("../Codegen.zig");
+const Item = @import("../Item.zig");
 
 name: []const u8,
-items: std.StringHashMap(okc.Item.Kind),
+items: std.StringHashMap(Item.Kind),
 
-pub fn get(name: []const u8, ctx: *okc.Codegen) !*@This() {
+pub fn get(name: []const u8, ctx: *Codegen) !*@This() {
     if (ctx.modules.get(name)) |mod| {
         return mod;
     }

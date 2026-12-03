@@ -1,8 +1,8 @@
 const std = @import("std");
 
-const okc = @import("okc");
+const Typ = @import("../typ.zig").Typ;
 
-typ: okc.Typ,
+typ: Typ,
 
 pub fn format(self: @This(), writer: *std.Io.Writer) !void {
     switch (self.typ) {

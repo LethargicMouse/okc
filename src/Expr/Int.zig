@@ -1,18 +1,20 @@
 const std = @import("std");
 
-const okc = @import("okc");
+const Typ = @import("../typ.zig").Typ;
+const Val = @import("../val.zig").Val;
+const Expr = @import("../Expr.zig");
 
 val: u64,
-typ: okc.Typ = .int,
+typ: Typ = .int,
 
-pub fn gen(self: @This()) okc.Val.Typed {
+pub fn gen(self: @This()) Val.Typed {
     return .{
         .typ = self.typ.normalise(),
         .bare = .{ .int = self.val },
     };
 }
 
-pub fn check(self: *@This()) !okc.Expr.Info {
+pub fn check(self: *@This()) !Expr.Info {
     std.debug.assert(self.typ == .int);
     return .{
         .typ = .{ .lazy = .from(&self.typ) },

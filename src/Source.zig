@@ -1,6 +1,6 @@
 const std = @import("std");
 
-const okc = @import("okc");
+const Location = @import("Location.zig");
 
 code: []const u8,
 name: []const u8,
@@ -13,7 +13,7 @@ pub fn read(
     gpa: std.mem.Allocator,
     arena: *std.heap.ArenaAllocator,
     path: []const u8,
-    maybe_location: ?okc.Location,
+    maybe_location: ?Location,
 ) Error!@This() {
     const code = std.Io.Dir.cwd().readFileAlloc(io, path, arena.allocator(), .unlimited) catch {
         if (maybe_location) |location| {

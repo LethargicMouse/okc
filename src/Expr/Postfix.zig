@@ -1,22 +1,24 @@
-const okc = @import("okc");
+const Expr = @import("../Expr.zig");
+const Location = @import("../Location.zig");
+const Parser = @import("../Parser.zig");
 
 kind: Kind,
-location: okc.Location,
+location: Location,
 
 const Kind = union(enum) {
-    call: okc.Expr.Call.Postfix,
-    elem: okc.Expr,
-    field: okc.Expr.Var,
-    method: okc.Expr.Method.Postfix,
-    subslice: okc.Expr.Subslice.Postfix,
+    call: Expr.Call.Postfix,
+    elem: Expr,
+    field: Expr.Var,
+    method: Expr.Method.Postfix,
+    subslice: Expr.Subslice.Postfix,
 };
 
-pub fn parse(ctx: *okc.Parser) !okc.Expr.Postfix {
+pub fn parse(ctx: *Parser) !Expr.Postfix {
     return ctx.either(.{
-        okc.Expr.Method.parsePostfix,
-        okc.Expr.Call.parsePostfix,
-        okc.Expr.Field.parsePostfix,
-        okc.Expr.Subslice.parsePostfix,
-        okc.Expr.Elem.parsePostfix,
+        Expr.Method.parsePostfix,
+        Expr.Call.parsePostfix,
+        Expr.Field.parsePostfix,
+        Expr.Subslice.parsePostfix,
+        Expr.Elem.parsePostfix,
     });
 }

@@ -1,13 +1,14 @@
 const std = @import("std");
 
-const okc = @import("okc");
+const Parser = @import("../Parser.zig");
+const Typ = @import("../typ.zig").Typ;
 
-typ: *const okc.Typ,
+typ: *const Typ,
 
-pub fn parseTyp(ctx: *okc.Parser) !okc.Typ {
+pub fn parseTyp(ctx: *Parser) !Typ {
     try ctx.expect(.quest, .quiet);
-    const typ = try okc.Typ.parse(ctx);
-    return .{ .maybe = .{ .typ = try okc.Typ.memo.box(typ, ctx.arena) } };
+    const typ = try Typ.parse(ctx);
+    return .{ .maybe = .{ .typ = try Typ.memo.box(typ, ctx.arena) } };
 }
 
 pub fn eql(self: @This(), other: @This()) bool {

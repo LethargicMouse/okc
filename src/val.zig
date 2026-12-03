@@ -1,9 +1,9 @@
 const std = @import("std");
 
-const okc = @import("okc");
+const Typ = @import("typ.zig").Typ;
 
 pub const Val = union(enum) {
-    global: okc.Typ.Name,
+    global: Typ.Name,
     int: u64,
     nullptr,
     str: usize,

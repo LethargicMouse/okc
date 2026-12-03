@@ -1,20 +1,22 @@
 const std = @import("std");
 
-const okc = @import("okc");
+const Lexer = @import("Lexer.zig");
+const Location = @import("Location.zig");
+const Lexeme = @import("lexeme.zig").Lexeme;
 
 gpa: std.mem.Allocator,
-tokens: []const okc.Lexer.Token,
+tokens: []const Lexer.Token,
 arena: *std.heap.ArenaAllocator,
 err_msgs: std.ArrayList([]const u8) = .empty,
 tmp_name: []const u8 = "<unknown>",
-tmp_location: okc.Location = .fake,
+tmp_location: Location = .fake,
 cursor: usize = 0,
 err_cursor: usize = 0,
 
 pub fn init(
     gpa: std.mem.Allocator,
     arena: *std.heap.ArenaAllocator,
-    tokens: []const okc.Lexer.Token,
+    tokens: []const Lexer.Token,
 ) @This() {
     return .{
         .gpa = gpa,
@@ -88,9 +90,9 @@ pub fn parseInt(self: *@This()) !u64 {
 
 fn parseLexeme(
     self: *@This(),
-    comptime tag: @typeInfo(okc.Lexeme).@"union".tag_type.?,
+    comptime tag: @typeInfo(Lexeme).@"union".tag_type.?,
     fail_msg: ?[]const u8,
-) Error!@typeInfo(okc.Lexeme).@"union".field_types[@backingInt(tag)] {
+) Error!@typeInfo(Lexeme).@"union".field_types[@backingInt(tag)] {
     const next = self.tokens[self.cursor].lexeme;
     if (next == tag) {
         self.cursor += 1;
@@ -108,12 +110,12 @@ pub fn deinit(self: *@This()) void {
     self.* = undefined;
 }
 
-pub fn expect(self: *@This(), lexeme: @typeInfo(okc.Lexeme).@"union".tag_type.?, mode: Mode) !void {
+pub fn expect(self: *@This(), lexeme: @typeInfo(Lexeme).@"union".tag_type.?, mode: Mode) !void {
     if (self.tokens[self.cursor].lexeme == lexeme) {
         self.cursor += 1;
     } else {
         if (mode == .loud) {
-            try self.fail(okc.Lexeme.describe(lexeme));
+            try self.fail(Lexeme.describe(lexeme));
         }
         return error.ParseFailed;
     }

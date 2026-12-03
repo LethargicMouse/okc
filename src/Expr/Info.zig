@@ -1,9 +1,11 @@
-const okc = @import("okc");
+const Failer = @import("../Failer.zig");
+const Location = @import("../Location.zig");
+const Typ = @import("../typ.zig").Typ;
 
-typ: okc.Typ,
+typ: Typ,
 mutable: bool,
 
-pub fn getElem(self: @This(), location: okc.Location, failer: *okc.Failer) ?@This() {
+pub fn getElem(self: @This(), location: Location, failer: *Failer) ?@This() {
     switch (self.typ.normalise()) {
         .array => |array| return .{
             .typ = array.typ.*,

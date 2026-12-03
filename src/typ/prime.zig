@@ -1,6 +1,6 @@
 const std = @import("std");
 
-const okc = @import("okc");
+const Layout = @import("../Layout.zig");
 
 pub const Prime = enum {
     bool,
@@ -11,7 +11,7 @@ pub const Prime = enum {
     u8, // zlinter-disable-current-line field_naming
     void,
 
-    pub fn getLayout(self: @This()) okc.Layout {
+    pub fn getLayout(self: @This()) Layout {
         return switch (self) {
             .u8, .bool => .new(1, 1),
             .i32, .u32 => .new(4, 4),

@@ -1,19 +1,22 @@
 const std = @import("std");
 
-const okc = @import("okc");
+const Typ = @import("../typ.zig").Typ;
+const Val = @import("../val.zig").Val;
+const Codegen = @import("../Codegen.zig");
+const Item = @import("../Item.zig");
 
-bare: okc.Val,
-typ: okc.Typ,
+bare: Val,
+typ: Typ,
 
-pub fn toStack(self: @This(), ctx: *okc.Codegen) !okc.Val.Ref {
+pub fn toStack(self: @This(), ctx: *Codegen) !Val.Ref {
     if (self.typ == .name) {
-        try okc.Item.TypDecl.genNamed(self.typ.name, ctx);
+        try Item.TypDecl.genNamed(self.typ.name, ctx);
     }
     const tmp = ctx.counter.next();
     try ctx.extra_buffer.print(
         ctx.gpa,
         "\n  %t{} = alloca {f}",
-        .{ tmp, okc.Typ.LLPrinter{ .typ = self.typ } },
+        .{ tmp, Typ.LLPrinter{ .typ = self.typ } },
     );
     try self.store(.{ .tmp = tmp }, ctx);
     return .{
@@ -22,11 +25,11 @@ pub fn toStack(self: @This(), ctx: *okc.Codegen) !okc.Val.Ref {
     };
 }
 
-pub fn store(self: @This(), val: okc.Val, ctx: *okc.Codegen) !void {
+pub fn store(self: @This(), val: Val, ctx: *Codegen) !void {
     try ctx.buffer.print(ctx.gpa, "\n  store {f}, ptr {f}", .{ self, val });
 }
 
-pub fn genIV(self: *@This(), val: @This(), index: u64, ctx: *okc.Codegen) !void {
+pub fn genIV(self: *@This(), val: @This(), index: u64, ctx: *Codegen) !void {
     const tmp = ctx.counter.next();
     try ctx.buffer.print(
         ctx.gpa,
@@ -40,10 +43,10 @@ pub fn format(
     self: @This(),
     writer: *std.Io.Writer,
 ) std.Io.Writer.Error!void {
-    try writer.print("{f} {f}", .{ okc.Typ.LLPrinter{ .typ = self.typ }, self.bare });
+    try writer.print("{f} {f}", .{ Typ.LLPrinter{ .typ = self.typ }, self.bare });
 }
 
-pub fn int(n: u64) okc.Val.Typed {
+pub fn int(n: u64) Val.Typed {
     return .{
         .typ = .{ .prime = .i32 },
         .bare = .{ .int = n },

@@ -1,11 +1,12 @@
 const std = @import("std");
 
-const okc = @import("okc");
+const Item = @import("../../Item.zig");
+const Layout = @import("../../Layout.zig");
 
-fields: std.StringHashMap(okc.Item.TypDecl.Field.GenInfo),
+fields: std.StringHashMap(Item.TypDecl.Field.GenInfo),
 variants: std.StringHashMap(usize),
-default_fields: []const okc.Item.TypDecl.Field.DefaultedGenInfo,
-layout: okc.Layout,
+default_fields: []const Item.TypDecl.Field.DefaultedGenInfo,
+layout: Layout,
 
 pub fn deinit(self: *@This(), gpa: std.mem.Allocator) void {
     self.fields.deinit();

@@ -1,11 +1,12 @@
 const std = @import("std");
 
-const okc = @import("okc");
+const PtrHashMap = @import("ptr_hash_map.zig").PtrHashMap;
+const SliceHashMap = @import("slice_hash_map.zig").SliceHashMap;
 
 pub fn Memo(T: type) type {
     return struct {
-        map: okc.PtrHashMap(T, void),
-        slice_map: okc.SliceHashMap(T, void),
+        map: PtrHashMap(T, void),
+        slice_map: SliceHashMap(T, void),
 
         pub fn init(gpa: std.mem.Allocator) @This() {
             return .{

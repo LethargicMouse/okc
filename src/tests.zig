@@ -1,12 +1,16 @@
 const std = @import("std");
 
-const okc = @import("okc");
+const main = @import("main.zig");
 
 fn testFileCode(comptime name: []const u8, output: []const u8, code: u8) !void {
     const ok_path = std.fmt.comptimePrint("examples/{s}.ok", .{name});
-    try okc.compile(std.testing.io, std.testing.allocator, ok_path);
+    try main.compile(std.testing.io, std.testing.allocator, ok_path);
 
-    const run_res = try std.process.run(std.testing.allocator, std.testing.io, .{ .argv = &.{okc.out_path} });
+    const run_res = try std.process.run(
+        std.testing.allocator,
+        std.testing.io,
+        .{ .argv = &.{main.out_path} },
+    );
     defer std.testing.allocator.free(run_res.stdout);
     defer std.testing.allocator.free(run_res.stderr);
     try std.testing.expectEqual(run_res.term.exited, code);
@@ -97,7 +101,7 @@ test "Struct.ok" {
 }
 
 test "Raw_Term.ok" {
-    try okc.compile(std.testing.io, std.testing.allocator, "examples/Raw_Term.ok");
+    try main.compile(std.testing.io, std.testing.allocator, "examples/Raw_Term.ok");
 }
 
 test "Nest_Ret.ok" {

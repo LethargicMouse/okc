@@ -1,24 +1,25 @@
 const std = @import("std");
 
-const okc = @import("okc");
+const Parser = @import("../Parser.zig");
+const Typ = @import("../typ.zig").Typ;
 
-typ: *const okc.Typ,
+typ: *const Typ,
 sized: bool,
 mutable: bool,
 
-pub fn parseTyp(ctx: *okc.Parser) !okc.Typ {
+pub fn parseTyp(ctx: *Parser) !Typ {
     try ctx.expect(.bral, .quiet);
     var sized = false;
-    try ctx.maybe(okc.Parser.expect, .{ .star, .quiet }) orelse {
+    try ctx.maybe(Parser.expect, .{ .star, .quiet }) orelse {
         sized = true;
     };
     try ctx.expect(.brar, .loud);
     var mutable = true;
-    try ctx.maybe(okc.Parser.expect, .{ .mut, .quiet }) orelse {
+    try ctx.maybe(Parser.expect, .{ .mut, .quiet }) orelse {
         mutable = false;
     };
-    const typ: okc.Typ = try .parse(ctx);
-    const ptr = try okc.Typ.memo.box(typ, ctx.arena);
+    const typ: Typ = try .parse(ctx);
+    const ptr = try Typ.memo.box(typ, ctx.arena);
     return .{ .slice = .{
         .typ = ptr,
         .sized = sized,

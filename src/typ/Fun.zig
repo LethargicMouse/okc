@@ -1,18 +1,20 @@
 const std = @import("std");
 
-const okc = @import("okc");
+const Parser = @import("../Parser.zig");
+const Typ = @import("../typ.zig").Typ;
+const Item = @import("../Item.zig");
 
-params: []const okc.Typ,
-context: []okc.Item.Fun.Param = &.{},
-ret_typ: *const okc.Typ,
+params: []const Typ,
+context: []Item.Fun.Param = &.{},
+ret_typ: *const Typ,
 
-pub fn parseTyp(ctx: *okc.Parser) !okc.Typ {
+pub fn parseTyp(ctx: *Parser) !Typ {
     try ctx.expect(.fun, .quiet);
     try ctx.expect(.parl, .loud);
-    const params = try ctx.sep(okc.Typ.parse, .{});
+    const params = try ctx.sep(Typ.parse, .{});
     try ctx.expect(.parr, .loud);
-    const ret_typ: okc.Typ = try .parse(ctx);
-    const ptr = try okc.Typ.memo.box(ret_typ, ctx.arena);
+    const ret_typ: Typ = try .parse(ctx);
+    const ptr = try Typ.memo.box(ret_typ, ctx.arena);
     return .{ .fun = .{
         .params = params,
         .ret_typ = ptr,

@@ -1,10 +1,13 @@
 const std = @import("std");
 
-const okc = @import("okc");
+const Codegen = @import("../Codegen.zig");
+const Typ = @import("../typ.zig").Typ;
+const Val = @import("../val.zig").Val;
+const Expr = @import("../Expr.zig");
 
 bare: []const u8,
 
-pub fn genDecl(self: @This(), ctx: *okc.Codegen) !okc.Expr.Str.GenInfo {
+pub fn genDecl(self: @This(), ctx: *Codegen) !Expr.Str.GenInfo {
     const unescaped = try self.unescape(ctx.gpa);
     defer ctx.gpa.free(unescaped.repr);
     const tmp = ctx.counter.next();
@@ -52,10 +55,10 @@ fn unescape(self: @This(), gpa: std.mem.Allocator) !Unescaped {
     };
 }
 
-pub fn gen(self: @This(), ctx: *okc.Codegen) !okc.Val.Typed {
+pub fn gen(self: @This(), ctx: *Codegen) !Val.Typed {
     const info = try self.genDecl(ctx);
-    const ptr_u8 = try okc.Typ.memo.box(.{ .prime = .u8 }, ctx.arena);
-    var res = okc.Val.Typed{
+    const ptr_u8 = try Typ.memo.box(.{ .prime = .u8 }, ctx.arena);
+    var res = Val.Typed{
         .typ = .{ .slice = .{
             .typ = ptr_u8,
             .sized = true,
@@ -77,7 +80,7 @@ pub fn gen(self: @This(), ctx: *okc.Codegen) !okc.Val.Typed {
     return res;
 }
 
-pub fn genConst(self: @This(), ctx: *okc.Codegen) !okc.Typ {
+pub fn genConst(self: @This(), ctx: *Codegen) !Typ {
     const info = try self.genDecl(ctx);
     try ctx.buffer.print(
         ctx.gpa,
@@ -85,14 +88,14 @@ pub fn genConst(self: @This(), ctx: *okc.Codegen) !okc.Typ {
         .{ info.tmp, info.len },
     );
     return .{ .slice = .{
-        .typ = try okc.Typ.memo.box(.{ .prime = .u8 }, ctx.arena),
+        .typ = try Typ.memo.box(.{ .prime = .u8 }, ctx.arena),
         .sized = true,
         .mutable = false,
     } };
 }
 
-pub fn check(arena: *std.heap.ArenaAllocator) !okc.Expr.Info {
-    const ptr = try okc.Typ.memo.box(.{ .prime = .u8 }, arena);
+pub fn check(arena: *std.heap.ArenaAllocator) !Expr.Info {
+    const ptr = try Typ.memo.box(.{ .prime = .u8 }, arena);
     return .{
         .typ = .{ .slice = .{
             .typ = ptr,
