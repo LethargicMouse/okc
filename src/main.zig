@@ -1,29 +1,11 @@
 const std = @import("std");
 
 const Check = @import("Check.zig");
-
-pub const Codegen = @import("Codegen.zig");
-pub const ConcatStr = @import("ConcatStr.zig");
-pub const Counter = @import("Counter.zig");
-pub const Expr = @import("Expr.zig");
-pub const Failer = @import("Failer.zig");
-pub const HashMap = @import("hash_map.zig").HashMap;
-pub const Item = @import("Item.zig");
-pub const Layout = @import("Layout.zig");
-pub const Lexeme = @import("lexeme.zig").Lexeme;
-pub const Lexer = @import("Lexer.zig");
-pub const Location = @import("Location.zig");
-pub const Memo = @import("memo.zig").Memo;
-pub const Module = @import("Module.zig");
-pub const Parser = @import("Parser.zig");
-pub const Pos = @import("Pos.zig");
-pub const Program = @import("Program.zig");
-pub const PtrHashMap = @import("ptr_hash_map.zig").PtrHashMap;
-pub const SliceHashMap = @import("slice_hash_map.zig").SliceHashMap;
-pub const Source = @import("Source.zig");
-pub const Stmt = @import("Stmt.zig");
-pub const Typ = @import("typ.zig").Typ;
-pub const Val = @import("val.zig").Val;
+const Codegen = @import("Codegen.zig");
+const ConcatStr = @import("ConcatStr.zig");
+const Module = @import("Module.zig");
+const Program = @import("Program.zig");
+const Typ = @import("typ.zig").Typ;
 
 pub const std_options: std.Options = .{
     .log_level = .debug,
