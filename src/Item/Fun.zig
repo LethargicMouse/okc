@@ -168,15 +168,8 @@ pub const GenReq = struct {
         if (was.found_existing) {
             return;
         }
-        const mod_generics = if (ctx.module.items.get(ctx.module.name)) |self_item|
-            self_item.typ_decl.generics
-        else
-            &.{};
         const glen = fun.header.generics.len;
         for (fun.header.generics, req.name.generics[0..glen]) |generic, typ| {
-            try ctx.resolve_map.put(generic.name, typ);
-        }
-        for (mod_generics, req.name.generics[glen..]) |generic, typ| {
             try ctx.resolve_map.put(generic.name, typ);
         }
         try fun.gen(req.name, req.fun, ctx);
