@@ -1,14 +1,12 @@
 const std = @import("std");
 const log = std.log;
 
-const Scope = @import("../Scope.zig");
 const Check = @import("../Check.zig");
-const Expr = @import("../Expr.zig");
 const fail = @import("../fail.zig");
-const Failer = @import("../Failer.zig");
 const Item = @import("../Item.zig");
 const Location = @import("../Location.zig");
 const Module = @import("../Module.zig");
+const Scope = @import("../Scope.zig");
 const Stmt = @import("../Stmt.zig");
 const Typ = @import("../typ.zig").Typ;
 
@@ -38,9 +36,9 @@ pub const Kind = union(enum) {
 const Info = @This();
 
 pub fn reg(self: Info, ctx: Check) !void {
-    if (try Item.Info.getNamed(self.name, ctx)) |prev|
-        ctx.s.failer.alreadyDeclared(self.location, self.name, prev.location)
-    else if (ctx.scope) |scope| {
+    if (try Item.Info.getNamed(self.name, ctx)) |prev| {
+        ctx.s.failer.alreadyDeclared(self.location, self.name, prev.location);
+    } else if (ctx.scope) |scope| {
         log.debug("reg `{s}` in scope {x}", .{ self.name, @intFromPtr(scope) & 0xffff });
         try scope.map.put(self.name, self);
     } else fail.bug("Declare.Info.reg out of scope", .{});
@@ -51,9 +49,7 @@ pub fn getNamed(name: []const u8, ctx: Check) error{ OutOfMemory, Handled }!?*In
         "Item.getNamed `{s}` scope {x} mod {s}",
         .{ name, Scope.debugId(ctx.scope), Module.getName(ctx) },
     );
-    if (ctx.scope) |scope|
-        if (scope.getItem(name)) |item|
-            return item;
+    if (ctx.scope) |scope| if (scope.getItem(name)) |item| return item;
     return Module.Info.getItem(name, ctx);
 }
 

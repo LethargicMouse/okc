@@ -1,16 +1,12 @@
 const std = @import("std");
 const log = std.log;
 const Allocator = std.mem.Allocator;
-const ArrayList = std.ArrayList;
 const StringHashMap = std.StringHashMap;
 const debug = std.debug;
 
 const Check = @import("Check.zig");
 const fail = @import("fail.zig");
 const Item = @import("Item.zig");
-const Location = @import("Location.zig");
-const Module = @import("Module.zig");
-const Stmt = @import("Stmt.zig");
 
 parent: ?*Scope,
 map: StringHashMap(Item.Info),

@@ -1,5 +1,5 @@
-const Location = @import("../../Location.zig");
 const Expr = @import("../../Expr.zig");
+const Location = @import("../../Location.zig");
 const Parser = @import("../../Parser.zig");
 
 args: []Expr,

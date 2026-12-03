@@ -1,5 +1,3 @@
-const std = @import("std");
-
 const Check = @import("../Check.zig");
 const Expr = @import("../Expr.zig");
 const Typ = @import("../typ.zig").Typ;

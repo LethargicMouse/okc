@@ -4,12 +4,11 @@ const bit_set = std.bit_set;
 const debug = std.debug;
 const log = std.log;
 
-const Scope = @import("../Scope.zig");
 const Check = @import("../Check.zig");
-const Failer = @import("../Failer.zig");
 const Item = @import("../Item.zig");
 const Location = @import("../Location.zig");
 const Module = @import("../Module.zig");
+const Scope = @import("../Scope.zig");
 
 map: StringHashMap(usize),
 registered: bit_set.Dynamic,
@@ -24,16 +23,16 @@ pub fn getItem(name: []const u8, ctx: Check) !?*Item.Info {
         .{ name, Scope.debugId(ctx.scope), Module.getName(ctx) },
     );
     var self = getCurrent(ctx);
-    const id = self.map.get(name) orelse return null;
-    debug.assert(id < self.items.len);
-    log.debug("found #{}", .{id});
-    if (!self.registered.isSet(id)) {
-        const info = try self.ast_items[id].makeInfo(ctx.inScope(null));
+    const item_id = self.map.get(name) orelse return null;
+    debug.assert(item_id < self.items.len);
+    log.debug("found #{}", .{item_id});
+    if (!self.registered.isSet(item_id)) {
+        const info = try self.ast_items[item_id].makeInfo(ctx.inScope(null));
         self = getCurrent(ctx); // in case it was a mod load
-        self.items[id] = info;
-        self.registered.set(id);
+        self.items[item_id] = info;
+        self.registered.set(item_id);
     }
-    return &self.items[id];
+    return &self.items[item_id];
 }
 
 pub fn getCurrent(ctx: Check) *Info {
@@ -46,11 +45,11 @@ pub fn getNamed(name: []const u8, ctx: anytype) ?Info {
 }
 
 pub fn checkMain(self: Info, location: Location, ctx: Check) void {
-    const id = self.map.get("main") orelse {
+    const main_id = self.map.get("main") orelse {
         ctx.s.failer.fail(location, "`main` function not found", .{});
         return;
     };
-    const item = &self.items[id];
+    const item = &self.items[main_id];
     if (item.kind != .fun) {
         ctx.s.failer.fail(item.location, "item `main` is not a function", .{});
     }

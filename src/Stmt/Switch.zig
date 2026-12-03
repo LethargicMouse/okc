@@ -1,9 +1,9 @@
 const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
 const Expr = @import("../Expr.zig");
+const Location = @import("../Location.zig");
 const Parser = @import("../Parser.zig");
 const Stmt = @import("../Stmt.zig");
-const Location = @import("../Location.zig");
 
 expr: Expr,
 branches: []const Branch,

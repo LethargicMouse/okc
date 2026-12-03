@@ -6,9 +6,8 @@ const ArenaAllocator = std.heap.ArenaAllocator;
 const Failer = @import("Failer.zig");
 const Item = @import("Item.zig");
 const Program = @import("Program.zig");
-const Stmt = @import("Stmt.zig");
-const Typ = @import("typ.zig").Typ;
 const Scope = @import("Scope.zig");
+const Stmt = @import("Stmt.zig");
 
 io: Io,
 gpa: Allocator,
@@ -18,7 +17,7 @@ root: []const u8,
 mod_id: usize,
 loops_nested: u16 = 0,
 scope: ?*Scope = null,
-s: *State,
+s: *State, // zlinter-disable-current-line field_naming
 
 pub const State = struct {
     failer: Failer = .{},
@@ -47,7 +46,7 @@ pub const Fun = struct {
     mod_id: usize,
     loops_nested: u16,
     scope: ?*Scope,
-    s: *State,
+    s: *State, // zlinter-disable-current-line field_naming
     header: *const Item.Fun.Header,
 
     pub fn inScope(self: Fun, scope: *Scope) Fun {

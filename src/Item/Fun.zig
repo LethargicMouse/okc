@@ -1,12 +1,12 @@
 const std = @import("std");
 
-const Scope = @import("../Scope.zig");
 const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
 const Item = @import("../Item.zig");
 const Location = @import("../Location.zig");
 const Module = @import("../Module.zig");
 const Parser = @import("../Parser.zig");
+const Scope = @import("../Scope.zig");
 const Stmt = @import("../Stmt.zig");
 const Typ = @import("../typ.zig").Typ;
 const Val = @import("../val.zig").Val;
@@ -45,7 +45,7 @@ pub fn gen(
     ctx: *Codegen,
 ) !void {
     std.log.debug("gen fun {f} : {f}", .{ name, fun_typ });
-    ctx.context = self.header.context;
+    ctx.header = self.header;
     try ctx.extra_buffer.print(
         ctx.gpa,
         "\ndefine {f} @\"{f}\"(",

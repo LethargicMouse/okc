@@ -3,12 +3,7 @@ const std = @import("std");
 const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
 const Expr = @import("../Expr.zig");
-const Failer = @import("../Failer.zig");
-const Item = @import("../Item.zig");
-const Location = @import("../Location.zig");
-const Module = @import("../Module.zig");
 const Parser = @import("../Parser.zig");
-const Stmt = @import("../Stmt.zig");
 const Typ = @import("../typ.zig").Typ;
 const Val = @import("../val.zig").Val;
 
@@ -82,14 +77,12 @@ pub fn genWithVal(
                 target.* = try field.expr.gen(ctx);
                 break;
             }
-        } else for (ctx.context) |outer| {
+        } else for (ctx.header.context) |outer| {
             if (std.mem.eql(u8, outer.name, param.name)) {
                 target.* = try ctx.vars.get(outer.name).?.loadTypVal(ctx);
                 break;
             }
-        } else {
-            unreachable;
-        }
+        } else unreachable;
     }
     const ret_tmp = ctx.counter.next();
     if (callee.typ.fun.ret_typ.isVoid() or callee.typ.fun.ret_typ.* == .never) {

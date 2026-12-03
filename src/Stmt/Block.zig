@@ -1,9 +1,8 @@
 const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
-const Module = @import("../Module.zig");
 const Parser = @import("../Parser.zig");
-const Stmt = @import("../Stmt.zig");
 const Scope = @import("../Scope.zig");
+const Stmt = @import("../Stmt.zig");
 
 stmts: []Stmt,
 

@@ -1,9 +1,9 @@
 const std = @import("std");
 
-const Scope = @import("../../Scope.zig");
-const Location = @import("../../Location.zig");
 const Check = @import("../../Check.zig");
 const Item = @import("../../Item.zig");
+const Location = @import("../../Location.zig");
+const Scope = @import("../../Scope.zig");
 const Typ = @import("../../typ.zig").Typ;
 const Parser = @import("../../Parser.zig");
 

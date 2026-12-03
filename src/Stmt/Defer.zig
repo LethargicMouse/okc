@@ -1,7 +1,7 @@
 const Check = @import("../Check.zig");
+const Location = @import("../Location.zig");
 const Parser = @import("../Parser.zig");
 const Stmt = @import("../Stmt.zig");
-const Location = @import("../Location.zig");
 
 inner: *Stmt,
 

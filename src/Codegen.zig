@@ -1,6 +1,12 @@
 const std = @import("std");
 
-const okc = @import("okc");
+const Item = @import("Item.zig");
+const Module = @import("Module.zig");
+const Stmt = @import("Stmt.zig");
+const Typ = @import("typ.zig").Typ;
+const Val = @import("val.zig").Val;
+const Counter = @import("Counter.zig");
+const HashMap = @import("hash_map.zig").HashMap;
 
 io: std.Io,
 gpa: std.mem.Allocator,
@@ -9,27 +15,27 @@ file: std.Io.File,
 writer: std.Io.File.Writer,
 buffer: std.ArrayList(u8) = .empty,
 extra_buffer: std.ArrayList(u8) = .empty,
-module: *okc.Module.GenInfo = undefined,
-consts: std.StringHashMap(okc.Typ),
-typ_decls: okc.HashMap(okc.Typ.Name, okc.Item.TypDecl.GenInfo),
-vars: std.StringHashMap(okc.Val.Ref),
+module: *Module.GenInfo = undefined,
+consts: std.StringHashMap(Typ),
+typ_decls: HashMap(Typ.Name, Item.TypDecl.GenInfo),
+vars: std.StringHashMap(Val.Ref),
 loop_ends: std.ArrayList(u32) = .empty,
-fun_queue: std.ArrayList(okc.Item.Fun.GenReq) = .empty,
-generated: okc.HashMap(okc.Typ.Name, void),
-resolve_map: std.StringHashMap(okc.Typ),
-counter: okc.Counter = .init(),
-modules: std.StringHashMap(*okc.Module.GenInfo),
-ast_modules: []const okc.Module,
+fun_queue: std.ArrayList(Item.Fun.GenReq) = .empty,
+generated: HashMap(Typ.Name, void),
+resolve_map: std.StringHashMap(Typ),
+counter: Counter = .init(),
+modules: std.StringHashMap(*Module.GenInfo),
+ast_modules: []const Module,
 mods_map: std.StringHashMap(usize),
-context: []const okc.Item.Fun.Param = &.{},
-defers: std.ArrayList(*const okc.Stmt) = .empty,
+header: Item.Fun.Header = .fake,
+defers: std.ArrayList(*const Stmt) = .empty,
 
 pub fn init(
     ctx: struct {
         io: std.Io,
         gpa: std.mem.Allocator,
         arena: *std.heap.ArenaAllocator,
-        ast_modules: []const okc.Module,
+        ast_modules: []const Module,
         mods_map: std.StringHashMap(usize),
         write_buf: []u8,
         path: []const u8,

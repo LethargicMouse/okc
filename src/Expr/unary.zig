@@ -1,6 +1,6 @@
+const Expr = @import("../Expr.zig");
 const Location = @import("../Location.zig");
 const Parser = @import("../Parser.zig");
-const Expr = @import("../Expr.zig");
 const Lexeme = @import("../lexeme.zig").Lexeme;
 
 pub const Unary = enum {

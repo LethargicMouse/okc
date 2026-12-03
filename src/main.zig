@@ -94,7 +94,7 @@ pub fn compile(io: std.Io, gpa: std.mem.Allocator, path: []const u8) !void {
 
     const root = std.Io.Dir.path.dirname(path) orelse ".";
     const name = std.Io.Dir.path.stem(path);
-    const module: Module = try .read(path, name, io, gpa, &arena, null);
+    const module: Module = try .read(path, name, null, .{ .io = io, .gpa = gpa, .arena = &arena });
     var program: Program = .init(gpa);
     defer program.deinit(gpa);
     try program.ast_modules.append(gpa, module);

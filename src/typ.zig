@@ -9,7 +9,6 @@ const Memo = @import("memo.zig").Memo;
 const Layout = @import("Layout.zig");
 const Location = @import("Location.zig");
 const Parser = @import("Parser.zig");
-const Program = @import("Program.zig");
 
 pub const Typ = union(enum) {
     any,
@@ -321,6 +320,11 @@ pub const Typ = union(enum) {
                 _ = ag.unifyOrNull(bg, mode) orelse return null;
             }
             return b;
+        }
+        if (a == .maybe and b != .maybe) {
+            if (a.maybe.typ.unifyOrNull(b, mode) != null) {
+                return a;
+            }
         }
         if (@backingInt(a) != @backingInt(b)) {
             return null;

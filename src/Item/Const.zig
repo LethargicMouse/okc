@@ -2,15 +2,9 @@ const std = @import("std");
 
 const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
-const Expr = @import("../Expr.zig");
-const Failer = @import("../Failer.zig");
 const Item = @import("../Item.zig");
-const Location = @import("../Location.zig");
-const Module = @import("../Module.zig");
 const Parser = @import("../Parser.zig");
 const Stmt = @import("../Stmt.zig");
-const Typ = @import("../typ.zig").Typ;
-const Val = @import("../val.zig").Val;
 
 declare: Stmt.Declare,
 

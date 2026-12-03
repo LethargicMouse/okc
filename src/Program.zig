@@ -1,14 +1,10 @@
 const std = @import("std");
 
-const Failer = @import("Failer.zig");
 const Module = @import("Module.zig");
-const Stmt = @import("Stmt.zig");
 
 ast_modules: std.ArrayList(Module) = .empty,
 map: std.StringHashMap(usize),
 modules: std.ArrayList(Module.Info) = .empty,
-
-const Program = @This();
 
 pub fn init(gpa: std.mem.Allocator) @This() {
     return .{

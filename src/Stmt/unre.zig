@@ -1,7 +1,7 @@
+const Codegen = @import("../Codegen.zig");
 const Location = @import("../Location.zig");
 const Parser = @import("../Parser.zig");
 const Stmt = @import("../Stmt.zig");
-const Codegen = @import("../Codegen.zig");
 
 pub fn parseStmt(ctx: *Parser) !Stmt {
     const location = Location.get(ctx);

@@ -6,18 +6,14 @@ const Lexer = @import("Lexer.zig");
 const Source = @import("Source.zig");
 const Lexeme = @import("lexeme.zig").Lexeme;
 const Codegen = @import("Codegen.zig");
-const Expr = @import("Expr.zig");
-const Failer = @import("Failer.zig");
 const Item = @import("Item.zig");
 const Module = @import("Module.zig");
 const Parser = @import("Parser.zig");
-const Stmt = @import("Stmt.zig");
 const Typ = @import("typ.zig").Typ;
-const Val = @import("val.zig").Val;
 const Check = @import("Check.zig");
-const Location = @import("Location.zig");
 pub const GenInfo = @import("Module/GenInfo.zig");
 pub const Info = @import("Module/Info.zig");
+const Location = @import("Location.zig");
 
 name: []const u8,
 items: []Item,
@@ -55,7 +51,11 @@ pub fn load(dirs: []const []const u8, name: []const u8, location: Location, ctx:
     try ctx.program.map.put(name, new_id);
     const path = try makePath(dirs, name, ctx);
     log.debug("Module.load {s}", .{path});
-    const module: Module = try .read(path, name, ctx.io, ctx.gpa, ctx.arena, location);
+    const module: Module = try .read(path, name, location, .{
+        .io = ctx.io,
+        .gpa = ctx.gpa,
+        .arena = ctx.arena,
+    });
     try ctx.program.ast_modules.append(ctx.gpa, module);
     if (!ctx.s.checked_mods.contains(name)) {
         try ctx.s.check_queue.pushBack(ctx.gpa, new_id);
@@ -151,15 +151,17 @@ pub fn makeInfo(self: Module, ctx: Check) error{ OutOfMemory, Handled }!void {
 pub fn read(
     path: []const u8,
     name: []const u8,
-    io: std.Io,
-    gpa: std.mem.Allocator,
-    arena: *std.heap.ArenaAllocator,
     location: ?Location,
+    ctx: struct {
+        io: std.Io,
+        gpa: std.mem.Allocator,
+        arena: *std.heap.ArenaAllocator,
+    },
 ) !Module {
-    const source: Source = try .read(io, gpa, arena, path, location);
-    var lexer: Lexer = try .init(gpa, source);
-    const tokens = try lexer.lex(gpa);
-    var parser: Parser = .init(gpa, arena, tokens);
+    const source: Source = try .read(ctx.io, ctx.gpa, ctx.arena, path, location);
+    var lexer: Lexer = try .init(ctx.gpa, source);
+    const tokens = try lexer.lex(ctx.gpa);
+    var parser: Parser = .init(ctx.gpa, ctx.arena, tokens);
     defer parser.deinit();
     return .parseOrDie(name, &parser);
 }

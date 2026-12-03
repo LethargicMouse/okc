@@ -1,24 +1,22 @@
 const std = @import("std");
 const log = std.log;
 
-const Scope = @import("Scope.zig");
 const Check = @import("Check.zig");
+pub const Const = @import("Item/Const.zig");
+pub const Fun = @import("Item/Fun.zig");
+pub const Generic = @import("Item/Generic.zig");
+pub const Info = @import("Item/Info.zig");
 const Location = @import("Location.zig");
 const Module = @import("Module.zig");
 const Parser = @import("Parser.zig");
-const Stmt = @import("Stmt.zig");
+const Scope = @import("Scope.zig");
+pub const TypAlias = @import("Item/TypAlias.zig");
+pub const TypDecl = @import("Item/TypDecl.zig");
 
 name: []const u8,
 public: bool,
 kind: Kind,
 location: Location,
-
-pub const Const = @import("Item/Const.zig");
-pub const Fun = @import("Item/Fun.zig");
-pub const Generic = @import("Item/Generic.zig");
-pub const Info = @import("Item/Info.zig");
-pub const TypAlias = @import("Item/TypAlias.zig");
-pub const TypDecl = @import("Item/TypDecl.zig");
 
 const Item = @This();
 
