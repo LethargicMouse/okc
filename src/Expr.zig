@@ -45,8 +45,7 @@ pub fn parsePosted(ctx: *Parser, mode: Parser.Mode) error{ OutOfMemory, ParseFai
                 method.* = .{
                     .expr = res,
                     .vari = method_postfix.vari,
-                    .args = method_postfix.args,
-                    .context = method_postfix.context,
+                    .postfix = method_postfix.postfix,
                     .name_location = method_postfix.name_location,
                 };
                 res = .{
@@ -58,8 +57,7 @@ pub fn parsePosted(ctx: *Parser, mode: Parser.Mode) error{ OutOfMemory, ParseFai
                 const call = try ctx.arena.allocator().create(Call);
                 call.* = .{
                     .expr = res,
-                    .args = call_postfix.args,
-                    .context = call_postfix.context,
+                    .postfix = call_postfix,
                 };
                 res = .{
                     .location = res.location.combine(postfix.location),
