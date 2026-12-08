@@ -1,19 +1,19 @@
 const std = @import("std");
 
-const Check = @import("../Check.zig");
-const Codegen = @import("../Codegen.zig");
-const Expr = @import("../Expr.zig");
-const Item = @import("../Item.zig");
-const Typ = @import("../typ.zig").Typ;
-const Val = @import("../val.zig").Val;
+const Check = @import("Check.zig");
+const Codegen = @import("Codegen.zig");
+const Expr = @import("Expr.zig");
+const Item = @import("Item.zig");
+const Typ = @import("typ.zig").Typ;
+const Val = @import("val.zig").Val;
 
 // mutable cuz lazies that are returned by `fillFromHeader` point here
 generics: []Typ,
 typ: Typ.Fun,
 
-const FunMeta = @This();
+const FunPtr = @This();
 
-pub fn gen(self: FunMeta, fun_name: []const u8, ctx: *Codegen) Codegen.Error!Val.Typed {
+pub fn gen(self: FunPtr, fun_name: []const u8, ctx: *Codegen) Codegen.Error!Val.Typed {
     const generics = try ctx.gpa.dupe(Typ, self.generics);
     defer ctx.gpa.free(generics);
     for (generics) |*typ| {
@@ -41,8 +41,8 @@ pub fn gen(self: FunMeta, fun_name: []const u8, ctx: *Codegen) Codegen.Error!Val
     };
 }
 
-pub fn fillFromHeader(
-    self: *FunMeta,
+pub fn check(
+    self: *FunPtr,
     header: *const Item.Fun.Header,
     ctx: Check,
 ) Check.Error!Expr.Info {

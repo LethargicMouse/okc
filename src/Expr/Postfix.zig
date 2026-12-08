@@ -2,6 +2,7 @@ const Call = @import("../Call.zig");
 const Expr = @import("../Expr.zig");
 const Location = @import("../Location.zig");
 const Parser = @import("../Parser.zig");
+const Var = @import("../Var.zig");
 
 kind: Kind,
 location: Location,
@@ -11,7 +12,7 @@ const Postfix = @This();
 const Kind = union(enum) {
     call: Call,
     elem: Expr,
-    field: Expr.Var,
+    field: Var,
     method: Expr.Method.Postfix,
     subslice: Expr.Subslice.Postfix,
 };

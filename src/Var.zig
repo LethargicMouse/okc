@@ -1,21 +1,22 @@
 const std = @import("std");
 
-const Check = @import("../Check.zig");
-const Codegen = @import("../Codegen.zig");
-const Expr = @import("../Expr.zig");
-const Item = @import("../Item.zig");
-const Location = @import("../Location.zig");
-const Module = @import("../Module.zig");
-const Parser = @import("../Parser.zig");
-const Scope = @import("../Scope.zig");
-const Typ = @import("../typ.zig").Typ;
-const Val = @import("../val.zig").Val;
+const Check = @import("Check.zig");
+const Codegen = @import("Codegen.zig");
+const Expr = @import("Expr.zig");
+const Item = @import("Item.zig");
+const Location = @import("Location.zig");
+const Module = @import("Module.zig");
+const Parser = @import("Parser.zig");
+const Scope = @import("Scope.zig");
+const Typ = @import("typ.zig").Typ;
+const Val = @import("val.zig").Val;
+const FunPtr = @import("FunPtr.zig");
 
 name: []const u8,
 kind: Kind = .simple,
 
 pub const Kind = union(enum) {
-    fun: Expr.FunMeta,
+    fun: FunPtr,
     simple,
     typ,
 };
@@ -158,7 +159,7 @@ pub fn check(
     switch (item.kind) {
         .fun => |info| {
             self.kind = .{ .fun = undefined };
-            return self.kind.fun.fillFromHeader(info.header, ctx);
+            return self.kind.fun.check(info.header, ctx);
         },
         .typ_decl, .alias, .module => {
             self.kind = .typ;

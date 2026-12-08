@@ -1,13 +1,13 @@
 const std = @import("std");
 
+const HashMap = @import("hash_map.zig").HashMap;
 const Item = @import("Item.zig");
+const Memo = @import("memo.zig").Memo;
 const Module = @import("Module.zig");
 const Stmt = @import("Stmt.zig");
 const Typ = @import("typ.zig").Typ;
+const util = @import("util.zig");
 const Val = @import("val.zig").Val;
-const Counter = @import("Counter.zig");
-const HashMap = @import("hash_map.zig").HashMap;
-const Memo = @import("memo.zig").Memo;
 
 io: std.Io,
 gpa: std.mem.Allocator,
@@ -24,7 +24,7 @@ loop_ends: std.ArrayList(u32) = .empty,
 fun_queue: std.ArrayList(Item.Fun.GenReq) = .empty,
 generated: HashMap(Typ.Name, void),
 resolve_map: std.StringHashMap(Typ),
-counter: Counter = .init(),
+counter: util.Counter = .{},
 modules: std.StringHashMap(*Module.GenInfo),
 ast_modules: []const Module,
 mods_map: std.StringHashMap(usize),

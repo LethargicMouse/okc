@@ -2,10 +2,11 @@ const std = @import("std");
 const ArenaAllocator = std.heap.ArenaAllocator;
 const Allocator = std.mem.Allocator;
 
-const Deref = @import("../Deref.zig");
 const Binary = @import("../Binary.zig");
-const Call = @import("Call.zig");
+const Deref = @import("../Deref.zig");
 const Expr = @import("../Expr.zig");
+const Var = @import("../Var.zig");
+const Call = @import("Call.zig");
 
 pub const Kind = union(enum) {
     array: Expr.Array,
@@ -30,7 +31,7 @@ pub const Kind = union(enum) {
     struc: Expr.Struct,
     subslice: *Expr.Subslice,
     undef: Expr.Undef,
-    vari: Expr.Var,
+    vari: Var,
 
     pub fn makeUnary(
         unary: Expr.Unary,

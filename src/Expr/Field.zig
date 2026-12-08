@@ -9,14 +9,15 @@ const Location = @import("../Location.zig");
 const Parser = @import("../Parser.zig");
 const Typ = @import("../typ.zig").Typ;
 const Val = @import("../val.zig").Val;
+const Var = @import("../Var.zig");
 
 expr: Expr,
-vari: Expr.Var,
+vari: Var,
 
 pub fn parsePostfix(ctx: *Parser) Parser.Error!Expr.Postfix {
     try ctx.expect(.dot, .quiet);
     const location = Location.get(ctx);
-    const vari: Expr.Var = try .parse(ctx, .loud);
+    const vari: Var = try .parse(ctx, .loud);
     return .{
         .location = location,
         .kind = .{ .field = vari },

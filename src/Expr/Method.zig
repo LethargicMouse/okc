@@ -6,15 +6,16 @@ const Location = @import("../Location.zig");
 const Parser = @import("../Parser.zig");
 const Typ = @import("../typ.zig").Typ;
 const Val = @import("../val.zig").Val;
+const Var = @import("../Var.zig");
 
 expr: Expr,
-vari: Expr.Var,
+vari: Var,
 call: Call,
 name_location: Location,
 caller: Typ.Name = .{ .name = "<unknown>" },
 
 pub const Postfix = struct {
-    vari: Expr.Var,
+    vari: Var,
     call: Call,
     name_location: Location,
 };

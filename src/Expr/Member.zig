@@ -5,8 +5,9 @@ const Location = @import("../Location.zig");
 const Parser = @import("../Parser.zig");
 const Typ = @import("../typ.zig").Typ;
 const Val = @import("../val.zig").Val;
+const Var = @import("../Var.zig");
 
-vari: Expr.Var,
+vari: Var,
 typ: Typ = .any,
 
 pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!Val.Typed {
@@ -22,7 +23,7 @@ pub fn check(
     self: *@This(),
     location: Location,
     hint: Typ,
-    mutability: Expr.Var.Mutability,
+    mutability: Var.Mutability,
     ctx: Check,
 ) Check.Error!Expr.Info {
     if (hint == .any) {
@@ -36,7 +37,7 @@ pub fn check(
 pub fn parseExpr(ctx: *Parser) Parser.Error!Expr {
     try ctx.expect(.dot, .quiet);
     const location = Location.get(ctx);
-    const vari: Expr.Var = try .parse(ctx, .quiet);
+    const vari: Var = try .parse(ctx, .quiet);
     return .{
         .location = location,
         .kind = .{ .member = .{ .vari = vari } },

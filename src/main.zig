@@ -9,9 +9,9 @@ const log = std.log;
 const Init = std.process.Init;
 const Allocator = std.mem.Allocator;
 
+const util = @import("util.zig");
 const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
-const ConcatStr = @import("ConcatStr.zig");
 const Memo = @import("memo.zig").Memo;
 const Module = @import("Module.zig");
 const Program = @import("Program.zig");
@@ -139,11 +139,11 @@ const Error = error{ OutOfMemory, Handled };
 
 fn runCmd(io: Io, argv: []const []const u8) Error!u8 {
     var child = process.spawn(io, .{ .argv = argv }) catch {
-        log.err("failed to run `{f}`", .{ConcatStr{ .items = argv }});
+        log.err("failed to run `{f}`", .{util.Concat{ .items = argv }});
         return error.Handled;
     };
     const term = child.wait(io) catch {
-        log.err("failed to wait for `{f}`", .{ConcatStr{ .items = argv }});
+        log.err("failed to wait for `{f}`", .{util.Concat{ .items = argv }});
         return error.Handled;
     };
     return switch (term) {
