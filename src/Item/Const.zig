@@ -8,7 +8,7 @@ const Stmt = @import("../Stmt.zig");
 
 declare: Stmt.Declare,
 
-pub fn parseItem(ctx: *Parser) !Item {
+pub fn parseItem(ctx: *Parser) Parser.Error!Item {
     var public = false;
     if (try ctx.maybe(Parser.expect, .{ .pubb, .quiet }) != null) public = true;
     const declare: Stmt.Declare.Named = try .parse(ctx);
@@ -20,7 +20,7 @@ pub fn parseItem(ctx: *Parser) !Item {
     };
 }
 
-pub fn genNamed(name: []const u8, ctx: *Codegen) !void {
+pub fn genNamed(name: []const u8, ctx: *Codegen) Codegen.Error!void {
     const was = try ctx.generated.getOrPut(.{ .name = name });
     if (was.found_existing) {
         return;
@@ -39,7 +39,7 @@ pub fn genNamed(name: []const u8, ctx: *Codegen) !void {
     try ctx.writer.interface.writeAll(ctx.buffer.items);
 }
 
-pub fn reg(self: *@This(), ctx: Check) !Stmt.Declare.Info {
+pub fn reg(self: *@This(), ctx: Check) Check.Error!Stmt.Declare.Info {
     const hint_typ = if (self.declare.typ) |typ| typ else .any;
     const typ = try self.declare.expr.checkConst(.{ .typ = hint_typ }, ctx);
     if (self.declare.typ) |typ_decl| {

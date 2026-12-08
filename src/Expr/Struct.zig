@@ -18,7 +18,7 @@ const Typed = @import("Struct/Typed.zig");
 
 const Struct = @This();
 
-pub fn parseExpr(ctx: *Parser) !Expr {
+pub fn parseExpr(ctx: *Parser) Parser.Error!Expr {
     const location = Location.get(ctx);
     try ctx.expect(.dot, .quiet);
     const fields = try Expr.Struct.parseBody(ctx);
@@ -28,21 +28,17 @@ pub fn parseExpr(ctx: *Parser) !Expr {
     };
 }
 
-pub fn parseBody(ctx: *Parser) ![]Field {
+pub fn parseBody(ctx: *Parser) Parser.Error![]Field {
     try ctx.expect(.curl, .quiet);
     const fields = try ctx.sep(Expr.Struct.Field.parse, .{});
     try ctx.expect(.curr, .loud);
     return fields;
 }
 
-pub fn gen(self: Struct, ctx: *Codegen) !Val.Typed {
+pub fn gen(self: Struct, ctx: *Codegen) Codegen.Error!Val.Typed {
     std.log.debug("gen expr struct of type `{f}`", .{self.typ});
-    var typ = try self.typ.solve(ctx.gpa, ctx.arena);
-    typ = try self.typ.resolve(.{
-        .gpa = ctx.gpa,
-        .arena = ctx.arena,
-        .map = ctx.resolve_map,
-    });
+    var typ = try self.typ.solve(ctx.typUpdate());
+    typ = try self.typ.resolve(ctx.typResolve(ctx.resolve_map));
     if (typ == .name) {
         try Item.TypDecl.genNamed(typ.name, ctx);
     }
@@ -78,7 +74,7 @@ pub fn gen(self: Struct, ctx: *Codegen) !Val.Typed {
     return res;
 }
 
-pub fn genConst(self: Struct, ctx: *Codegen) !Typ {
+pub fn genConst(self: Struct, ctx: *Codegen) Codegen.Error!Typ {
     if (self.typ == .name) {
         try Item.TypDecl.genNamed(self.typ.name, ctx);
     }
@@ -157,7 +153,7 @@ fn checkSlice(
             } };
             const info = try field.expr.check(.{ .typ = expected }, ctx);
             const typ = info.typ.unify(expected, field.expr.location, &ctx.s.failer);
-            was_ptr = if (typ == .slice) typ.slice.typ else try Typ.memo.box(.err, ctx.arena);
+            was_ptr = if (typ == .slice) typ.slice.typ else try ctx.typ_memo.box(.err, ctx.arena);
         } else if (std.mem.eql(u8, field.name, "len")) {
             if (was_len) {
                 ctx.s.failer.newFieldSecond(field.location, field.name);

@@ -7,6 +7,7 @@ const Typ = @import("typ.zig").Typ;
 const Val = @import("val.zig").Val;
 const Counter = @import("Counter.zig");
 const HashMap = @import("hash_map.zig").HashMap;
+const Memo = @import("memo.zig").Memo;
 
 io: std.Io,
 gpa: std.mem.Allocator,
@@ -29,6 +30,15 @@ ast_modules: []const Module,
 mods_map: std.StringHashMap(usize),
 header: Item.Fun.Header = .fake,
 defers: std.ArrayList(*const Stmt) = .empty,
+typ_memo: *Memo(Typ),
+
+pub const Error = error{ OutOfMemory, WriteFailed };
+
+const Codegen = @This();
+
+pub fn typUpdate(self: Codegen) Typ.Update {
+    return .{ .gpa = self.gpa, .arena = self.arena, .typ_memo = self.typ_memo };
+}
 
 pub fn init(
     ctx: struct {
@@ -39,8 +49,9 @@ pub fn init(
         mods_map: std.StringHashMap(usize),
         write_buf: []u8,
         path: []const u8,
+        typ_memo: *Memo(Typ),
     },
-) error{ OutOfMemory, Handled }!@This() {
+) error{ OutOfMemory, Handled }!Codegen {
     const file = std.Io.Dir.cwd().createFile(ctx.io, ctx.path, .{}) catch {
         std.log.err("failed to create `{s}`", .{ctx.path});
         return error.Handled;
@@ -59,10 +70,11 @@ pub fn init(
         .vars = .init(ctx.gpa),
         .consts = .init(ctx.gpa),
         .generated = .init(ctx.gpa),
+        .typ_memo = ctx.typ_memo,
     };
 }
 
-pub fn deinit(self: *@This()) void {
+pub fn deinit(self: *Codegen) void {
     var iter = self.modules.valueIterator();
     while (iter.next()) |module| {
         module.*.deinit();
@@ -86,4 +98,8 @@ pub fn deinit(self: *@This()) void {
     self.buffer.deinit(self.gpa);
     self.defers.deinit(self.gpa);
     self.* = undefined;
+}
+
+pub fn typResolve(self: *Codegen, map: std.StringHashMap(Typ)) Typ.Resolve {
+    return .{ .gpa = self.gpa, .arena = self.arena, .typ_memo = self.typ_memo, .map = map };
 }

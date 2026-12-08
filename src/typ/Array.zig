@@ -1,4 +1,5 @@
 const std = @import("std");
+const Writer = std.Io.Writer;
 
 const Codegen = @import("../Codegen.zig");
 const Parser = @import("../Parser.zig");
@@ -8,7 +9,9 @@ const Item = @import("../Item.zig");
 index: Index,
 typ: *const Typ,
 
-pub fn getLen(self: @This(), ctx: *Codegen) !u64 {
+const Array = @This();
+
+pub fn getLen(self: Array, ctx: *Codegen) Codegen.Error!u64 {
     switch (self.index) {
         .len => |len| return len,
         .enumm => |name| {
@@ -18,27 +21,27 @@ pub fn getLen(self: @This(), ctx: *Codegen) !u64 {
     }
 }
 
-pub fn parseTyp(ctx: *Parser) !Typ {
+pub fn parseTyp(ctx: *Parser) Parser.Error!Typ {
     try ctx.expect(.bral, .quiet);
     const index: Index = try .parse(ctx);
     try ctx.expect(.brar, .loud);
     const typ = try ctx.maybe(Typ.parse, .{}) orelse .any;
-    const ptr = try Typ.memo.box(typ, ctx.arena);
+    const ptr = try ctx.typ_memo.box(typ, ctx.arena);
     return .{ .array = .{
         .index = index,
         .typ = ptr,
     } };
 }
 
-pub fn eql(a: @This(), b: @This()) bool {
+pub fn eql(a: Array, b: Array) bool {
     return a.index.eql(b.index) and a.typ == b.typ;
 }
 
-pub fn hashIn(self: @This(), hasher: *std.hash.Wyhash) void {
+pub fn hashIn(self: Array, hasher: *std.hash.Wyhash) void {
     hasher.update(std.mem.asBytes(&self));
 }
 
-pub fn format(self: @This(), writer: *std.Io.Writer) !void {
+pub fn format(self: Array, writer: *Writer) Writer.Error!void {
     try writer.print("[{f}]{f}", .{ self.index, self.typ });
 }
 
@@ -46,35 +49,35 @@ pub const Index = union(enum) {
     enumm: []const u8,
     len: u64,
 
-    pub fn getTyp(self: @This()) Typ {
+    pub fn getTyp(self: Index) Typ {
         return switch (self) {
             .len => .{ .prime = .u64 },
             .enumm => |name| .{ .name = .{ .name = name } },
         };
     }
 
-    pub fn eql(self: @This(), other: @This()) bool {
+    pub fn eql(self: Index, other: Index) bool {
         return switch (self) {
             .len => |len| other == .len and other.len == len,
             .enumm => |name| other == .enumm and std.mem.eql(u8, other.enumm, name),
         };
     }
 
-    pub fn parse(ctx: *Parser) !@This() {
+    pub fn parse(ctx: *Parser) Parser.Error!Index {
         return ctx.either(.{ parseLen, parseEnumm });
     }
 
-    fn parseLen(ctx: *Parser) !@This() {
+    fn parseLen(ctx: *Parser) Parser.Error!Index {
         const len = try ctx.parseInt();
         return .{ .len = len };
     }
 
-    fn parseEnumm(ctx: *Parser) !@This() {
+    fn parseEnumm(ctx: *Parser) Parser.Error!Index {
         const enumm = try ctx.parseName(.quiet);
         return .{ .enumm = enumm };
     }
 
-    pub fn format(self: @This(), writer: *std.Io.Writer) !void {
+    pub fn format(self: Index, writer: *Writer) Writer.Error!void {
         switch (self) {
             .len => |len| try writer.print("{}", .{len}),
             .enumm => |enumm| try writer.print("{s}", .{enumm}),

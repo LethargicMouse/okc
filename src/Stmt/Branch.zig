@@ -8,7 +8,14 @@ const Val = @import("../val.zig").Val;
 condition: Expr,
 body: Stmt.Block,
 
-pub fn parse(ctx: *Parser) !Stmt.Branch {
+pub const Kind = enum {
+    loop,
+    simple,
+};
+
+const Branch = @This();
+
+pub fn parse(ctx: *Parser) Parser.Error!Branch {
     try ctx.expect(.parl, .loud);
     const condition: Expr = try .parse(ctx, .loud);
     try ctx.expect(.parr, .loud);
@@ -24,7 +31,7 @@ pub fn cond(
     then_label: u32,
     else_label: u32,
     ctx: *Codegen,
-) !void {
+) Codegen.Error!void {
     try ctx.buffer.print(ctx.gpa,
         \\
         \\  br i1 {f}, label %l{}, label %l{}
@@ -37,7 +44,7 @@ pub fn cond(
     });
 }
 
-pub fn uncond(to: u32, next: u32, ctx: *Codegen) !void {
+pub fn uncond(to: u32, next: u32, ctx: *Codegen) Codegen.Error!void {
     try ctx.buffer.print(ctx.gpa,
         \\
         \\  br label %l{}
@@ -45,7 +52,7 @@ pub fn uncond(to: u32, next: u32, ctx: *Codegen) !void {
     , .{ to, next });
 }
 
-pub fn gen(self: @This(), end_label: u32, kind: Kind, ctx: *Codegen) !void {
+pub fn gen(self: Branch, end_label: u32, kind: Kind, ctx: *Codegen) Codegen.Error!void {
     const condition = try self.condition.gen(ctx);
     const then_label = ctx.counter.next();
     const else_label = ctx.counter.next();
@@ -60,7 +67,7 @@ pub fn gen(self: @This(), end_label: u32, kind: Kind, ctx: *Codegen) !void {
     }
 }
 
-pub fn check(self: *@This(), kind: Kind, ctx: Check.Fun) !Stmt.ControlFlow {
+pub fn check(self: *Branch, kind: Kind, ctx: Check.Fun) Check.Error!Stmt.ControlFlow {
     const info = try self.condition.check(.{}, ctx);
     _ = info.typ.unify(.{ .prime = .bool }, self.condition.location, &ctx.s.failer);
     if (kind == .loop) {
@@ -69,8 +76,3 @@ pub fn check(self: *@This(), kind: Kind, ctx: Check.Fun) !Stmt.ControlFlow {
         return self.body.check(ctx);
     }
 }
-
-pub const Kind = enum {
-    loop,
-    simple,
-};

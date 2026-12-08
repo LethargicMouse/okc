@@ -4,7 +4,9 @@ const Parser = @import("../../Parser.zig");
 
 fields: []Field,
 
-pub fn parse(ctx: *Parser) !@This() {
+const Context = @This();
+
+pub fn parse(ctx: *Parser) Parser.Error!Context {
     try ctx.expect(.ctx, .quiet);
     try ctx.expect(.curl, .loud);
     const fields = try ctx.sep(Field.parse, .{});
@@ -19,7 +21,7 @@ pub const Field = struct {
     expr: Expr,
     location: Location,
 
-    pub fn parse(ctx: *Parser) !@This() {
+    pub fn parse(ctx: *Parser) Parser.Error!Field {
         const location = Location.get(ctx);
         const name = try ctx.parseName(.quiet);
         try ctx.expect(.equ, .loud);

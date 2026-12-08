@@ -11,7 +11,9 @@ name: []const u8,
 expr: Expr,
 location: Location,
 
-pub fn parse(ctx: *Parser) !@This() {
+const Field = @This();
+
+pub fn parse(ctx: *Parser) Parser.Error!Field {
     const location = Location.get(ctx);
     const name = try ctx.parseName(.loud);
     try ctx.expect(.equ, .loud);
@@ -24,21 +26,17 @@ pub fn parse(ctx: *Parser) !@This() {
 }
 
 pub fn check(
-    self: *@This(),
+    self: *Field,
     struc_typ: Typ,
     decl_fields: std.StringHashMap(Item.TypDecl.Field.Info),
     resolve_map: std.StringHashMap(Typ),
     ctx: Check.Fun,
-) !void {
+) Check.Error!void {
     const f_decl = decl_fields.get(self.name) orelse {
         ctx.s.failer.noField(self.location, self.name, struc_typ);
         return;
     };
-    const decl_typ = try f_decl.typ.resolve(.{
-        .gpa = ctx.gpa,
-        .arena = ctx.arena,
-        .map = resolve_map,
-    });
+    const decl_typ = try f_decl.typ.resolve(ctx.global().typResolve(resolve_map));
     const info = try self.expr.check(.{ .typ = decl_typ }, ctx);
     _ = info.typ.unify(decl_typ, self.expr.location, &ctx.s.failer);
 }

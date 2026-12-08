@@ -10,11 +10,13 @@ const Typ = @import("../../typ.zig").Typ;
 bare: *Expr.Struct,
 typ: Typ.Name,
 
+const Typed = @This();
+
 pub fn check(
-    self: @This(),
+    self: Typed,
     location: Location,
     ctx: Check.Fun,
-) !Expr.Info {
+) Check.Error!Expr.Info {
     std.log.debug("check struct expr of `{f}`", .{self.typ});
     const err = Expr.Info{
         .typ = .err,
@@ -60,7 +62,7 @@ pub fn check(
         }
     }
     self.bare.typ = Typ{ .name = .{
-        .generics = try Typ.memo.save(generics, ctx.arena),
+        .generics = try ctx.typ_memo.save(generics, ctx.arena),
         .name = self.typ.name,
     } };
     return .{

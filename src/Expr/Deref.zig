@@ -6,7 +6,7 @@ const Location = @import("../Location.zig");
 
 expr: Expr,
 
-pub fn genRef(self: @This(), ctx: *Codegen) !Val.Ref {
+pub fn genRef(self: @This(), ctx: *Codegen) Codegen.Error!Val.Ref {
     const val = try self.expr.gen(ctx);
     return .{
         .inner_typ = val.typ.ptr.typ.*,
@@ -14,12 +14,12 @@ pub fn genRef(self: @This(), ctx: *Codegen) !Val.Ref {
     };
 }
 
-pub fn gen(self: @This(), ctx: *Codegen) !Val.Typed {
+pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!Val.Typed {
     const ref = try self.genRef(ctx);
     return ref.loadTypVal(ctx);
 }
 
-pub fn check(self: *@This(), location: Location, ctx: Check.Fun) !Expr.Info {
+pub fn check(self: *@This(), location: Location, ctx: Check.Fun) Check.Error!Expr.Info {
     const info = try self.expr.check(.{}, ctx);
     const norm = info.typ.normalise();
     const err = Expr.Info{

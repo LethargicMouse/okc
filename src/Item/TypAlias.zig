@@ -5,7 +5,7 @@ const Typ = @import("../typ.zig").Typ;
 
 typ: Typ,
 
-pub fn parseItem(ctx: *Parser) !Item {
+pub fn parseItem(ctx: *Parser) Parser.Error!Item {
     var public = false;
     if (try ctx.maybe(Parser.expect, .{ .pubb, .quiet }) != null) public = true;
     try ctx.expect(.typ, .quiet);

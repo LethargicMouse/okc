@@ -6,12 +6,12 @@ const Val = @import("../val.zig").Val;
 
 expr: Expr,
 
-pub fn gen(self: @This(), ctx: *Codegen) !Val.Typed {
+pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!Val.Typed {
     const ref = try self.expr.genRef(ctx);
-    return ref.toPtrTypVal(ctx.arena);
+    return ref.toPtrTypVal(ctx);
 }
 
-pub fn check(self: *@This(), hint: Typ, ctx: Check.Fun) !Expr.Info {
+pub fn check(self: *@This(), hint: Typ, ctx: Check.Fun) Check.Error!Expr.Info {
     const mutable = if (hint == .ptr)
         hint.ptr.mutable
     else if (hint == .slice)
@@ -19,7 +19,7 @@ pub fn check(self: *@This(), hint: Typ, ctx: Check.Fun) !Expr.Info {
     else
         false;
     const info = try self.expr.check(.{ .mutable = mutable }, ctx);
-    const ptr = try Typ.memo.box(info.typ, ctx.arena);
+    const ptr = try ctx.typ_memo.box(info.typ, ctx.arena);
     return .{
         .typ = .{ .ptr = .{
             .typ = ptr,

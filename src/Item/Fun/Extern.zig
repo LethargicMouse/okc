@@ -5,7 +5,7 @@ const Item = @import("../../Item.zig");
 
 header: Item.Fun.Header,
 
-pub fn parseItem(ctx: *Parser) !Item {
+pub fn parseItem(ctx: *Parser) Parser.Error!Item {
     var public = false;
     if (try ctx.maybe(Parser.expect, .{ .pubb, .quiet }) != null) public = true;
     try ctx.expect(.ext, .quiet);
@@ -19,7 +19,7 @@ pub fn parseItem(ctx: *Parser) !Item {
     };
 }
 
-pub fn gen(self: @This(), name: []const u8, ctx: *Codegen) !void {
+pub fn gen(self: @This(), name: []const u8, ctx: *Codegen) Codegen.Error!void {
     try ctx.writer.interface.print("\ndeclare {f} @{s}(", .{
         Typ.LLPrinter{ .typ = self.header.ret_typ },
         name,

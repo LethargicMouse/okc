@@ -4,7 +4,7 @@ const Location = @import("../Location.zig");
 const Parser = @import("../Parser.zig");
 const Stmt = @import("../Stmt.zig");
 
-pub fn parseStmt(ctx: *Parser) !Stmt {
+pub fn parseStmt(ctx: *Parser) Parser.Error!Stmt {
     const location = Location.get(ctx);
     try ctx.expect(.brek, .quiet);
     try ctx.expect(.semi, .loud);
@@ -14,7 +14,7 @@ pub fn parseStmt(ctx: *Parser) !Stmt {
     };
 }
 
-pub fn gen(ctx: *Codegen) !void {
+pub fn gen(ctx: *Codegen) Codegen.Error!void {
     const label = ctx.counter.next();
     try Stmt.Branch.uncond(ctx.loop_ends.getLast(), label, ctx);
 }

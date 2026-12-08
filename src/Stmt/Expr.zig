@@ -7,7 +7,7 @@ const Stmt = @import("../Stmt.zig");
 
 expr: Expr,
 
-pub fn parseStmt(ctx: *Parser) !Stmt {
+pub fn parseStmt(ctx: *Parser) Parser.Error!Stmt {
     const expr: Expr = try .parse(ctx, .quiet);
     const postfix: Stmt.Expr.Postfix = try .parse(ctx);
     try ctx.expect(.semi, .loud);
@@ -39,7 +39,7 @@ pub fn parseStmt(ctx: *Parser) !Stmt {
     }
 }
 
-pub fn check(self: *@This(), ctx: Check.Fun) !Stmt.ControlFlow {
+pub fn check(self: *Stmt.Expr, ctx: Check.Fun) Check.Error!Stmt.ControlFlow {
     // no type hints to disallow `undefined;`
     const info = try self.expr.check(.{}, ctx);
     const typ = info.typ.unify(.{ .prime = .void }, self.expr.location, &ctx.s.failer);
@@ -55,7 +55,7 @@ pub const Postfix = union(enum) {
     none,
     op_assign: Stmt.OpAssign.Postfix,
 
-    pub fn parse(ctx: *Parser) !@This() {
+    pub fn parse(ctx: *Parser) Parser.Error!Postfix {
         return ctx.either(.{
             Stmt.Assign.parseStmtPostfix,
             Stmt.OpAssign.parsePostfix,

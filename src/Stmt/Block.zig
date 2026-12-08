@@ -17,7 +17,7 @@ pub fn parse(ctx: *Parser) error{ OutOfMemory, ParseFailed }!Stmt.Block {
     return .{ .stmts = stmts };
 }
 
-pub fn gen(self: Block, ctx: *Codegen) !void {
+pub fn gen(self: Block, ctx: *Codegen) Codegen.Error!void {
     const rbp = ctx.defers.items.len;
     for (self.stmts) |stmt| {
         try stmt.gen(ctx);
@@ -27,7 +27,7 @@ pub fn gen(self: Block, ctx: *Codegen) !void {
     }
 }
 
-pub fn checkLoop(self: Block, ctx: Check.Fun) !Stmt.ControlFlow {
+pub fn checkLoop(self: Block, ctx: Check.Fun) Check.Error!Stmt.ControlFlow {
     const res = try self.check(ctx.inLoop());
     switch (res) {
         .brek, .cont => return .cont,
@@ -35,7 +35,7 @@ pub fn checkLoop(self: Block, ctx: Check.Fun) !Stmt.ControlFlow {
     }
 }
 
-pub fn check(self: Block, ctx: Check.Fun) !Stmt.ControlFlow {
+pub fn check(self: Block, ctx: Check.Fun) Check.Error!Stmt.ControlFlow {
     var res: Stmt.ControlFlow = .cont;
     var scope = Scope.init(ctx.gpa, ctx.scope);
     defer scope.deinit(ctx.global());

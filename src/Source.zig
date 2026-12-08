@@ -6,7 +6,7 @@ code: []const u8,
 name: []const u8,
 lines: []const []const u8,
 
-const Error = error{ OutOfMemory, Handled };
+pub const ReadError = error{ OutOfMemory, Handled };
 
 pub fn read(
     io: std.Io,
@@ -14,7 +14,7 @@ pub fn read(
     arena: *std.heap.ArenaAllocator,
     path: []const u8,
     maybe_location: ?Location,
-) Error!@This() {
+) ReadError!@This() {
     const code = std.Io.Dir.cwd().readFileAlloc(io, path, arena.allocator(), .unlimited) catch {
         if (maybe_location) |location| {
             std.log.err("{f}\n     failed to read `{s}`", .{ location, path });

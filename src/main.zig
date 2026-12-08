@@ -1,15 +1,15 @@
 const std = @import("std");
+const Allocator = std.mem.Allocator;
 
 const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
 const ConcatStr = @import("ConcatStr.zig");
+const Memo = @import("memo.zig").Memo;
 const Module = @import("Module.zig");
 const Program = @import("Program.zig");
 const Typ = @import("typ.zig").Typ;
 
-pub const std_options: std.Options = .{
-    .log_level = .debug,
-};
+pub const std_options: std.Options = .{ .log_level = .debug };
 
 pub fn main(init: std.process.Init) u8 {
     const code = run(init) catch |err| {
@@ -56,7 +56,7 @@ pub fn runFile(
     gpa: std.mem.Allocator,
     path: []const u8,
     passthru: *std.process.Args.Iterator,
-) !u8 {
+) Error!u8 {
     try compile(io, gpa, path);
     var argv = std.ArrayList([]const u8).empty;
     defer argv.deinit(gpa);
@@ -67,22 +67,30 @@ pub fn runFile(
     return runCmd(io, argv.items);
 }
 
-pub fn compile(io: std.Io, gpa: std.mem.Allocator, path: []const u8) !void {
+const CompileError = error{ OutOfMemory, Handled };
+
+pub fn compile(io: std.Io, gpa: std.mem.Allocator, path: []const u8) CompileError!void {
     var arena: std.heap.ArenaAllocator = .init(gpa);
     defer arena.deinit();
 
-    Typ.memo = .init(gpa);
-    defer Typ.memo.deinit();
+    var typ_memo = Memo(Typ).init(gpa);
+    defer typ_memo.deinit();
 
     const root = std.Io.Dir.path.dirname(path) orelse ".";
     const name = std.Io.Dir.path.stem(path);
-    const module: Module = try .read(path, name, null, .{ .io = io, .gpa = gpa, .arena = &arena });
+    const module: Module = try .read(path, name, null, .{
+        .io = io,
+        .gpa = gpa,
+        .arena = &arena,
+        .typ_memo = &typ_memo,
+    });
     var program: Program = .init(gpa);
     defer program.deinit(gpa);
     try program.ast_modules.append(gpa, module);
     var check = Check.State.init(gpa);
     defer check.deinit(gpa);
     const ctx = Check{
+        .typ_memo = &typ_memo,
         .s = &check,
         .arena = &arena,
         .gpa = gpa,
@@ -112,6 +120,7 @@ pub fn compile(io: std.Io, gpa: std.mem.Allocator, path: []const u8) !void {
         .mods_map = program.map,
         .write_buf = &write_buf,
         .path = out_ll_path,
+        .typ_memo = &typ_memo,
     });
     defer codegen_ctx.deinit();
     module.gen(name, &codegen_ctx) catch |err| switch (err) {
@@ -127,7 +136,9 @@ pub fn compile(io: std.Io, gpa: std.mem.Allocator, path: []const u8) !void {
     std.debug.assert(code == 0);
 }
 
-fn runCmd(io: std.Io, argv: []const []const u8) !u8 {
+const Error = error{ OutOfMemory, Handled };
+
+fn runCmd(io: std.Io, argv: []const []const u8) Error!u8 {
     var child = std.process.spawn(io, .{ .argv = argv }) catch {
         std.log.err("failed to run `{f}`", .{ConcatStr{ .items = argv }});
         return error.Handled;

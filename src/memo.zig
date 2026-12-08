@@ -8,21 +8,23 @@ pub fn Memo(T: type) type {
         map: PtrHashMap(T, void),
         slice_map: SliceHashMap(T, void),
 
-        pub fn init(gpa: std.mem.Allocator) @This() {
+        const Self = @This();
+
+        pub fn init(gpa: std.mem.Allocator) Self {
             return .{
                 .map = .init(gpa),
                 .slice_map = .init(gpa),
             };
         }
 
-        pub fn deinit(self: *@This()) void {
+        pub fn deinit(self: *Self) void {
             self.map.deinit();
             self.slice_map.deinit();
             self.* = undefined;
         }
 
         pub fn box(
-            self: *@This(),
+            self: *Self,
             val: T,
             arena: *std.heap.ArenaAllocator,
         ) error{OutOfMemory}!*const T {
@@ -36,7 +38,7 @@ pub fn Memo(T: type) type {
         }
 
         pub fn save(
-            self: *@This(),
+            self: *Self,
             slice: []const T,
             arena: *std.heap.ArenaAllocator,
         ) error{OutOfMemory}![]const T {

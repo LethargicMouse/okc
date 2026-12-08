@@ -8,7 +8,7 @@ const Stmt = @import("../Stmt.zig");
 
 expr: Expr,
 
-pub fn parseStmt(ctx: *Parser) !Stmt {
+pub fn parseStmt(ctx: *Parser) Parser.Error!Stmt {
     const location = Location.get(ctx);
     try ctx.expect(.wild, .quiet);
     try ctx.expect(.equ, .loud);
@@ -22,7 +22,7 @@ pub fn parseStmt(ctx: *Parser) !Stmt {
     };
 }
 
-pub fn check(self: *@This(), location: Location, ctx: Check.Fun) !Stmt.ControlFlow {
+pub fn check(self: *@This(), location: Location, ctx: Check.Fun) Check.Error!Stmt.ControlFlow {
     const info = try self.expr.check(.{}, ctx);
     if (info.typ.isVoid()) {
         ctx.s.failer.fail(location, "redundant ignore", .{});

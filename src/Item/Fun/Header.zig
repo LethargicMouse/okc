@@ -21,7 +21,7 @@ pub const fake = Header{
     .ret_typ = .err,
 };
 
-pub fn parse(ctx: *Parser, mode: Parser.Mode) !Item.Fun.Header {
+pub fn parse(ctx: *Parser, mode: Parser.Mode) Parser.Error!Item.Fun.Header {
     try ctx.expect(.fun, mode);
     ctx.tmp_location = Location.get(ctx);
     ctx.tmp_name = try ctx.parseName(.loud);
@@ -39,7 +39,7 @@ pub fn parse(ctx: *Parser, mode: Parser.Mode) !Item.Fun.Header {
     };
 }
 
-pub fn parseContext(ctx: *Parser) ![]Item.Fun.Param {
+pub fn parseContext(ctx: *Parser) Parser.Error![]Item.Fun.Param {
     try ctx.expect(.ctx, .quiet);
     try ctx.expect(.curl, .loud);
     const params = try ctx.sep(Item.Fun.Param.parse, .{});
@@ -49,7 +49,7 @@ pub fn parseContext(ctx: *Parser) ![]Item.Fun.Param {
     return params;
 }
 
-pub fn makeInfo(self: *Header, ctx: Check) !Info {
+pub fn makeInfo(self: *Header, ctx: Check) Check.Error!Info {
     var scope = Scope.init(ctx.gpa, ctx.scope);
     defer scope.deinit(ctx);
     // for typ `vars` functionality

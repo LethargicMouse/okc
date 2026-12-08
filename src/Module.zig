@@ -1,25 +1,27 @@
 const std = @import("std");
 const debug = std.debug;
 const log = std.log;
+const Allocator = std.mem.Allocator;
 
-const Lexer = @import("Lexer.zig");
-const Source = @import("Source.zig");
-const Lexeme = @import("lexeme.zig").Lexeme;
+const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
 const Item = @import("Item.zig");
-const Module = @import("Module.zig");
-const Parser = @import("Parser.zig");
-const Typ = @import("typ.zig").Typ;
-const Check = @import("Check.zig");
+const Lexeme = @import("lexeme.zig").Lexeme;
+const Lexer = @import("Lexer.zig");
+const Location = @import("Location.zig");
+const Memo = @import("memo.zig").Memo;
 pub const GenInfo = @import("Module/GenInfo.zig");
 pub const Info = @import("Module/Info.zig");
-const Location = @import("Location.zig");
+const Module = @import("Module.zig");
+const Parser = @import("Parser.zig");
+const Source = @import("Source.zig");
+const Typ = @import("typ.zig").Typ;
 
 name: []const u8,
 items: []Item,
 location: Location,
 
-pub fn makePath(dirs: []const []const u8, name: []const u8, ctx: Check) ![]const u8 {
+pub fn makePath(dirs: []const []const u8, name: []const u8, ctx: Check) Check.Error![]const u8 {
     var len = ctx.root.len + name.len + 4;
     for (dirs) |dir| {
         len += dir.len + 1;
@@ -43,7 +45,12 @@ pub fn getName(ctx: Check) []const u8 {
     return ctx.program.ast_modules.items[ctx.mod_id].name;
 }
 
-pub fn load(dirs: []const []const u8, name: []const u8, location: Location, ctx: Check) !void {
+pub fn load(
+    dirs: []const []const u8,
+    name: []const u8,
+    location: Location,
+    ctx: Check,
+) Check.Error!void {
     if (ctx.program.map.contains(name)) {
         return;
     }
@@ -51,10 +58,11 @@ pub fn load(dirs: []const []const u8, name: []const u8, location: Location, ctx:
     try ctx.program.map.put(name, new_id);
     const path = try makePath(dirs, name, ctx);
     log.debug("Module.load {s}", .{path});
-    const module: Module = try .read(path, name, location, .{
+    const module = try Module.read(path, name, location, .{
         .io = ctx.io,
         .gpa = ctx.gpa,
         .arena = ctx.arena,
+        .typ_memo = ctx.typ_memo,
     });
     try ctx.program.ast_modules.append(ctx.gpa, module);
     if (!ctx.s.checked_mods.contains(name)) {
@@ -84,7 +92,7 @@ fn parseOrDie(name: []const u8, ctx: *Parser) error{ OutOfMemory, Handled }!Modu
     return module;
 }
 
-fn parse(ctx: *Parser, name: []const u8) !Module {
+fn parse(ctx: *Parser, name: []const u8) Parser.Error!Module {
     const items = try ctx.many(Item.parse, .{});
     const location = Location.get(ctx);
     debug.assert(location.start.line == location.end.line);
@@ -108,7 +116,7 @@ pub fn gen(self: Module, name: []const u8, ctx: *Codegen) error{ WriteFailed, Ou
         .fun = .{
             .params = &.{.{ .name = .{ .name = "Args" } }},
             .context = &.{},
-            .ret_typ = try Typ.memo.box(.{ .prime = .i32 }, ctx.arena),
+            .ret_typ = try ctx.typ_memo.box(.{ .prime = .i32 }, ctx.arena),
         },
     }, ctx);
     while (ctx.fun_queue.items.len != 0) {
@@ -119,7 +127,7 @@ pub fn gen(self: Module, name: []const u8, ctx: *Codegen) error{ WriteFailed, Ou
     try ctx.writer.interface.flush();
 }
 
-pub fn makeGenInfo(self: Module, gpa: std.mem.Allocator, name: []const u8) !*GenInfo {
+pub fn makeGenInfo(self: Module, gpa: Allocator, name: []const u8) Allocator.Error!*GenInfo {
     const res = try gpa.create(GenInfo);
     res.* = .init(gpa, name);
     for (self.items) |item| {
@@ -148,6 +156,8 @@ pub fn makeInfo(self: Module, ctx: Check) error{ OutOfMemory, Handled }!void {
     try ctx.program.modules.append(ctx.gpa, info);
 }
 
+const ReadError = error{ OutOfMemory, Handled };
+
 pub fn read(
     path: []const u8,
     name: []const u8,
@@ -156,17 +166,18 @@ pub fn read(
         io: std.Io,
         gpa: std.mem.Allocator,
         arena: *std.heap.ArenaAllocator,
+        typ_memo: *Memo(Typ),
     },
-) !Module {
+) ReadError!Module {
     const source: Source = try .read(ctx.io, ctx.gpa, ctx.arena, path, location);
     var lexer: Lexer = try .init(ctx.gpa, source);
     const tokens = try lexer.lex(ctx.gpa);
-    var parser: Parser = .init(ctx.gpa, ctx.arena, tokens);
+    var parser: Parser = .init(ctx.gpa, ctx.arena, ctx.typ_memo, tokens);
     defer parser.deinit();
     return .parseOrDie(name, &parser);
 }
 
-pub fn check(self: Module, kind: Kind, ctx: Check) !void {
+pub fn check(self: Module, kind: Kind, ctx: Check) Check.Error!void {
     log.debug("Module.check {s}", .{getName(ctx)});
     for (self.items) |*item| {
         try item.check(ctx);

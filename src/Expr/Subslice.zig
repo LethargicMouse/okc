@@ -3,14 +3,13 @@ const Codegen = @import("../Codegen.zig");
 const Expr = @import("../Expr.zig");
 const Location = @import("../Location.zig");
 const Parser = @import("../Parser.zig");
-const Typ = @import("../typ.zig").Typ;
 const Val = @import("../val.zig").Val;
 
 expr: Expr,
 start: Expr,
 end: Expr,
 
-pub fn parsePostfix(ctx: *Parser) !Expr.Postfix {
+pub fn parsePostfix(ctx: *Parser) Parser.Error!Expr.Postfix {
     try ctx.expect(.bral, .quiet);
     const start: Expr = try .parse(ctx, .quiet);
     try ctx.expect(.dot2, .quiet);
@@ -26,16 +25,16 @@ pub fn parsePostfix(ctx: *Parser) !Expr.Postfix {
     };
 }
 
-pub fn gen(self: @This(), ctx: *Codegen) !Val.Typed {
+pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!Val.Typed {
     const ref = try self.expr.genRef(ctx);
     const start = try self.start.gen(ctx);
     const end = try self.end.gen(ctx);
     const ptr_ref = try Expr.Elem.genOnVals(ref, start, ctx);
-    const ptr = try ptr_ref.toPtrTypVal(ctx.arena);
+    const ptr = try ptr_ref.toPtrTypVal(ctx);
     const len = try Expr.Binary.genOnVals(.sub, start.typ, end.bare, start.bare, ctx);
     var res = Val.Typed{
         .typ = .{ .slice = .{
-            .typ = try Typ.memo.box(ptr_ref.inner_typ, ctx.arena),
+            .typ = try ctx.typ_memo.box(ptr_ref.inner_typ, ctx.arena),
             .sized = true,
             .mutable = false,
         } },
@@ -49,7 +48,7 @@ pub fn gen(self: @This(), ctx: *Codegen) !Val.Typed {
     return res;
 }
 
-pub fn check(self: *@This(), location: Location, ctx: Check.Fun) !Expr.Info {
+pub fn check(self: *@This(), location: Location, ctx: Check.Fun) Check.Error!Expr.Info {
     const info = try self.expr.check(.{}, ctx);
     const start = try self.start.check(.{}, ctx);
     _ = start.typ.unify(.{ .prime = .u64 }, self.start.location, &ctx.s.failer);
@@ -72,7 +71,7 @@ pub fn check(self: *@This(), location: Location, ctx: Check.Fun) !Expr.Info {
             ctx.s.failer.fail(location, "cannot take slice of `{f}`", .{typ});
             return .{
                 .typ = .{ .slice = .{
-                    .typ = try Typ.memo.box(.err, ctx.arena),
+                    .typ = try ctx.typ_memo.box(.err, ctx.arena),
                     .sized = true,
                     .mutable = true,
                 } },

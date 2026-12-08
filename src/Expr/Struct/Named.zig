@@ -6,7 +6,7 @@ const Parser = @import("../../Parser.zig");
 bare: Expr.Struct,
 name: []const u8,
 
-pub fn parseExpr(ctx: *Parser) !Expr {
+pub fn parseExpr(ctx: *Parser) Parser.Error!Expr {
     const location = Location.get(ctx);
     const name = try ctx.parseName(.quiet);
     const fields = try Expr.Struct.parseBody(ctx);
@@ -19,6 +19,6 @@ pub fn parseExpr(ctx: *Parser) !Expr {
     };
 }
 
-pub fn check(self: *@This(), location: Location, ctx: Check.Fun) !Expr.Info {
+pub fn check(self: *@This(), location: Location, ctx: Check.Fun) Check.Error!Expr.Info {
     return self.bare.typed(.{ .name = self.name }).check(location, ctx);
 }

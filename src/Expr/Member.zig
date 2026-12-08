@@ -9,12 +9,12 @@ const Val = @import("../val.zig").Val;
 vari: Expr.Var,
 typ: Typ = .any,
 
-pub fn gen(self: @This(), ctx: *Codegen) !Val.Typed {
+pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!Val.Typed {
     const ref = try self.genRef(ctx);
     return ref.loadTypVal(ctx);
 }
 
-pub fn genRef(self: @This(), ctx: *Codegen) !Val.Ref {
+pub fn genRef(self: @This(), ctx: *Codegen) Codegen.Error!Val.Ref {
     return self.vari.genRefIn(self.typ.name, ctx);
 }
 
@@ -24,7 +24,7 @@ pub fn check(
     hint: Typ,
     mutability: Expr.Var.Mutability,
     ctx: Check,
-) !Expr.Info {
+) Check.Error!Expr.Info {
     if (hint == .any) {
         ctx.s.failer.cannotInfer(location, .any);
         return .{ .typ = .err, .mutable = true };
@@ -33,7 +33,7 @@ pub fn check(
     return self.vari.checkIn(hint, location, mutability, ctx);
 }
 
-pub fn parseExpr(ctx: *Parser) !Expr {
+pub fn parseExpr(ctx: *Parser) Parser.Error!Expr {
     try ctx.expect(.dot, .quiet);
     const location = Location.get(ctx);
     const vari: Expr.Var = try .parse(ctx, .quiet);

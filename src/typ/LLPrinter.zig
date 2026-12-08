@@ -1,10 +1,13 @@
 const std = @import("std");
+const Writer = std.Io.Writer;
 
 const Typ = @import("../typ.zig").Typ;
 
 typ: Typ,
 
-pub fn format(self: @This(), writer: *std.Io.Writer) !void {
+const LLPrinter = @This();
+
+pub fn format(self: LLPrinter, writer: *Writer) Writer.Error!void {
     switch (self.typ) {
         .prime => |prime| {
             const sprime = switch (prime) {

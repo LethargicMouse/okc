@@ -14,18 +14,18 @@ const Val = @import("../val.zig").Val;
 name: []const u8,
 kind: Kind = .simple,
 
-pub fn markMutable(self: @This(), ctx: Check) !void {
+pub fn markMutable(self: @This(), ctx: Check) Check.Error!void {
     std.log.debug("mark `{s}` as mutable", .{self.name});
     const item = try Item.Info.getNamed(self.name, ctx);
     item.?.kind.vari.mutated = true;
 }
 
-pub fn parse(ctx: *Parser, mode: Parser.Mode) !@This() {
+pub fn parse(ctx: *Parser, mode: Parser.Mode) Parser.Error!@This() {
     const name = try ctx.parseName(mode);
     return .{ .name = name };
 }
 
-pub fn genRefIn(self: @This(), typ: Typ.Name, ctx: *Codegen) !Val.Ref {
+pub fn genRefIn(self: @This(), typ: Typ.Name, ctx: *Codegen) Codegen.Error!Val.Ref {
     const item = ctx.module.items.get(typ.name).?;
     switch (item) {
         .typ_decl => |decl| {
@@ -52,7 +52,7 @@ pub fn genRefIn(self: @This(), typ: Typ.Name, ctx: *Codegen) !Val.Ref {
     }
 }
 
-pub fn genRef(self: @This(), ctx: *Codegen) !Val.Ref {
+pub fn genRef(self: @This(), ctx: *Codegen) Codegen.Error!Val.Ref {
     switch (self.kind) {
         .fun => |fun| {
             const val = try fun.gen(self.name, ctx);
@@ -75,7 +75,7 @@ pub fn genRef(self: @This(), ctx: *Codegen) !Val.Ref {
     }
 }
 
-pub fn gen(self: @This(), ctx: *Codegen) !Val.Typed {
+pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!Val.Typed {
     switch (self.kind) {
         .fun => |fun| return fun.gen(self.name, ctx),
         .typ => return .{
@@ -95,7 +95,7 @@ pub fn checkIn(
     location: Location,
     mutability: Mutability,
     ctx: Check,
-) !Expr.Info {
+) Check.Error!Expr.Info {
     std.log.debug("check var `{s}` in type `{f}`", .{ self.name, typ });
     const name_typ = if (typ == .name) typ.name else {
         ctx.s.failer.noMember(location, self.name, typ);
@@ -124,7 +124,7 @@ pub fn check(
     mutability: Mutability,
     access: Access,
     ctx: Check,
-) !Expr.Info {
+) Check.Error!Expr.Info {
     std.log.debug(
         "check var `{s}` in scope {x} in mod `{s}`",
         .{ self.name, Scope.debugId(ctx.scope), Module.getName(ctx) },

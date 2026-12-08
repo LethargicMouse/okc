@@ -1,4 +1,5 @@
 const std = @import("std");
+const Writer = std.Io.Writer;
 
 const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
@@ -12,7 +13,9 @@ left: Expr,
 kind: Kind,
 right: Expr,
 
-pub fn check(self: *@This(), ctx: Check.Fun) !Expr.Info {
+const Binary = @This();
+
+pub fn check(self: *Binary, ctx: Check.Fun) Check.Error!Expr.Info {
     var left = try self.left.check(.{}, ctx);
     if (self.kind.getClass() == .arith and !left.typ.isNumber()) {
         ctx.s.failer.wrongTyp(self.left.location, .int, left.typ);
@@ -30,7 +33,7 @@ pub fn check(self: *@This(), ctx: Check.Fun) !Expr.Info {
     };
 }
 
-pub fn gen(self: @This(), ctx: *Codegen) !Val.Typed {
+pub fn gen(self: Binary, ctx: *Codegen) Codegen.Error!Val.Typed {
     const left_ref = try self.left.genRef(ctx);
     const right_ref = try self.right.genRef(ctx);
     var left: Val.Typed = undefined;
@@ -55,7 +58,7 @@ pub fn gen(self: @This(), ctx: *Codegen) !Val.Typed {
     };
 }
 
-pub fn genOnVals(kind: Kind, typ: Typ, a: Val, b: Val, ctx: *Codegen) !u32 {
+pub fn genOnVals(kind: Kind, typ: Typ, a: Val, b: Val, ctx: *Codegen) Codegen.Error!u32 {
     const tmp = ctx.counter.next();
     try ctx.buffer.print(
         ctx.gpa,
@@ -79,7 +82,7 @@ pub const Kind = enum {
     rem,
     sub,
 
-    pub fn parseOpAssign(ctx: *Parser) !@This() {
+    pub fn parseOpAssign(ctx: *Parser) Parser.Error!Kind {
         const res = Expr.Binary.Kind.fromLexeme(ctx.tokens[ctx.cursor].lexeme) orelse
             return error.ParseFailed;
         if (res.getClass() != .arith) {
@@ -89,7 +92,7 @@ pub const Kind = enum {
         return res;
     }
 
-    pub fn parse(ctx: *Parser, prior: u8) ?@This() {
+    pub fn parse(ctx: *Parser, prior: u8) ?Kind {
         const res = Expr.Binary.Kind.fromLexeme(ctx.tokens[ctx.cursor].lexeme) orelse
             return null;
         if (res.getPrior() < prior) {
@@ -99,14 +102,14 @@ pub const Kind = enum {
         return res;
     }
 
-    pub fn getRetTyp(self: @This(), child_typ: Typ) Typ {
+    pub fn getRetTyp(self: Kind, child_typ: Typ) Typ {
         return switch (self.getClass()) {
             .arith => child_typ,
             .bool => .{ .prime = .bool },
         };
     }
 
-    pub fn format(self: @This(), writer: *std.Io.Writer) !void {
+    pub fn format(self: Kind, writer: *Writer) Writer.Error!void {
         const str = switch (self) {
             .moreq => "icmp sge",
             .orb => "or",
@@ -123,8 +126,8 @@ pub const Kind = enum {
         try writer.writeAll(str);
     }
 
-    pub fn getPrior(kind: Kind) u8 {
-        switch (kind) {
+    pub fn getPrior(self: Kind) u8 {
+        switch (self) {
             .equ, .neq, .les, .moreq => return 0,
             .orb => return 1,
             .andb => return 2,
@@ -166,7 +169,7 @@ pub const Postfix = struct {
     kind: Kind,
     expr: Expr,
 
-    pub fn parse(ctx: *Parser, prior: u8) !?@This() {
+    pub fn parse(ctx: *Parser, prior: u8) Parser.Error!?Postfix {
         const cursor_before = ctx.cursor;
         const kind = Kind.parse(ctx, prior) orelse return null;
         const expr = Expr.parsePrior(ctx, kind.getPrior() + 1, .loud) catch |err| switch (err) {

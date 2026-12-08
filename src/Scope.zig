@@ -22,7 +22,7 @@ pub fn init(gpa: Allocator, parent: ?*Scope) Scope {
     return .{ .map = .init(gpa), .parent = parent };
 }
 
-pub fn newLayer(self: *Scope, gpa: Allocator) !void {
+pub fn newLayer(self: *Scope, gpa: Allocator) Allocator.Error!void {
     try self.layers.append(gpa, .init(gpa));
 }
 
@@ -38,7 +38,7 @@ pub fn deinit(self: *Scope, ctx: Check) void {
 pub fn reg(
     self: Scope,
     item: Item.Info,
-) !void {
+) Allocator.Error!void {
     if (self.layers.lastPtr()) |layer| {
         try layer.put(item.name, item);
     } else {

@@ -1,4 +1,5 @@
 const std = @import("std");
+const Allocator = std.mem.Allocator;
 const StringHashMap = std.StringHashMap;
 const bit_set = std.bit_set;
 const debug = std.debug;
@@ -17,7 +18,7 @@ items: []Item.Info,
 
 const Info = @This();
 
-pub fn getItem(name: []const u8, ctx: Check) !?*Item.Info {
+pub fn getItem(name: []const u8, ctx: Check) Check.Error!?*Item.Info {
     log.debug(
         "Module.getItem `{s}` scope {x} mod {s}",
         .{ name, Scope.debugId(ctx.scope), Module.getName(ctx) },
@@ -66,7 +67,7 @@ pub fn checkUsage(self: Info, ctx: Check) void {
     }
 }
 
-pub fn init(ast_items: []Item, gpa: std.mem.Allocator) !Info {
+pub fn init(ast_items: []Item, gpa: Allocator) Allocator.Error!Info {
     return .{
         .ast_items = ast_items,
         .map = .init(gpa),
@@ -75,7 +76,7 @@ pub fn init(ast_items: []Item, gpa: std.mem.Allocator) !Info {
     };
 }
 
-pub fn deinit(self: *Info, gpa: std.mem.Allocator) void {
+pub fn deinit(self: *Info, gpa: Allocator) void {
     for (self.items, 0..) |*item, i| {
         if (self.registered.isSet(i)) {
             item.kind.deinit(gpa);

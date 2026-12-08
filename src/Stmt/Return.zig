@@ -9,7 +9,7 @@ const Stmt = @import("../Stmt.zig");
 
 expr: ?Expr,
 
-pub fn parseStmt(ctx: *Parser) !Stmt {
+pub fn parseStmt(ctx: *Parser) Parser.Error!Stmt {
     const location = Location.get(ctx);
     try ctx.expect(.ret, .quiet);
     const expr = try ctx.maybe(Expr.parse, .{.loud});
@@ -22,7 +22,7 @@ pub fn parseStmt(ctx: *Parser) !Stmt {
     };
 }
 
-pub fn gen(self: @This(), ctx: *Codegen) !void {
+pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!void {
     var i = ctx.defers.items.len;
     while (i > 0) {
         i -= 1;
@@ -36,7 +36,7 @@ pub fn gen(self: @This(), ctx: *Codegen) !void {
     }
 }
 
-pub fn check(ret: *@This(), location: Location, ctx: Check.Fun) !Stmt.ControlFlow {
+pub fn check(ret: *@This(), location: Location, ctx: Check.Fun) Check.Error!Stmt.ControlFlow {
     std.log.debug("ret stmt, expect `{f}`", .{ctx.header.ret_typ});
     if (ret.expr) |*expr| {
         const info = try expr.check(.{ .typ = ctx.header.ret_typ }, ctx);

@@ -8,7 +8,7 @@ name: []const u8,
 typ: Typ,
 location: Location,
 
-pub fn parse(ctx: *Parser) !@This() {
+pub fn parse(ctx: *Parser) Parser.Error!@This() {
     const location = Location.get(ctx);
     const name = try ctx.parseName(.loud);
     try ctx.expect(.colon, .loud);
@@ -20,7 +20,7 @@ pub fn parse(ctx: *Parser) !@This() {
     };
 }
 
-pub fn gen(typ: Typ, ctx: *Codegen) !Val.Typed {
+pub fn gen(typ: Typ, ctx: *Codegen) Codegen.Error!Val.Typed {
     const tmp = ctx.counter.next();
     try ctx.extra_buffer.print(
         ctx.gpa,

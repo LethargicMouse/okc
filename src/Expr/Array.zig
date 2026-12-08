@@ -13,7 +13,9 @@ typ_hint: ?Typ,
 exprs: []Expr,
 typ: Typ = .any,
 
-pub fn castToSlice(typ: Typ.Array, val: Val, ctx: *Codegen) !Val.Typed {
+const Array = @This();
+
+pub fn castToSlice(typ: Typ.Array, val: Val, ctx: *Codegen) Codegen.Error!Val.Typed {
     std.log.debug("cast array ptr {f} to slice", .{typ});
     var res = Val.Typed{
         .typ = .{ .slice = .{
@@ -34,7 +36,7 @@ pub fn castToSlice(typ: Typ.Array, val: Val, ctx: *Codegen) !Val.Typed {
     return res;
 }
 
-pub fn parseExpr(ctx: *Parser) !Expr {
+pub fn parseExpr(ctx: *Parser) Parser.Error!Expr {
     const start = Location.get(ctx);
     const mtyp = try ctx.maybe(parseTypHint, .{});
     try ctx.expect(.bral, .quiet);
@@ -60,16 +62,12 @@ fn parseTypHint(ctx: *Parser) !Typ {
     return typ;
 }
 
-pub fn gen(self: @This(), ctx: *Codegen) !Val.Typed {
-    var inner_typ = try self.typ.solve(ctx.gpa, ctx.arena);
-    inner_typ = try inner_typ.resolve(.{
-        .gpa = ctx.gpa,
-        .arena = ctx.arena,
-        .map = ctx.resolve_map,
-    });
+pub fn gen(self: Array, ctx: *Codegen) Codegen.Error!Val.Typed {
+    var inner_typ = try self.typ.solve(ctx.typUpdate());
+    inner_typ = try inner_typ.resolve(ctx.typResolve(ctx.resolve_map));
     var res = Val.Typed{
         .typ = .{ .array = .{
-            .typ = try Typ.memo.box(inner_typ, ctx.arena),
+            .typ = try ctx.typ_memo.box(inner_typ, ctx.arena),
             .index = .{ .len = self.exprs.len },
         } },
         .bare = .undef,
@@ -81,9 +79,9 @@ pub fn gen(self: @This(), ctx: *Codegen) !Val.Typed {
     return res;
 }
 
-pub fn genConst(self: @This(), ctx: *Codegen) !Typ {
+pub fn genConst(self: Array, ctx: *Codegen) Codegen.Error!Typ {
     const typ = Typ{ .array = .{
-        .typ = try Typ.memo.box(self.typ, ctx.arena),
+        .typ = try ctx.typ_memo.box(self.typ, ctx.arena),
         .index = .{ .len = self.exprs.len },
     } };
     try ctx.buffer.print(ctx.gpa, "{f} [", .{Typ.LLPrinter{ .typ = typ }});
@@ -99,7 +97,7 @@ pub fn genConst(self: @This(), ctx: *Codegen) !Typ {
     return typ;
 }
 
-pub fn check(self: *@This(), hint: Typ, ctx: Check.Fun) !Expr.Info {
+pub fn check(self: *Array, hint: Typ, ctx: Check.Fun) Check.Error!Expr.Info {
     var inner_hint: Typ = .any;
     if (self.typ_hint) |typ| {
         const checked = try typ.check(ctx.global());
@@ -111,7 +109,7 @@ pub fn check(self: *@This(), hint: Typ, ctx: Check.Fun) !Expr.Info {
     if (self.exprs.len == 0) {
         return .{
             .typ = .{ .array = .{
-                .typ = try Typ.memo.box(.{ .lazy = .from(&self.typ) }, ctx.arena),
+                .typ = try ctx.typ_memo.box(.{ .lazy = .from(&self.typ) }, ctx.arena),
                 .index = .{ .len = 0 },
             } },
             .mutable = true,
@@ -123,7 +121,7 @@ pub fn check(self: *@This(), hint: Typ, ctx: Check.Fun) !Expr.Info {
     }
     return .{
         .typ = .{ .array = .{
-            .typ = try Typ.memo.box(self.typ, ctx.arena),
+            .typ = try ctx.typ_memo.box(self.typ, ctx.arena),
             .index = .{ .len = self.exprs.len },
         } },
         .mutable = false,
@@ -135,9 +133,9 @@ pub const Indexed = struct {
     assocs: []Assoc,
     typ: Typ = .any,
 
-    pub fn gen(self: @This(), ctx: *Codegen) !Val.Typed {
+    pub fn gen(self: Indexed, ctx: *Codegen) Codegen.Error!Val.Typed {
         var res = Val.Typed{
-            .typ = try self.typ.solve(ctx.gpa, ctx.arena),
+            .typ = try self.typ.solve(ctx.typUpdate()),
             .bare = .undef,
         };
         switch (res.typ.array.index) {
@@ -158,7 +156,7 @@ pub const Indexed = struct {
         return res;
     }
 
-    pub fn check(self: *@This(), hint: Typ, location: Location, ctx: Check.Fun) !Expr.Info {
+    pub fn check(self: *Indexed, hint: Typ, location: Location, ctx: Check.Fun) Check.Error!Expr.Info {
         var inner_typ: Typ = .any;
         var inner_hint: Typ = .any;
         var index_typ: Typ = .any;
@@ -192,7 +190,7 @@ pub const Indexed = struct {
             return .{ .typ = .err, .mutable = false };
         };
         self.typ = .{ .array = .{
-            .typ = try Typ.memo.box(inner_typ, ctx.arena),
+            .typ = try ctx.typ_memo.box(inner_typ, ctx.arena),
             .index = .{ .enumm = name_typ.name },
         } };
         return .{
@@ -201,7 +199,7 @@ pub const Indexed = struct {
         };
     }
 
-    pub fn parseExpr(ctx: *Parser, start: Location, first_indices: []Expr) !Expr {
+    pub fn parseExpr(ctx: *Parser, start: Location, first_indices: []Expr) Parser.Error!Expr {
         const first_expr: Expr = try .parse(ctx, .loud);
         var vec: std.ArrayList(Assoc) = .empty;
         defer vec.deinit(ctx.gpa);
@@ -226,7 +224,7 @@ pub const Indexed = struct {
         indices: []Expr,
         expr: Expr,
 
-        pub fn parse(ctx: *Parser) !@This() {
+        pub fn parse(ctx: *Parser) Parser.Error!Assoc {
             try ctx.expect(.comma, .quiet);
             const indices = try ctx.sep(Expr.parse, .{.loud});
             if (indices.len == 0) {

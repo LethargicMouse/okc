@@ -20,7 +20,7 @@ location: Location,
 
 const Item = @This();
 
-pub fn parseGenerics(ctx: *Parser) ![]const Item.Generic {
+pub fn parseGenerics(ctx: *Parser) Parser.Error![]const Item.Generic {
     try ctx.expect(.les, .quiet);
     const res = try ctx.sep(Item.Generic.parse, .{});
     try ctx.expect(.mor, .loud);
@@ -63,7 +63,7 @@ pub fn parse(ctx: *Parser) error{ OutOfMemory, ParseFailed }!Item {
     };
 }
 
-pub fn makeInfo(self: *Item, ctx: Check) !Info {
+pub fn makeInfo(self: *Item, ctx: Check) Check.Error!Info {
     log.debug(
         "Item.makeInfo `{s}` scope {x} mod {s}",
         .{ self.name, Scope.debugId(ctx.scope), Module.getName(ctx) },
@@ -94,7 +94,7 @@ pub fn regGenerics(
     generics: []const Item.Generic,
     musage: ?std.bit_set.Dynamic,
     ctx: Check,
-) !void {
+) Check.Error!void {
     for (generics, 0..) |generic, i| {
         try Item.Info.reg(.{
             .name = generic.name,

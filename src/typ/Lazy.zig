@@ -1,4 +1,5 @@
 const std = @import("std");
+const Writer = std.Io.Writer;
 
 const Typ = @import("../typ.zig").Typ;
 
@@ -27,7 +28,7 @@ pub fn set(self: @This(), typ: Typ) void {
     std.log.debug("=> {f}", .{Typ{ .lazy = self }});
 }
 
-pub fn format(self: @This(), writer: *std.Io.Writer) !void {
+pub fn format(self: @This(), writer: *Writer) Writer.Error!void {
     if (debug) {
         try writer.print("@{x}<{f}>", .{ @intFromPtr(self.typ) & 0xffff, self.typ.* });
     } else {

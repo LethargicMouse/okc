@@ -10,7 +10,7 @@ left: Expr,
 kind: Expr.Binary.Kind,
 right: Expr,
 
-pub fn parsePostfix(ctx: *Parser) !Stmt.Expr.Postfix {
+pub fn parsePostfix(ctx: *Parser) Parser.Error!Stmt.Expr.Postfix {
     const kind: Expr.Binary.Kind = try .parseOpAssign(ctx);
     try ctx.expect(.equ, .quiet);
     const expr: Expr = try .parse(ctx, .loud);
@@ -20,7 +20,7 @@ pub fn parsePostfix(ctx: *Parser) !Stmt.Expr.Postfix {
     } };
 }
 
-pub fn gen(self: @This(), ctx: *Codegen) !void {
+pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!void {
     const vari = try self.left.genRef(ctx);
     const typ_val = try Expr.Binary.gen(.{
         .left = self.left,
@@ -30,7 +30,7 @@ pub fn gen(self: @This(), ctx: *Codegen) !void {
     try typ_val.store(vari.val, ctx);
 }
 
-pub fn check(self: *@This(), ctx: Check.Fun) !Stmt.ControlFlow {
+pub fn check(self: *@This(), ctx: Check.Fun) Check.Error!Stmt.ControlFlow {
     var left = try self.left.check(.{ .mutable = true }, ctx);
     if (!left.mutable) {
         ctx.s.failer.notMut(self.left.location);

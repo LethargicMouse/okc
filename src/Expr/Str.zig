@@ -1,5 +1,7 @@
 const std = @import("std");
+const Allocator = std.mem.Allocator;
 
+const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
 const Typ = @import("../typ.zig").Typ;
 const Val = @import("../val.zig").Val;
@@ -7,7 +9,9 @@ const Expr = @import("../Expr.zig");
 
 bare: []const u8,
 
-pub fn genDecl(self: @This(), ctx: *Codegen) !Expr.Str.GenInfo {
+const Str = @This();
+
+pub fn genDecl(self: Str, ctx: *Codegen) Codegen.Error!Expr.Str.GenInfo {
     const unescaped = try self.unescape(ctx.gpa);
     defer ctx.gpa.free(unescaped.repr);
     const tmp = ctx.counter.next();
@@ -22,7 +26,7 @@ pub fn genDecl(self: @This(), ctx: *Codegen) !Expr.Str.GenInfo {
     };
 }
 
-fn unescape(self: @This(), gpa: std.mem.Allocator) !Unescaped {
+fn unescape(self: Str, gpa: Allocator) Allocator.Error!Unescaped {
     var vec = try std.ArrayList(u8).initCapacity(gpa, self.bare.len);
     var i: usize = 0;
     var len = self.bare.len;
@@ -44,20 +48,15 @@ fn unescape(self: @This(), gpa: std.mem.Allocator) !Unescaped {
                     unreachable;
                 },
             }
-        } else {
-            try vec.append(gpa, self.bare[i]);
-        }
+        } else try vec.append(gpa, self.bare[i]);
     }
     const repr = try vec.toOwnedSlice(gpa);
-    return .{
-        .len = len,
-        .repr = repr,
-    };
+    return .{ .len = len, .repr = repr };
 }
 
-pub fn gen(self: @This(), ctx: *Codegen) !Val.Typed {
+pub fn gen(self: Str, ctx: *Codegen) Codegen.Error!Val.Typed {
     const info = try self.genDecl(ctx);
-    const ptr_u8 = try Typ.memo.box(.{ .prime = .u8 }, ctx.arena);
+    const ptr_u8 = try ctx.typ_memo.box(.{ .prime = .u8 }, ctx.arena);
     var res = Val.Typed{
         .typ = .{ .slice = .{
             .typ = ptr_u8,
@@ -80,7 +79,7 @@ pub fn gen(self: @This(), ctx: *Codegen) !Val.Typed {
     return res;
 }
 
-pub fn genConst(self: @This(), ctx: *Codegen) !Typ {
+pub fn genConst(self: Str, ctx: *Codegen) Codegen.Error!Typ {
     const info = try self.genDecl(ctx);
     try ctx.buffer.print(
         ctx.gpa,
@@ -88,14 +87,14 @@ pub fn genConst(self: @This(), ctx: *Codegen) !Typ {
         .{ info.tmp, info.len },
     );
     return .{ .slice = .{
-        .typ = try Typ.memo.box(.{ .prime = .u8 }, ctx.arena),
+        .typ = try ctx.typ_memo.box(.{ .prime = .u8 }, ctx.arena),
         .sized = true,
         .mutable = false,
     } };
 }
 
-pub fn check(arena: *std.heap.ArenaAllocator) !Expr.Info {
-    const ptr = try Typ.memo.box(.{ .prime = .u8 }, arena);
+pub fn check(ctx: Check) Check.Error!Expr.Info {
+    const ptr = try ctx.typ_memo.box(.{ .prime = .u8 }, ctx.arena);
     return .{
         .typ = .{ .slice = .{
             .typ = ptr,

@@ -1,4 +1,5 @@
 const std = @import("std");
+const Writer = std.Io.Writer;
 
 const Parser = @import("../Parser.zig");
 const Typ = @import("../typ.zig").Typ;
@@ -7,7 +8,7 @@ typ: *const Typ,
 sized: bool,
 mutable: bool,
 
-pub fn parseTyp(ctx: *Parser) !Typ {
+pub fn parseTyp(ctx: *Parser) Parser.Error!Typ {
     try ctx.expect(.bral, .quiet);
     var sized = false;
     try ctx.maybe(Parser.expect, .{ .star, .quiet }) orelse {
@@ -19,7 +20,7 @@ pub fn parseTyp(ctx: *Parser) !Typ {
         mutable = false;
     };
     const typ: Typ = try .parse(ctx);
-    const ptr = try Typ.memo.box(typ, ctx.arena);
+    const ptr = try ctx.typ_memo.box(typ, ctx.arena);
     return .{ .slice = .{
         .typ = ptr,
         .sized = sized,
@@ -36,7 +37,7 @@ pub fn hashIn(self: @This(), hasher: *std.hash.Wyhash) void {
     hasher.update(&.{ @intFromBool(self.mutable), @intFromBool(self.sized) });
 }
 
-pub fn format(self: @This(), writer: *std.Io.Writer) !void {
+pub fn format(self: @This(), writer: *Writer) Writer.Error!void {
     try writer.writeByte('[');
     if (!self.sized) {
         try writer.writeByte('*');

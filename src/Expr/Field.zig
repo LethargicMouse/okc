@@ -13,7 +13,7 @@ const Val = @import("../val.zig").Val;
 expr: Expr,
 vari: Expr.Var,
 
-pub fn parsePostfix(ctx: *Parser) !Expr.Postfix {
+pub fn parsePostfix(ctx: *Parser) Parser.Error!Expr.Postfix {
     try ctx.expect(.dot, .quiet);
     const location = Location.get(ctx);
     const vari: Expr.Var = try .parse(ctx, .loud);
@@ -23,7 +23,7 @@ pub fn parsePostfix(ctx: *Parser) !Expr.Postfix {
     };
 }
 
-pub fn genRef(self: @This(), ctx: *Codegen) !Val.Ref {
+pub fn genRef(self: @This(), ctx: *Codegen) Codegen.Error!Val.Ref {
     var vari = try self.expr.genRef(ctx);
     if (vari.inner_typ == .typ) {
         const name = self.expr.kind.vari.name;
@@ -51,7 +51,7 @@ pub fn genRef(self: @This(), ctx: *Codegen) !Val.Ref {
     };
 }
 
-pub fn gen(self: @This(), ctx: *Codegen) !Val.Typed {
+pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!Val.Typed {
     const ref = try self.genRef(ctx);
     return ref.loadTypVal(ctx);
 }
@@ -61,7 +61,7 @@ pub fn check(
     location: Location,
     hint_mutable: bool,
     ctx: Check.Fun,
-) !Expr.Info {
+) Check.Error!Expr.Info {
     var info = try self.expr.check(.{ .mutable = hint_mutable }, ctx);
     const err = Expr.Info{
         .typ = .err,
@@ -111,11 +111,7 @@ pub fn check(
         try resolve_map.put(generic.name, typ);
     }
     return .{
-        .typ = try fiel.typ.resolve(.{
-            .gpa = ctx.gpa,
-            .arena = ctx.arena,
-            .map = resolve_map,
-        }),
+        .typ = try fiel.typ.resolve(ctx.global().typResolve(resolve_map)),
         .mutable = info.mutable,
     };
 }

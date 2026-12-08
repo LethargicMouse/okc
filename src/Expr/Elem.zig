@@ -11,7 +11,7 @@ const Val = @import("../val.zig").Val;
 expr: Expr,
 index: Expr,
 
-pub fn parsePostfix(ctx: *Parser) !Expr.Postfix {
+pub fn parsePostfix(ctx: *Parser) Parser.Error!Expr.Postfix {
     try ctx.expect(.bral, .quiet);
     const index: Expr = try .parse(ctx, .loud);
     const location = Location.get(ctx);
@@ -22,7 +22,7 @@ pub fn parsePostfix(ctx: *Parser) !Expr.Postfix {
     };
 }
 
-pub fn genOnVals(ref: Val.Ref, index: Val.Typed, ctx: *Codegen) !Val.Ref {
+pub fn genOnVals(ref: Val.Ref, index: Val.Typed, ctx: *Codegen) Codegen.Error!Val.Ref {
     std.log.debug("gen expr elem on ref typed `{f}`", .{ref.inner_typ});
     switch (ref.inner_typ) {
         .array => {
@@ -62,7 +62,7 @@ pub fn genOnVals(ref: Val.Ref, index: Val.Typed, ctx: *Codegen) !Val.Ref {
     }
 }
 
-pub fn genRef(self: @This(), ctx: *Codegen) !Val.Ref {
+pub fn genRef(self: @This(), ctx: *Codegen) Codegen.Error!Val.Ref {
     const ref = try self.expr.genRef(ctx);
     var index_ref = try self.index.genRef(ctx);
     var index: Val.Typed = undefined;
@@ -77,12 +77,12 @@ pub fn genRef(self: @This(), ctx: *Codegen) !Val.Ref {
     return genOnVals(ref, index, ctx);
 }
 
-pub fn gen(self: @This(), ctx: *Codegen) !Val.Typed {
+pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!Val.Typed {
     const ref = try self.genRef(ctx);
     return ref.loadTypVal(ctx);
 }
 
-pub fn check(self: *@This(), location: Location, ctx: Check.Fun) !Expr.Info {
+pub fn check(self: *@This(), location: Location, ctx: Check.Fun) Check.Error!Expr.Info {
     const info = try self.expr.check(.{}, ctx);
     const index = try self.index.check(.{}, ctx);
     const expected: Typ = switch (info.typ.normalise()) {

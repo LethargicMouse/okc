@@ -8,7 +8,7 @@ const Item = @import("../Item.zig");
 bare: Val,
 typ: Typ,
 
-pub fn toStack(self: @This(), ctx: *Codegen) !Val.Ref {
+pub fn toStack(self: @This(), ctx: *Codegen) Codegen.Error!Val.Ref {
     if (self.typ == .name) {
         try Item.TypDecl.genNamed(self.typ.name, ctx);
     }
@@ -25,11 +25,11 @@ pub fn toStack(self: @This(), ctx: *Codegen) !Val.Ref {
     };
 }
 
-pub fn store(self: @This(), val: Val, ctx: *Codegen) !void {
+pub fn store(self: @This(), val: Val, ctx: *Codegen) Codegen.Error!void {
     try ctx.buffer.print(ctx.gpa, "\n  store {f}, ptr {f}", .{ self, val });
 }
 
-pub fn genIV(self: *@This(), val: @This(), index: u64, ctx: *Codegen) !void {
+pub fn genIV(self: *@This(), val: @This(), index: u64, ctx: *Codegen) Codegen.Error!void {
     const tmp = ctx.counter.next();
     try ctx.buffer.print(
         ctx.gpa,

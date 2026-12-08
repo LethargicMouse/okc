@@ -7,14 +7,16 @@ const Expr = @import("../Expr.zig");
 val: u64,
 typ: Typ = .int,
 
-pub fn gen(self: @This()) Val.Typed {
+const Int = @This();
+
+pub fn gen(self: Int) Val.Typed {
     return .{
         .typ = self.typ.normalise(),
         .bare = .{ .int = self.val },
     };
 }
 
-pub fn check(self: *@This()) !Expr.Info {
+pub fn check(self: *Int) Expr.Info {
     std.debug.assert(self.typ == .int);
     return .{
         .typ = .{ .lazy = .from(&self.typ) },

@@ -26,7 +26,7 @@ pub const Info = struct {
         name: []const u8,
         location: Location,
         ctx: Check,
-    ) !void {
+    ) Check.Error!void {
         try Item.Info.reg(.{
             .name = name,
             .location = location,
@@ -59,7 +59,7 @@ pub fn freeVar(item: Item.Info, ctx: Check) void {
     item.checkUsage(&ctx.s.failer);
 }
 
-pub fn parseStmt(ctx: *Parser) !Stmt {
+pub fn parseStmt(ctx: *Parser) Parser.Error!Stmt {
     const declare: Named = try .parse(ctx);
     return .{
         .location = ctx.tmp_location,
@@ -71,7 +71,7 @@ pub const Named = struct {
     name: []const u8,
     bare: Declare,
 
-    pub fn parse(ctx: *Parser) !@This() {
+    pub fn parse(ctx: *Parser) Parser.Error!@This() {
         try ctx.expect(.let, .quiet);
         var mutable = true;
         try ctx.maybe(Parser.expect, .{ .mut, .quiet }) orelse {
@@ -94,19 +94,19 @@ pub const Named = struct {
         };
     }
 
-    fn parseTypAnnot(ctx: *Parser) !Typ {
+    fn parseTypAnnot(ctx: *Parser) Parser.Error!Typ {
         try ctx.expect(.colon, .loud);
         const typ: Typ = try .parse(ctx);
         return typ;
     }
 
-    pub fn gen(self: @This(), ctx: *Codegen) !void {
+    pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!void {
         const typ_val = try self.bare.expr.gen(ctx);
         const vari = try typ_val.toStack(ctx);
         try ctx.vars.put(self.name, vari);
     }
 
-    pub fn check(self: *@This(), location: Location, ctx: Check.Fun) !Stmt.ControlFlow {
+    pub fn check(self: *@This(), location: Location, ctx: Check.Fun) Check.Error!Stmt.ControlFlow {
         const typ_decl = if (self.bare.typ) |typ| try typ.check(ctx.global()) else .any;
         const info = try self.bare.expr.check(.{ .typ = typ_decl }, ctx);
         const typ = info.typ.unify(typ_decl, self.bare.expr.location, &ctx.s.failer);

@@ -8,7 +8,7 @@ const Val = @import("../val.zig").Val;
 
 typ: Typ,
 
-pub fn parseExpr(ctx: *Parser) !Expr {
+pub fn parseExpr(ctx: *Parser) Parser.Error!Expr {
     const start = Location.get(ctx);
     try ctx.expect(.sizeof, .quiet);
     try ctx.expect(.les, .loud);
@@ -21,12 +21,8 @@ pub fn parseExpr(ctx: *Parser) !Expr {
     };
 }
 
-pub fn gen(self: @This(), ctx: *Codegen) !Val.Typed {
-    const resolved = try self.typ.resolve(.{
-        .gpa = ctx.gpa,
-        .arena = ctx.arena,
-        .map = ctx.resolve_map,
-    });
+pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!Val.Typed {
+    const resolved = try self.typ.resolve(ctx.typResolve(ctx.resolve_map));
     const layout = try resolved.getLayout(ctx);
     return .{
         .typ = .{ .prime = .u64 },
@@ -34,7 +30,7 @@ pub fn gen(self: @This(), ctx: *Codegen) !Val.Typed {
     };
 }
 
-pub fn check(self: *@This(), ctx: Check) !Expr.Info {
+pub fn check(self: *@This(), ctx: Check) Check.Error!Expr.Info {
     self.typ = try self.typ.check(ctx);
     return .{
         .typ = .{ .prime = .u64 },

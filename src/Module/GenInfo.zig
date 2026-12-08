@@ -6,7 +6,7 @@ const Item = @import("../Item.zig");
 name: []const u8,
 items: std.StringHashMap(Item.Kind),
 
-pub fn get(name: []const u8, ctx: *Codegen) !*@This() {
+pub fn get(name: []const u8, ctx: *Codegen) Codegen.Error!*@This() {
     if (ctx.modules.get(name)) |mod| {
         return mod;
     }

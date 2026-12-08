@@ -8,7 +8,7 @@ const Stmt = @import("../Stmt.zig");
 expr: Expr,
 branches: []const Branch,
 
-pub fn gen(self: @This(), ctx: *Codegen) !void {
+pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!void {
     const expr_ref = try self.expr.genRef(ctx);
     const tag = try expr_ref.loadTag(ctx);
     const swi_end_label = ctx.counter.next();
@@ -32,7 +32,7 @@ pub fn gen(self: @This(), ctx: *Codegen) !void {
     try Stmt.Branch.uncond(end_label, end_label, ctx);
 }
 
-pub fn check(self: *@This(), ctx: Check.Fun) !Stmt.ControlFlow {
+pub fn check(self: *@This(), ctx: Check.Fun) Check.Error!Stmt.ControlFlow {
     const expr = try self.expr.check(.{}, ctx);
     var res: Stmt.ControlFlow = .ret;
     for (self.branches) |branch| {
@@ -48,7 +48,7 @@ pub fn check(self: *@This(), ctx: Check.Fun) !Stmt.ControlFlow {
     return res;
 }
 
-pub fn parseStmt(ctx: *Parser) !Stmt {
+pub fn parseStmt(ctx: *Parser) Parser.Error!Stmt {
     const location = Location.get(ctx);
     try ctx.expect(.swi, .quiet);
     try ctx.expect(.parl, .loud);
@@ -70,7 +70,7 @@ pub const Branch = struct {
     variants: []Expr,
     body: Stmt.Block,
 
-    fn parse(ctx: *Parser) !@This() {
+    fn parse(ctx: *Parser) Parser.Error!@This() {
         try ctx.expect(.case, .loud);
         const variants = try ctx.sep(Expr.parse, .{.loud});
         const body: Stmt.Block = try .parse(ctx);

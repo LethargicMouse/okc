@@ -12,7 +12,9 @@ expr: Expr,
 body: Stmt.Block,
 vari_location: Location,
 
-pub fn parseStmt(ctx: *Parser) !Stmt {
+const For = @This();
+
+pub fn parseStmt(ctx: *Parser) Parser.Error!Stmt {
     const location = Location.get(ctx);
     try ctx.expect(.whi, .quiet);
     try ctx.expect(.parl, .loud);
@@ -51,7 +53,7 @@ fn parseRangeEnd(ctx: *Parser) !Expr {
     return .parse(ctx, .loud);
 }
 
-pub fn gen(self: @This(), ctx: *Codegen) !void {
+pub fn gen(self: For, ctx: *Codegen) Codegen.Error!void {
     const slice = try self.expr.genRef(ctx);
     // int i = 0
     const iref = try Val.Typed.toStack(.{
@@ -93,7 +95,7 @@ pub fn gen(self: @This(), ctx: *Codegen) !void {
     try Stmt.Branch.uncond(start_label, end_label, ctx);
 }
 
-pub fn check(self: *@This(), ctx: Check.Fun) !Stmt.ControlFlow {
+pub fn check(self: *For, ctx: Check.Fun) Check.Error!Stmt.ControlFlow {
     const info = try self.expr.check(.{}, ctx);
     const elem_info = info.getElem(self.expr.location, &ctx.s.failer) orelse Expr.Info{
         .typ = .err,

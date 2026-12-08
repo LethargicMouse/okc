@@ -22,7 +22,7 @@ variants: []const Variant,
 
 const TypDecl = @This();
 
-pub fn checkTyped(typ: Typ.Name.Located, ctx: Check) !?Typ {
+pub fn checkTyped(typ: Typ.Name.Located, ctx: Check) Check.Error!?Typ {
     std.log.debug("TypDecl.checkTyped {f}", .{typ.bare});
     const name = if (std.mem.eql(u8, typ.bare.name, "Self"))
         Module.getName(ctx)
@@ -75,7 +75,7 @@ pub fn checkTyped(typ: Typ.Name.Located, ctx: Check) !?Typ {
     }
 }
 
-pub fn parseItem(ctx: *Parser) !Item {
+pub fn parseItem(ctx: *Parser) Parser.Error!Item {
     var public = false;
     if (try ctx.maybe(Parser.expect, .{ .pubb, .quiet }) != null) public = true;
     try ctx.expect(.typ, .quiet);
@@ -102,7 +102,7 @@ pub fn parseItem(ctx: *Parser) !Item {
     };
 }
 
-pub fn genSlice(ctx: *Codegen) !void {
+pub fn genSlice(ctx: *Codegen) Codegen.Error!void {
     try ctx.writer.interface.writeAll("\n%\"[]\" = type { ptr, i64 }");
 }
 
@@ -119,7 +119,7 @@ pub fn genNamed(name_typ: Typ.Name, ctx: *Codegen) error{ OutOfMemory, WriteFail
     }
 }
 
-pub fn gen(self: TypDecl, name: Typ.Name, ctx: *Codegen) !void {
+pub fn gen(self: TypDecl, name: Typ.Name, ctx: *Codegen) Codegen.Error!void {
     const was = try ctx.generated.getOrPut(name);
     if (was.found_existing) {
         return;
@@ -149,11 +149,7 @@ pub fn gen(self: TypDecl, name: Typ.Name, ctx: *Codegen) !void {
         }
     }
     for (field_typs_to_init, self.fields, 0..) |*f_typ, field, i| {
-        f_typ.* = try field.typ.resolve(.{
-            .gpa = ctx.gpa,
-            .arena = ctx.arena,
-            .map = resolve_map,
-        });
+        f_typ.* = try field.typ.resolve(ctx.typResolve(resolve_map));
         const layout = try f_typ.getLayout(ctx);
         struct_layout.add(layout);
         try fields.put(field.name, .{
@@ -184,7 +180,7 @@ pub fn gen(self: TypDecl, name: Typ.Name, ctx: *Codegen) !void {
     });
 }
 
-pub fn makeInfo(self: TypDecl, public: bool, ctx: Check) !Info {
+pub fn makeInfo(self: TypDecl, public: bool, ctx: Check) Check.Error!Info {
     var scope = Scope.init(ctx.gpa, ctx.scope);
     defer scope.deinit(ctx);
     try Item.regGenerics(self.generics, null, ctx.inScope(&scope));
@@ -228,7 +224,7 @@ pub const Field = struct {
     default: ?Expr,
     location: Location,
 
-    pub fn parse(ctx: *Parser) !Field {
+    pub fn parse(ctx: *Parser) Parser.Error!Field {
         const location = Location.get(ctx);
         const name = try ctx.parseName(.loud);
         try ctx.expect(.colon, .loud);
@@ -259,7 +255,7 @@ pub const Field = struct {
         index: usize,
         typ: Typ,
 
-        pub fn get(typ: Typ, name: []const u8, ctx: *Codegen) !Field.GenInfo {
+        pub fn get(typ: Typ, name: []const u8, ctx: *Codegen) Codegen.Error!Field.GenInfo {
             std.log.debug("get field `{s}` of `{f}`", .{ name, typ });
             if (typ == .name) {
                 try Item.TypDecl.genNamed(typ.name, ctx);

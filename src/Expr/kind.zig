@@ -1,4 +1,6 @@
 const std = @import("std");
+const ArenaAllocator = std.heap.ArenaAllocator;
+const Allocator = std.mem.Allocator;
 
 const Expr = @import("../Expr.zig");
 
@@ -30,8 +32,8 @@ pub const Kind = union(enum) {
     pub fn makeUnary(
         unary: Expr.Unary,
         expr: Expr,
-        arena: *std.heap.ArenaAllocator,
-    ) !@This() {
+        arena: *ArenaAllocator,
+    ) Allocator.Error!@This() {
         switch (unary) {
             .deref => {
                 const deref = try arena.allocator().create(Expr.Deref);

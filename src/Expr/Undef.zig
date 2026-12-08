@@ -11,8 +11,8 @@ pub fn gen(self: Undef) Val.Typed {
     return .{ .typ = self.typ, .bare = .undef };
 }
 
-pub fn check(self: *Undef, hint: Typ, ctx: Check) !Expr.Info {
-    self.typ = try hint.solve(ctx.gpa, ctx.arena);
+pub fn check(self: *Undef, hint: Typ, ctx: Check) Check.Error!Expr.Info {
+    self.typ = try hint.solve(ctx.typUpdate());
     return .{
         .typ = self.typ,
         .mutable = false,

@@ -1,4 +1,5 @@
 const std = @import("std");
+const log = std.log;
 
 const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
@@ -20,7 +21,7 @@ pub const Param = @import("Fun/Param.zig");
 
 const Fun = @This();
 
-pub fn parseItem(ctx: *Parser) !Item {
+pub fn parseItem(ctx: *Parser) Parser.Error!Item {
     var public = false;
     if (try ctx.maybe(Parser.expect, .{ .pubb, .quiet }) != null) public = true;
     const header: Header = try .parse(ctx, .quiet);
@@ -43,8 +44,8 @@ pub fn gen(
     name: Typ.Name,
     fun_typ: Typ.Fun,
     ctx: *Codegen,
-) !void {
-    std.log.debug("gen fun {f} : {f}", .{ name, fun_typ });
+) Codegen.Error!void {
+    log.debug("gen fun {f} : {f}", .{ name, fun_typ });
     ctx.header = self.header;
     try ctx.extra_buffer.print(
         ctx.gpa,
@@ -112,8 +113,8 @@ pub fn check(
     location: Location,
     generics_usage: std.bit_set.Dynamic,
     ctx: Check,
-) !void {
-    std.log.debug("check fun in {f}\n", .{location});
+) Check.Error!void {
+    log.debug("check fun in {f}\n", .{location});
     var scope = Scope.init(ctx.gpa, ctx.scope);
     defer scope.deinit(ctx);
     try Item.regGenerics(self.header.generics, generics_usage, ctx.inScope(&scope));
@@ -148,7 +149,8 @@ pub const GenReq = struct {
     name: Typ.Name,
     fun: Typ.Fun,
 
-    pub fn handle(req: Item.Fun.GenReq, ctx: *Codegen) !void {
+    pub fn handle(req: Item.Fun.GenReq, ctx: *Codegen) Codegen.Error!void {
+        log.debug("Fun.GenReq.handle `{f}`", .{req.name});
         ctx.module = req.module;
         const item = ctx.module.items.get(req.name.name).?;
         const fun = switch (item) {

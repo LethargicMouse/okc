@@ -5,7 +5,7 @@ const Check = @import("../Check.zig");
 
 expr: Expr,
 
-pub fn gen(self: @This(), ctx: *Codegen) !Val.Typed {
+pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!Val.Typed {
     const typ_val = try self.expr.gen(ctx);
     const tmp = ctx.counter.next();
     try ctx.buffer.print(ctx.gpa, "\n  %t{d} = xor {f}, -1", .{ tmp, typ_val });
@@ -15,7 +15,7 @@ pub fn gen(self: @This(), ctx: *Codegen) !Val.Typed {
     };
 }
 
-pub fn check(self: *@This(), ctx: Check.Fun) !Expr.Info {
+pub fn check(self: *@This(), ctx: Check.Fun) Check.Error!Expr.Info {
     var info = try self.expr.check(.{}, ctx);
     if (!info.typ.isNumber()) {
         ctx.s.failer.wrongTyp(self.expr.location, .int, info.typ);

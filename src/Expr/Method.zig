@@ -14,7 +14,7 @@ caller: Typ.Name = .{ .name = "<unknown>" },
 
 const Method = @This();
 
-pub fn parsePostfix(ctx: *Parser) !Expr.Postfix {
+pub fn parsePostfix(ctx: *Parser) Parser.Error!Expr.Postfix {
     try ctx.expect(.dot, .quiet);
     const location = Location.get(ctx);
     const name = try ctx.parseName(.quiet);
@@ -29,7 +29,7 @@ pub fn parsePostfix(ctx: *Parser) !Expr.Postfix {
     };
 }
 
-pub fn gen(self: Method, ctx: *Codegen) !Val.Typed {
+pub fn gen(self: Method, ctx: *Codegen) Codegen.Error!Val.Typed {
     const old = ctx.module;
     ctx.module = try .get(self.caller.name, ctx);
     const callee = try self.vari.kind.fun.gen(self.vari.name, ctx);
@@ -41,16 +41,16 @@ pub fn gen(self: Method, ctx: *Codegen) !Val.Typed {
     return self.postfix.gen(callee, first, ctx);
 }
 
-pub fn check(self: *Method, hint: Typ, ctx: Check.Fun) !Expr.Info {
+pub fn check(self: *Method, hint: Typ, ctx: Check.Fun) Check.Error!Expr.Info {
     var caller = try self.expr.check(.{}, ctx);
     if (caller.typ == .err) {
         return self.postfix.checkBad(ctx);
     }
-    var mfirst: ?Expr.Checked = null;
+    var mcaller: ?Expr.Checked = null;
     if (caller.typ == .typ) {
         caller.typ = .{ .name = .{ .name = self.expr.kind.vari.name } };
     } else {
-        mfirst = .{
+        mcaller = .{
             .info = caller,
             .expr = &self.expr,
         };
@@ -63,12 +63,7 @@ pub fn check(self: *Method, hint: Typ, ctx: Check.Fun) !Expr.Info {
     if (callee.typ != .err) {
         self.caller = caller.typ.name;
     }
-    return self.postfix.check(.{
-        .callee = callee.typ,
-        .hint = hint,
-        .location = self.name_location,
-        .mfirst = mfirst,
-    }, ctx);
+    return self.postfix.apply(mcaller, callee.typ).check(hint, self.name_location, ctx);
 }
 
 pub const Postfix = struct {

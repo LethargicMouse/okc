@@ -5,9 +5,11 @@ const ArenaAllocator = std.heap.ArenaAllocator;
 
 const Failer = @import("Failer.zig");
 const Item = @import("Item.zig");
+const Memo = @import("memo.zig").Memo;
 const Program = @import("Program.zig");
 const Scope = @import("Scope.zig");
 const Stmt = @import("Stmt.zig");
+const Typ = @import("typ.zig").Typ;
 
 io: Io,
 gpa: Allocator,
@@ -18,6 +20,7 @@ mod_id: usize,
 loops_nested: u16 = 0,
 scope: ?*Scope = null,
 s: *State, // zlinter-disable-current-line field_naming
+typ_memo: *Memo(Typ),
 
 pub const State = struct {
     failer: Failer = .{},
@@ -48,6 +51,7 @@ pub const Fun = struct {
     scope: ?*Scope,
     s: *State, // zlinter-disable-current-line field_naming
     header: *const Item.Fun.Header,
+    typ_memo: *Memo(Typ),
 
     pub fn inScope(self: Fun, scope: *Scope) Fun {
         var res = self;
@@ -63,6 +67,7 @@ pub const Fun = struct {
 
     pub fn global(self: Fun) Check {
         return .{
+            .typ_memo = self.typ_memo,
             .io = self.io,
             .gpa = self.gpa,
             .arena = self.arena,
@@ -86,6 +91,18 @@ pub const Error = error{ OutOfMemory, Handled };
 
 const Check = @This();
 
+pub fn typResolve(self: Check, map: std.StringHashMap(Typ)) Typ.Resolve {
+    return .{ .gpa = self.gpa, .arena = self.arena, .typ_memo = self.typ_memo, .map = map };
+}
+
+pub fn typUpdate(self: Check) Typ.Update {
+    return .{
+        .gpa = self.gpa,
+        .arena = self.arena,
+        .typ_memo = self.typ_memo,
+    };
+}
+
 pub fn fun(self: Check, header: *const Item.Fun.Header) Fun {
     return .{
         .arena = self.arena,
@@ -98,6 +115,7 @@ pub fn fun(self: Check, header: *const Item.Fun.Header) Fun {
         .s = self.s,
         .loops_nested = self.loops_nested,
         .header = header,
+        .typ_memo = self.typ_memo,
     };
 }
 

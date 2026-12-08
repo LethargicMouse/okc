@@ -123,7 +123,7 @@ pub fn parsePrior(ctx: *Parser, prior: u8, mode: Parser.Mode) error{
     return res;
 }
 
-fn parsePar(ctx: *Parser) !Expr {
+fn parsePar(ctx: *Parser) Parser.Error!Expr {
     const start = Location.get(ctx);
     try ctx.expect(.parl, .quiet);
     var expr: Expr = try .parse(ctx, .loud);
@@ -133,7 +133,7 @@ fn parsePar(ctx: *Parser) !Expr {
     return expr;
 }
 
-pub fn parse(ctx: *Parser, mode: Parser.Mode) !Expr {
+pub fn parse(ctx: *Parser, mode: Parser.Mode) Parser.Error!Expr {
     return parsePrior(ctx, 0, mode);
 }
 
@@ -251,7 +251,7 @@ pub fn genConst(self: Expr, ctx: *Codegen) error{ OutOfMemory, WriteFailed }!Typ
     }
 }
 
-pub fn genInt(self: Expr, ctx: *Codegen) !u64 {
+pub fn genInt(self: Expr, ctx: *Codegen) Codegen.Error!u64 {
     switch (self.kind) {
         .field => |field| {
             // it is enum
@@ -305,7 +305,7 @@ fn checkComptime(self: Expr, failer: *Failer) void {
     }
 }
 
-pub fn checkConst(self: *Expr, hint: Expr.Hint, ctx: Check) !Typ {
+pub fn checkConst(self: *Expr, hint: Expr.Hint, ctx: Check) Check.Error!Typ {
     const info = try self.check(hint, ctx.fun(&.fake));
     self.checkComptime(&ctx.s.failer);
     return info.typ;
@@ -331,7 +331,7 @@ pub fn check(self: *Expr, hint: Expr.Hint, ctx: Check.Fun) Check.Error!Expr.Info
         .array => |*array| array.check(hint.typ, ctx),
         .struc => |*struc| struc.check(self.location, hint.typ, ctx),
         .int => |*int| int.check(),
-        .str => Str.check(ctx.arena),
+        .str => Str.check(ctx.global()),
         .vari => |*vari| vari.check(
             self.location,
             if (hint.mutable) .mutable else .constant,
@@ -365,7 +365,7 @@ pub const Checked = struct {
     expr: *Expr,
 };
 
-pub fn markMutable(self: Expr, ctx: Check) !void {
+pub fn markMutable(self: Expr, ctx: Check) Check.Error!void {
     switch (self.kind) {
         .vari => |vari| try vari.markMutable(ctx),
         else => {},

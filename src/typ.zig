@@ -1,5 +1,7 @@
 const std = @import("std");
 const debug = std.debug;
+const Allocator = std.mem.Allocator;
+const ArenaAllocator = std.heap.ArenaAllocator;
 
 const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
@@ -36,7 +38,11 @@ pub const Typ = union(enum) {
     pub const Ptr = @import("typ/Ptr.zig");
     pub const Slice = @import("typ/Slice.zig");
 
-    pub var memo: Memo(Typ) = undefined;
+    pub const Update = struct {
+        gpa: Allocator,
+        arena: *ArenaAllocator,
+        typ_memo: *Memo(Typ),
+    };
 
     pub fn parseVerbal(ctx: *Parser) error{ OutOfMemory, ParseFailed }!Typ {
         const location = Location.get(ctx);
@@ -44,7 +50,7 @@ pub const Typ = union(enum) {
         return Typ.fromName(name, location);
     }
 
-    pub fn getLayout(self: Typ, ctx: *Codegen) !Layout {
+    pub fn getLayout(self: Typ, ctx: *Codegen) Codegen.Error!Layout {
         std.log.debug("get layout of `{f}`", .{self});
         switch (self) {
             .prime => |prime| return prime.getLayout(),
@@ -86,16 +92,16 @@ pub const Typ = union(enum) {
         };
     }
 
-    fn parseNever(ctx: *Parser) !Typ {
+    fn parseNever(ctx: *Parser) Parser.Error!Typ {
         try ctx.expect(.bang, .quiet);
         return .never;
     }
 
-    pub fn solve(self: Typ, gpa: std.mem.Allocator, arena: *std.heap.ArenaAllocator) error{OutOfMemory}!Typ {
+    pub fn solve(self: Typ, ctx: Update) error{OutOfMemory}!Typ {
         if (self == .lazy) {
-            return self.lazy.typ.solve(gpa, arena);
+            return self.lazy.typ.solve(ctx);
         }
-        return self.updateRec(solve, .{ gpa, arena }, gpa, arena);
+        return self.updateRec(solve, ctx);
     }
 
     pub fn getFun(self: Typ, location: Location, failer: *Failer) ?Typ.Fun {
@@ -115,13 +121,7 @@ pub const Typ = union(enum) {
             unreachable;
         }
         if (self == .loc_name) {
-            const res = try updateRec(
-                .{ .name = self.loc_name.bare },
-                check,
-                .{ctx},
-                ctx.gpa,
-                ctx.arena,
-            );
+            const res = try updateRec(.{ .name = self.loc_name.bare }, check, ctx);
             if (try Item.TypDecl.checkTyped(.{
                 .bare = res.name,
                 .location = self.loc_name.location,
@@ -131,7 +131,7 @@ pub const Typ = union(enum) {
             debug.assert(res != .loc_name);
             return res;
         }
-        const res = try self.updateRec(check, .{ctx}, ctx.gpa, ctx.arena);
+        const res = try self.updateRec(check, ctx);
         debug.assert(res != .loc_name);
         return res;
     }
@@ -142,7 +142,7 @@ pub const Typ = union(enum) {
                 return resolved;
             }
         }
-        return self.updateRec(resolve, .{ctx}, ctx.gpa, ctx.arena);
+        return self.updateRec(resolve, ctx);
     }
 
     pub fn fromName(name: []const u8, location: Location) Typ {
@@ -387,53 +387,52 @@ pub const Typ = union(enum) {
         passive,
     };
 
-    fn updateRec(
-        self: Typ,
-        fun: anytype,
-        args: anytype,
-        gpa: std.mem.Allocator,
-        arena: *std.heap.ArenaAllocator,
-    ) !Typ {
+    pub fn UpdateError(fun: anytype) type {
+        return @typeInfo(@typeInfo(@TypeOf(fun)).@"fn".return_type.?).error_union.error_set ||
+            error{OutOfMemory};
+    }
+
+    fn updateRec(self: Typ, fun: anytype, ctx: anytype) !Typ {
         switch (self) {
             .array => |array| {
-                const new = try @call(.auto, fun, .{array.typ.*} ++ args);
+                const new = try fun(array.typ.*, ctx);
                 return .{ .array = .{
-                    .typ = try memo.box(new, arena),
+                    .typ = try ctx.typ_memo.box(new, ctx.arena),
                     .index = array.index,
                 } };
             },
             .fun => |fun_typ| {
-                const params = try gpa.alloc(Typ, fun_typ.params.len);
-                defer gpa.free(params);
+                const params = try ctx.gpa.alloc(Typ, fun_typ.params.len);
+                defer ctx.gpa.free(params);
                 for (params, fun_typ.params) |*target, param| {
-                    target.* = try @call(.auto, fun, .{param} ++ args);
+                    target.* = try fun(param, ctx);
                 }
-                const new = try @call(.auto, fun, .{fun_typ.ret_typ.*} ++ args);
+                const new = try fun(fun_typ.ret_typ.*, ctx);
                 return .{ .fun = .{
-                    .params = try memo.save(params, arena),
-                    .ret_typ = try memo.box(new, arena),
+                    .params = try ctx.typ_memo.save(params, ctx.arena),
+                    .ret_typ = try ctx.typ_memo.box(new, ctx.arena),
                     .context = fun_typ.context,
                 } };
             },
-            .name => |name| return .{ .name = try name.updateGenerics(fun, args, gpa, arena) },
+            .name => |name| return .{ .name = try name.updateGenerics(fun, ctx) },
             .ptr => |ptr| {
-                const new = try @call(.auto, fun, .{ptr.typ.*} ++ args);
+                const new = try fun(ptr.typ.*, ctx);
                 return .{ .ptr = .{
-                    .typ = try memo.box(new, arena),
+                    .typ = try ctx.typ_memo.box(new, ctx.arena),
                     .mutable = ptr.mutable,
                 } };
             },
             .slice => |slice| {
-                const new = try @call(.auto, fun, .{slice.typ.*} ++ args);
+                const new = try fun(slice.typ.*, ctx);
                 return .{ .slice = .{
-                    .typ = try memo.box(new, arena),
+                    .typ = try ctx.typ_memo.box(new, ctx.arena),
                     .sized = slice.sized,
                     .mutable = slice.mutable,
                 } };
             },
             .maybe => |maybe| {
-                const new = try @call(.auto, fun, .{maybe.typ.*} ++ args);
-                return .{ .maybe = .{ .typ = try memo.box(new, arena) } };
+                const new = try fun(maybe.typ.*, ctx);
+                return .{ .maybe = .{ .typ = try ctx.typ_memo.box(new, ctx.arena) } };
             },
             .loc_name => unreachable,
             .any, .err, .prime, .int, .lazy, .typ, .never => return self,
@@ -447,6 +446,7 @@ pub const Typ = union(enum) {
     pub const Resolve = struct {
         gpa: std.mem.Allocator,
         arena: *std.heap.ArenaAllocator,
+        typ_memo: *Memo(Typ),
         map: std.StringHashMap(Typ),
     };
 };

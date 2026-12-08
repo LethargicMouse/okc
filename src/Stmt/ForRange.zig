@@ -14,7 +14,7 @@ vari_location: Location,
 
 const ForRange = @This();
 
-pub fn gen(self: ForRange, ctx: *Codegen) !void {
+pub fn gen(self: ForRange, ctx: *Codegen) Codegen.Error!void {
     // int i = start
     try Stmt.Declare.Named.gen(.{
         .name = self.vari,
@@ -56,7 +56,7 @@ pub fn gen(self: ForRange, ctx: *Codegen) !void {
     try Stmt.Branch.uncond(start_label, end_label, ctx);
 }
 
-pub fn check(self: *ForRange, ctx: Check.Fun) !Stmt.ControlFlow {
+pub fn check(self: *ForRange, ctx: Check.Fun) Check.Error!Stmt.ControlFlow {
     var start = try self.start.check(.{}, ctx);
     if (!start.typ.isNumber()) {
         ctx.s.failer.wrongTyp(self.start.location, .int, start.typ);

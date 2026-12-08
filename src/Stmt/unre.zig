@@ -3,7 +3,7 @@ const Location = @import("../Location.zig");
 const Parser = @import("../Parser.zig");
 const Stmt = @import("../Stmt.zig");
 
-pub fn parseStmt(ctx: *Parser) !Stmt {
+pub fn parseStmt(ctx: *Parser) Parser.Error!Stmt {
     const location = Location.get(ctx);
     try ctx.expect(.unre, .quiet);
     try ctx.expect(.semi, .loud);
@@ -13,6 +13,6 @@ pub fn parseStmt(ctx: *Parser) !Stmt {
     };
 }
 
-pub fn gen(ctx: *Codegen) !void {
+pub fn gen(ctx: *Codegen) Codegen.Error!void {
     try ctx.buffer.appendSlice(ctx.gpa, "\n  unreachable");
 }

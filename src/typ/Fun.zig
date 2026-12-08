@@ -1,4 +1,5 @@
 const std = @import("std");
+const Writer = std.Io.Writer;
 
 const Parser = @import("../Parser.zig");
 const Typ = @import("../typ.zig").Typ;
@@ -8,20 +9,22 @@ params: []const Typ,
 context: []Item.Fun.Param = &.{},
 ret_typ: *const Typ,
 
-pub fn parseTyp(ctx: *Parser) !Typ {
+const Fun = @This();
+
+pub fn parseTyp(ctx: *Parser) Parser.Error!Typ {
     try ctx.expect(.fun, .quiet);
     try ctx.expect(.parl, .loud);
     const params = try ctx.sep(Typ.parse, .{});
     try ctx.expect(.parr, .loud);
     const ret_typ: Typ = try .parse(ctx);
-    const ptr = try Typ.memo.box(ret_typ, ctx.arena);
+    const ptr = try ctx.typ_memo.box(ret_typ, ctx.arena);
     return .{ .fun = .{
         .params = params,
         .ret_typ = ptr,
     } };
 }
 
-pub fn eql(a: @This(), b: @This()) bool {
+pub fn eql(a: Fun, b: Fun) bool {
     if (a.ret_typ != b.ret_typ) {
         return false;
     }
@@ -33,14 +36,14 @@ pub fn eql(a: @This(), b: @This()) bool {
     return true;
 }
 
-pub fn hashIn(self: @This(), hasher: *std.hash.Wyhash) void {
+pub fn hashIn(self: Fun, hasher: *std.hash.Wyhash) void {
     for (self.params) |param| {
         param.hashIn(hasher);
     }
     self.ret_typ.hashIn(hasher);
 }
 
-pub fn format(self: @This(), writer: *std.Io.Writer) !void {
+pub fn format(self: Fun, writer: *Writer) Writer.Error!void {
     try writer.writeAll("fn(");
     if (self.params.len != 0) {
         try self.params[0].format(writer);

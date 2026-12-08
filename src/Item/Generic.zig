@@ -5,7 +5,7 @@ const Parser = @import("../Parser.zig");
 name: []const u8,
 location: Location,
 
-pub fn parse(ctx: *Parser) !Item.Generic {
+pub fn parse(ctx: *Parser) Parser.Error!Item.Generic {
     const location = Location.get(ctx);
     const name = try ctx.parseName(.loud);
     return .{

@@ -1,5 +1,3 @@
-const std = @import("std");
-
 const Codegen = @import("../Codegen.zig");
 const Typ = @import("../typ.zig").Typ;
 const Val = @import("../val.zig").Val;
@@ -7,7 +5,9 @@ const Val = @import("../val.zig").Val;
 val: Val,
 inner_typ: Typ,
 
-pub fn genGEPIB(self: @This(), index: Val.Typed, ctx: *Codegen) !u32 {
+const Ref = @This();
+
+pub fn genGEPIB(self: Ref, index: Val.Typed, ctx: *Codegen) Codegen.Error!u32 {
     const tmp = ctx.counter.next();
     try ctx.buffer.print(
         ctx.gpa,
@@ -17,7 +17,7 @@ pub fn genGEPIB(self: @This(), index: Val.Typed, ctx: *Codegen) !u32 {
     return tmp;
 }
 
-pub fn loadTag(self: @This(), ctx: *Codegen) !u32 {
+pub fn loadTag(self: Ref, ctx: *Codegen) Codegen.Error!u32 {
     const tag_ptr = try self.genGEPIB(.int(0), ctx);
     const tag_ref: Val.Ref = .{
         .inner_typ = .{ .prime = .i32 },
@@ -26,7 +26,7 @@ pub fn loadTag(self: @This(), ctx: *Codegen) !u32 {
     return tag_ref.load(ctx);
 }
 
-pub fn load(self: @This(), ctx: *Codegen) !u32 {
+pub fn load(self: Ref, ctx: *Codegen) Codegen.Error!u32 {
     const res = ctx.counter.next();
     try ctx.buffer.print(
         ctx.gpa,
@@ -36,7 +36,7 @@ pub fn load(self: @This(), ctx: *Codegen) !u32 {
     return res;
 }
 
-pub fn loadTypVal(self: @This(), ctx: *Codegen) !Val.Typed {
+pub fn loadTypVal(self: Ref, ctx: *Codegen) Codegen.Error!Val.Typed {
     const tmp = try self.load(ctx);
     return .{
         .typ = self.inner_typ,
@@ -44,10 +44,10 @@ pub fn loadTypVal(self: @This(), ctx: *Codegen) !Val.Typed {
     };
 }
 
-pub fn toPtrTypVal(self: @This(), arena: *std.heap.ArenaAllocator) !Val.Typed {
+pub fn toPtrTypVal(self: Ref, ctx: *Codegen) Codegen.Error!Val.Typed {
     return .{
         .typ = .{ .ptr = .{
-            .typ = try Typ.memo.box(self.inner_typ, arena),
+            .typ = try ctx.typ_memo.box(self.inner_typ, ctx.arena),
             .mutable = false,
         } },
         .bare = self.val,

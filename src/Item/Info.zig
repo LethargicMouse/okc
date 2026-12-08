@@ -35,7 +35,7 @@ pub const Kind = union(enum) {
 
 const Info = @This();
 
-pub fn reg(self: Info, ctx: Check) !void {
+pub fn reg(self: Info, ctx: Check) Check.Error!void {
     if (try Item.Info.getNamed(self.name, ctx)) |prev| {
         ctx.s.failer.alreadyDeclared(self.location, self.name, prev.location);
     } else if (ctx.scope) |scope| {
@@ -57,7 +57,7 @@ pub fn getTypDecl(
     self: Info,
     typ: Typ.Name,
     ctx: Check,
-) !?Item.TypDecl.Info {
+) Check.Error!?Item.TypDecl.Info {
     log.debug(
         "getTypDecl {f} scope {x} mod {s}",
         .{ typ, Scope.debugId(ctx.scope), Module.getName(ctx) },
