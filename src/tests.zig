@@ -1,20 +1,24 @@
 const std = @import("std");
+const fmt = std.fmt;
+const testing = std.testing;
+const process = std.process;
 
 const main = @import("main.zig");
 
 fn testFileCode(comptime name: []const u8, output: []const u8, code: u8) !void {
-    const ok_path = std.fmt.comptimePrint("examples/{s}.ok", .{name});
-    try main.compile(std.testing.io, std.testing.allocator, ok_path);
+    const ok_path = fmt.comptimePrint("examples/{s}.ok", .{name});
+    try main.compile(testing.io, testing.allocator, ok_path);
 
-    const run_res = try std.process.run(
-        std.testing.allocator,
-        std.testing.io,
+    const run_res = try process.run(
+        testing.allocator,
+        testing.io,
         .{ .argv = &.{main.out_path} },
     );
-    defer std.testing.allocator.free(run_res.stdout);
-    defer std.testing.allocator.free(run_res.stderr);
-    try std.testing.expectEqual(run_res.term.exited, code);
-    try std.testing.expectEqualStrings(output, run_res.stdout);
+    defer testing.allocator.free(run_res.stdout);
+    defer testing.allocator.free(run_res.stderr);
+
+    try testing.expectEqual(run_res.term.exited, code);
+    try testing.expectEqualStrings(output, run_res.stdout);
 }
 
 fn testFile(comptime name: []const u8, output: []const u8) !void {
@@ -101,7 +105,7 @@ test "Struct.ok" {
 }
 
 test "Raw_Term.ok" {
-    try main.compile(std.testing.io, std.testing.allocator, "examples/Raw_Term.ok");
+    try main.compile(testing.io, testing.allocator, "examples/Raw_Term.ok");
 }
 
 test "Nest_Ret.ok" {
@@ -212,6 +216,6 @@ test "Context.ok" {
     try testFileCode("Context", "fatal: can't launch rockets cuz I'm not evil\n", 1);
 }
 
-test "Std.ok" {
+test "ok" {
     try testFile("../Std_Test", "hello world\none two three build/out\n");
 }

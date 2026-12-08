@@ -56,7 +56,7 @@ pub fn gen(self: ForRange, ctx: *Codegen) Codegen.Error!void {
     try Stmt.Branch.uncond(start_label, end_label, ctx);
 }
 
-pub fn check(self: *ForRange, ctx: Check.Fun) Check.Error!Stmt.ControlFlow {
+pub fn check(self: *ForRange, ctx: Check) Check.Error!Stmt.ControlFlow {
     var start = try self.start.check(.{}, ctx);
     if (!start.typ.isNumber()) {
         ctx.s.failer.wrongTyp(self.start.location, .int, start.typ);
@@ -65,11 +65,11 @@ pub fn check(self: *ForRange, ctx: Check.Fun) Check.Error!Stmt.ControlFlow {
     const end = try self.end.check(.{}, ctx);
     const typ = end.typ.unify(start.typ, self.end.location, &ctx.s.failer);
     var scope = Scope.init(ctx.gpa, ctx.scope);
-    defer scope.deinit(ctx.global());
+    defer scope.deinit(ctx);
     try Stmt.Declare.Info.reg(.{
         .typ = typ,
         .mutable = false,
         .can_be_mutable = false,
-    }, self.vari, self.vari_location, ctx.global().inScope(&scope));
+    }, self.vari, self.vari_location, ctx.inScope(&scope));
     return self.body.checkLoop(ctx.inScope(&scope));
 }

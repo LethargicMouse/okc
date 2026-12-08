@@ -39,7 +39,7 @@ pub fn parseStmt(ctx: *Parser) Parser.Error!Stmt {
     }
 }
 
-pub fn check(self: *Stmt.Expr, ctx: Check.Fun) Check.Error!Stmt.ControlFlow {
+pub fn check(self: *Stmt.Expr, ctx: Check) Check.Error!Stmt.ControlFlow {
     // no type hints to disallow `undefined;`
     const info = try self.expr.check(.{}, ctx);
     const typ = info.typ.unify(.{ .prime = .void }, self.expr.location, &ctx.s.failer);

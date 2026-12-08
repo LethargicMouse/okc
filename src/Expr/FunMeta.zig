@@ -22,7 +22,7 @@ pub fn gen(self: FunMeta, fun_name: []const u8, ctx: *Codegen) Codegen.Error!Val
     }
     var name = Typ.Name{
         .name = fun_name,
-        .generics = try ctx.typ_memo.save(generics, ctx.arena),
+        .generics = try ctx.typ_memo.save(generics, ctx.gpa, ctx.arena),
     };
     if (ctx.module.items.get(fun_name).? == .ext_fun) {
         name.generics = &.{};
@@ -60,8 +60,8 @@ pub fn fillFromHeader(
     }
     const ret_typ = try header.ret_typ.resolve(ctx.typResolve(resolve_map));
     self.typ = .{
-        .params = try ctx.typ_memo.save(params, ctx.arena),
-        .ret_typ = try ctx.typ_memo.box(ret_typ, ctx.arena),
+        .params = try ctx.typ_memo.save(params, ctx.gpa, ctx.arena),
+        .ret_typ = try ctx.typ_memo.box(ret_typ, ctx.gpa, ctx.arena),
         .context = header.context,
     };
     std.log.debug("got fun ref {f}", .{self.typ});

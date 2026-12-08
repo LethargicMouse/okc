@@ -38,7 +38,7 @@ pub fn updateGenerics(self: Name, fun: anytype, ctx: anytype) Typ.UpdateError(fu
     }
     return .{
         .name = self.name,
-        .generics = try ctx.typ_memo.save(generics, ctx.arena),
+        .generics = try ctx.typ_memo.save(generics, ctx.gpa, ctx.arena),
     };
 }
 

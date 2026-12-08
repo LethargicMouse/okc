@@ -21,6 +21,7 @@ loops_nested: u16 = 0,
 scope: ?*Scope = null,
 s: *State, // zlinter-disable-current-line field_naming
 typ_memo: *Memo(Typ),
+header: *const Item.Fun.Header = undefined,
 
 pub const State = struct {
     failer: Failer = .{},
@@ -40,56 +41,21 @@ pub const State = struct {
     }
 };
 
-pub const Fun = struct {
-    io: Io,
-    gpa: Allocator,
-    arena: *ArenaAllocator,
-    program: *Program,
-    root: []const u8,
-    mod_id: usize,
-    loops_nested: u16,
-    scope: ?*Scope,
-    s: *State, // zlinter-disable-current-line field_naming
-    header: *const Item.Fun.Header,
-    typ_memo: *Memo(Typ),
-
-    pub fn inScope(self: Fun, scope: *Scope) Fun {
-        var res = self;
-        res.scope = scope;
-        return res;
-    }
-
-    pub fn withLayer(self: Fun, layer: ?u15) Fun {
-        var res = self;
-        res.layer = layer;
-        return res;
-    }
-
-    pub fn global(self: Fun) Check {
-        return .{
-            .typ_memo = self.typ_memo,
-            .io = self.io,
-            .gpa = self.gpa,
-            .arena = self.arena,
-            .program = self.program,
-            .scope = self.scope,
-            .root = self.root,
-            .mod_id = self.mod_id,
-            .loops_nested = self.loops_nested,
-            .s = self.s,
-        };
-    }
-
-    pub fn inLoop(self: Fun) Fun {
-        var res = self;
-        res.loops_nested += 1;
-        return res;
-    }
-};
-
 pub const Error = error{ OutOfMemory, Handled };
 
 const Check = @This();
+
+pub fn inFun(self: Check, header: *const Item.Fun.Header) Check {
+    var res = self;
+    res.header = header;
+    return res;
+}
+
+pub fn inLoop(self: Check) Check {
+    var res = self;
+    res.loops_nested += 1;
+    return res;
+}
 
 pub fn typResolve(self: Check, map: std.StringHashMap(Typ)) Typ.Resolve {
     return .{ .gpa = self.gpa, .arena = self.arena, .typ_memo = self.typ_memo, .map = map };
@@ -99,22 +65,6 @@ pub fn typUpdate(self: Check) Typ.Update {
     return .{
         .gpa = self.gpa,
         .arena = self.arena,
-        .typ_memo = self.typ_memo,
-    };
-}
-
-pub fn fun(self: Check, header: *const Item.Fun.Header) Fun {
-    return .{
-        .arena = self.arena,
-        .gpa = self.gpa,
-        .io = self.io,
-        .scope = self.scope,
-        .mod_id = self.mod_id,
-        .program = self.program,
-        .root = self.root,
-        .s = self.s,
-        .loops_nested = self.loops_nested,
-        .header = header,
         .typ_memo = self.typ_memo,
     };
 }

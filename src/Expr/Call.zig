@@ -17,7 +17,7 @@ pub fn parsePostfix(ctx: *Parser) Parser.Error!Expr.Postfix {
     return .{ .kind = .{ .call = call }, .location = ctx.tmp_location };
 }
 
-pub fn check(self: *Call, hint: Typ, ctx: Check.Fun) Check.Error!Expr.Info {
+pub fn check(self: *Call, hint: Typ, ctx: Check) Check.Error!Expr.Info {
     const callee = try self.expr.check(.{}, ctx);
     return self.postfix.apply(null, callee.typ).check(hint, self.expr.location, ctx);
 }

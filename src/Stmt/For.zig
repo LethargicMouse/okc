@@ -95,7 +95,7 @@ pub fn gen(self: For, ctx: *Codegen) Codegen.Error!void {
     try Stmt.Branch.uncond(start_label, end_label, ctx);
 }
 
-pub fn check(self: *For, ctx: Check.Fun) Check.Error!Stmt.ControlFlow {
+pub fn check(self: *For, ctx: Check) Check.Error!Stmt.ControlFlow {
     const info = try self.expr.check(.{}, ctx);
     const elem_info = info.getElem(self.expr.location, &ctx.s.failer) orelse Expr.Info{
         .typ = .err,
@@ -105,8 +105,8 @@ pub fn check(self: *For, ctx: Check.Fun) Check.Error!Stmt.ControlFlow {
         .typ = elem_info.typ,
         .mutable = false,
         .can_be_mutable = false,
-    }, self.vari, self.vari_location, ctx.global());
+    }, self.vari, self.vari_location, ctx);
     var scope = Scope.init(ctx.gpa, ctx.scope);
-    defer scope.deinit(ctx.global());
+    defer scope.deinit(ctx);
     return self.body.checkLoop(ctx.inScope(&scope));
 }

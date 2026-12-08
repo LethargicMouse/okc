@@ -82,7 +82,7 @@ pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!Val.Typed {
     return ref.loadTypVal(ctx);
 }
 
-pub fn check(self: *@This(), location: Location, ctx: Check.Fun) Check.Error!Expr.Info {
+pub fn check(self: *@This(), location: Location, ctx: Check) Check.Error!Expr.Info {
     const info = try self.expr.check(.{}, ctx);
     const index = try self.index.check(.{}, ctx);
     const expected: Typ = switch (info.typ.normalise()) {

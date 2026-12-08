@@ -1,4 +1,5 @@
 const std = @import("std");
+const assert = std.debug.assert;
 
 const Typ = @import("../typ.zig").Typ;
 const Val = @import("../val.zig").Val;
@@ -17,7 +18,7 @@ pub fn gen(self: Int) Val.Typed {
 }
 
 pub fn check(self: *Int) Expr.Info {
-    std.debug.assert(self.typ == .int);
+    assert(self.typ == .int);
     return .{
         .typ = .{ .lazy = .from(&self.typ) },
         .mutable = false,

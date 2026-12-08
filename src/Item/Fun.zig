@@ -132,7 +132,7 @@ pub fn check(
             .can_be_mutable = false,
         }, param.name, param.location, ctx.inScope(&scope));
     }
-    const control_flow = try self.body.check(ctx.inScope(&scope).fun(&self.header));
+    const control_flow = try self.body.check(ctx.inScope(&scope).inFun(&self.header));
     if (@backingInt(control_flow) < @backingInt(Stmt.ControlFlow.ret) and
         !self.header.ret_typ.isVoid() and
         self.header.ret_typ != .never)

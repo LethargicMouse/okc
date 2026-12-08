@@ -69,14 +69,14 @@ pub fn parse(ctx: *Parser) error{ OutOfMemory, ParseFailed }!@This() {
     };
 }
 
-pub fn check(self: *@This(), ctx: Check.Fun) Check.Error!ControlFlow {
+pub fn check(self: *@This(), ctx: Check) Check.Error!ControlFlow {
     return switch (self.kind) {
         .deferr => |deferr| try deferr.check(ctx),
         .swi => |*swi| swi.check(ctx),
         .for_range => |*forr| forr.check(ctx),
         .forr => |*forr| forr.check(ctx),
         .unre => .never,
-        .brek => brek.check(self.location, ctx.global()),
+        .brek => brek.check(self.location, ctx),
         .ret => |*ret| ret.check(self.location, ctx),
         .expr => |*expr| expr.check(ctx),
         .declare => |*named| named.check(self.location, ctx),

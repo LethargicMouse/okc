@@ -1,4 +1,10 @@
 const std = @import("std");
+const StringHashMap = std.StringHashMap;
+const mem = std.mem;
+const Wyhash = std.hash.Wyhash;
+const meta = std.meta;
+const Writer = std.Io.Writer;
+const log = std.log;
 const debug = std.debug;
 const Allocator = std.mem.Allocator;
 const ArenaAllocator = std.heap.ArenaAllocator;
@@ -51,7 +57,7 @@ pub const Typ = union(enum) {
     }
 
     pub fn getLayout(self: Typ, ctx: *Codegen) Codegen.Error!Layout {
-        std.log.debug("get layout of `{f}`", .{self});
+        log.debug("get layout of `{f}`", .{self});
         switch (self) {
             .prime => |prime| return prime.getLayout(),
             .array => |array| {
@@ -116,7 +122,7 @@ pub const Typ = union(enum) {
     }
 
     pub fn check(self: Typ, ctx: Check) Check.Error!Typ {
-        std.log.debug("Typ.check {f}", .{self});
+        log.debug("Typ.check {f}", .{self});
         if (self == .name) {
             unreachable;
         }
@@ -146,7 +152,7 @@ pub const Typ = union(enum) {
     }
 
     pub fn fromName(name: []const u8, location: Location) Typ {
-        if (std.meta.stringToEnum(Prime, name)) |prime| {
+        if (meta.stringToEnum(Prime, name)) |prime| {
             return .{ .prime = prime };
         }
         return .{ .loc_name = .{
@@ -173,7 +179,7 @@ pub const Typ = union(enum) {
         };
     }
 
-    pub fn hashIn(self: Typ, hasher: *std.hash.Wyhash) void {
+    pub fn hashIn(self: Typ, hasher: *Wyhash) void {
         hasher.update(&.{@backingInt(self)});
         switch (self) {
             .loc_name => |located| located.location.hashIn(hasher),
@@ -182,14 +188,14 @@ pub const Typ = union(enum) {
             .fun => |fun| fun.hashIn(hasher),
             .ptr => |ptr| ptr.hashIn(hasher),
             .array => |array| array.hashIn(hasher),
-            .lazy => |inner| hasher.update(std.mem.asBytes(&inner)),
+            .lazy => |inner| hasher.update(mem.asBytes(&inner)),
             .slice => |slice| slice.hashIn(hasher),
             .maybe => |maybe| maybe.hashIn(hasher),
             .any, .err, .int, .typ, .never => {},
         }
     }
 
-    pub fn format(self: Typ, writer: *std.Io.Writer) std.Io.Writer.Error!void {
+    pub fn format(self: Typ, writer: *Writer) Writer.Error!void {
         switch (self) {
             .maybe => |maybe| try maybe.format(writer),
             .prime => |prime| try prime.format(writer),
@@ -231,7 +237,7 @@ pub const Typ = union(enum) {
 
     pub fn unify(b: Typ, a: Typ, location: Location, failer: *Failer) Typ {
         if (a.unifyOrNull(b, .active)) |typ| {
-            std.log.debug("==> {f}", .{typ});
+            log.debug("==> {f}", .{typ});
             return typ;
         }
         failer.wrongTyp(location, a, b);
@@ -244,15 +250,15 @@ pub const Typ = union(enum) {
             b.slice.typ.prime == .u8 and
             b.slice.sized)
         {
-            std.log.info("append `.ptr` to get C-style string\n", .{});
+            log.info("append `.ptr` to get C-style string\n", .{});
         } else if (a.isVoid()) {
-            std.log.info("prepend `_ =` to ignore value\n", .{});
+            log.info("prepend `_ =` to ignore value\n", .{});
         }
         return .err;
     }
 
     pub fn unifyOrNull(a: Typ, b: Typ, mode: UnifyMode) ?Typ {
-        std.log.debug("unify {f} vs {f}", .{ a, b });
+        log.debug("unify {f} vs {f}", .{ a, b });
         debug.assert(a != .loc_name);
         debug.assert(b != .loc_name);
         if (a.eql(b)) {
@@ -313,7 +319,7 @@ pub const Typ = union(enum) {
         }
         if (a == .name) {
             const bname = if (b == .name) b.name else return null;
-            if (!std.mem.eql(u8, a.name.name, bname.name)) {
+            if (!mem.eql(u8, a.name.name, bname.name)) {
                 return null;
             }
             for (a.name.generics, bname.generics) |ag, bg| {
@@ -397,7 +403,7 @@ pub const Typ = union(enum) {
             .array => |array| {
                 const new = try fun(array.typ.*, ctx);
                 return .{ .array = .{
-                    .typ = try ctx.typ_memo.box(new, ctx.arena),
+                    .typ = try ctx.typ_memo.box(new, ctx.gpa, ctx.arena),
                     .index = array.index,
                 } };
             },
@@ -409,8 +415,8 @@ pub const Typ = union(enum) {
                 }
                 const new = try fun(fun_typ.ret_typ.*, ctx);
                 return .{ .fun = .{
-                    .params = try ctx.typ_memo.save(params, ctx.arena),
-                    .ret_typ = try ctx.typ_memo.box(new, ctx.arena),
+                    .params = try ctx.typ_memo.save(params, ctx.gpa, ctx.arena),
+                    .ret_typ = try ctx.typ_memo.box(new, ctx.gpa, ctx.arena),
                     .context = fun_typ.context,
                 } };
             },
@@ -418,21 +424,21 @@ pub const Typ = union(enum) {
             .ptr => |ptr| {
                 const new = try fun(ptr.typ.*, ctx);
                 return .{ .ptr = .{
-                    .typ = try ctx.typ_memo.box(new, ctx.arena),
+                    .typ = try ctx.typ_memo.box(new, ctx.gpa, ctx.arena),
                     .mutable = ptr.mutable,
                 } };
             },
             .slice => |slice| {
                 const new = try fun(slice.typ.*, ctx);
                 return .{ .slice = .{
-                    .typ = try ctx.typ_memo.box(new, ctx.arena),
+                    .typ = try ctx.typ_memo.box(new, ctx.gpa, ctx.arena),
                     .sized = slice.sized,
                     .mutable = slice.mutable,
                 } };
             },
             .maybe => |maybe| {
                 const new = try fun(maybe.typ.*, ctx);
-                return .{ .maybe = .{ .typ = try ctx.typ_memo.box(new, ctx.arena) } };
+                return .{ .maybe = .{ .typ = try ctx.typ_memo.box(new, ctx.gpa, ctx.arena) } };
             },
             .loc_name => unreachable,
             .any, .err, .prime, .int, .lazy, .typ, .never => return self,
@@ -444,9 +450,9 @@ pub const Typ = union(enum) {
     }
 
     pub const Resolve = struct {
-        gpa: std.mem.Allocator,
-        arena: *std.heap.ArenaAllocator,
+        gpa: Allocator,
+        arena: *ArenaAllocator,
         typ_memo: *Memo(Typ),
-        map: std.StringHashMap(Typ),
+        map: StringHashMap(Typ),
     };
 };

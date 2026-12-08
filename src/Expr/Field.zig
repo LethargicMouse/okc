@@ -60,7 +60,7 @@ pub fn check(
     self: *@This(),
     location: Location,
     hint_mutable: bool,
-    ctx: Check.Fun,
+    ctx: Check,
 ) Check.Error!Expr.Info {
     var info = try self.expr.check(.{ .mutable = hint_mutable }, ctx);
     const err = Expr.Info{
@@ -84,7 +84,7 @@ pub fn check(
             .{ .name = .{ .name = name } },
             location,
             if (hint_mutable) .mutable else .constant,
-            ctx.global(),
+            ctx,
         );
     }
     std.log.debug("getting field of {f}", .{norm});
@@ -92,11 +92,11 @@ pub fn check(
         ctx.s.failer.noField(location, self.vari.name, norm);
         return err;
     };
-    const item = try Item.Info.getNamed(name.name, ctx.global()) orelse {
+    const item = try Item.Info.getNamed(name.name, ctx) orelse {
         ctx.s.failer.noField(location, self.vari.name, norm);
         return err;
     };
-    const struc = try item.getTypDecl(name, ctx.global()) orelse {
+    const struc = try item.getTypDecl(name, ctx) orelse {
         ctx.s.failer.noField(location, self.vari.name, norm);
         return err;
     };
@@ -111,7 +111,7 @@ pub fn check(
         try resolve_map.put(generic.name, typ);
     }
     return .{
-        .typ = try fiel.typ.resolve(ctx.global().typResolve(resolve_map)),
+        .typ = try fiel.typ.resolve(ctx.typResolve(resolve_map)),
         .mutable = info.mutable,
     };
 }

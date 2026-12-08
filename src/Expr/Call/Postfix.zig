@@ -21,7 +21,7 @@ pub const Applied = struct {
         self: Applied,
         hint: Typ,
         location: Location,
-        ctx: Check.Fun,
+        ctx: Check,
     ) Check.Error!Expr.Info {
         const fun = self.callee.getFun(location, &ctx.s.failer) orelse
             return self.b.checkBad(ctx);
@@ -33,11 +33,11 @@ pub const Applied = struct {
             var fstyp = first.info.typ;
             if (fun.params[0] == .ptr and first.info.typ != .ptr) {
                 fstyp = .{ .ptr = .{
-                    .typ = try ctx.typ_memo.box(first.info.typ, ctx.arena),
+                    .typ = try ctx.typ_memo.box(first.info.typ, ctx.gpa, ctx.arena),
                     .mutable = first.info.mutable,
                 } };
                 if (first.info.mutable) {
-                    try first.expr.markMutable(ctx.global());
+                    try first.expr.markMutable(ctx);
                     const ptr = try ctx.arena.allocator().create(Expr.Ptr);
                     ptr.* = .{ .expr = first.expr.* };
                     first.expr.kind = .{ .ptr = ptr };
@@ -78,7 +78,7 @@ pub const Applied = struct {
                 for (ctx.header.context) |outer| {
                     if (std.mem.eql(u8, outer.name, param.name)) {
                         _ = outer.typ.unify(param.typ, location, &ctx.s.failer);
-                        const item = try Item.Info.getNamed(outer.name, ctx.global());
+                        const item = try Item.Info.getNamed(outer.name, ctx);
                         item.?.used = true;
                         break;
                     }
@@ -184,7 +184,7 @@ pub fn gen(
     };
 }
 
-pub fn checkBad(self: Postfix, ctx: Check.Fun) Check.Error!Expr.Info {
+pub fn checkBad(self: Postfix, ctx: Check) Check.Error!Expr.Info {
     for (self.args) |*expr| _ = try expr.check(.{}, ctx);
     return .{ .typ = .err, .mutable = false };
 }

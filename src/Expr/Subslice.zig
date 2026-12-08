@@ -34,7 +34,7 @@ pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!Val.Typed {
     const len = try Expr.Binary.genOnVals(.sub, start.typ, end.bare, start.bare, ctx);
     var res = Val.Typed{
         .typ = .{ .slice = .{
-            .typ = try ctx.typ_memo.box(ptr_ref.inner_typ, ctx.arena),
+            .typ = try ctx.typ_memo.box(ptr_ref.inner_typ, ctx.gpa, ctx.arena),
             .sized = true,
             .mutable = false,
         } },
@@ -48,7 +48,7 @@ pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!Val.Typed {
     return res;
 }
 
-pub fn check(self: *@This(), location: Location, ctx: Check.Fun) Check.Error!Expr.Info {
+pub fn check(self: *@This(), location: Location, ctx: Check) Check.Error!Expr.Info {
     const info = try self.expr.check(.{}, ctx);
     const start = try self.start.check(.{}, ctx);
     _ = start.typ.unify(.{ .prime = .u64 }, self.start.location, &ctx.s.failer);
@@ -71,7 +71,7 @@ pub fn check(self: *@This(), location: Location, ctx: Check.Fun) Check.Error!Exp
             ctx.s.failer.fail(location, "cannot take slice of `{f}`", .{typ});
             return .{
                 .typ = .{ .slice = .{
-                    .typ = try ctx.typ_memo.box(.err, ctx.arena),
+                    .typ = try ctx.typ_memo.box(.err, ctx.gpa, ctx.arena),
                     .sized = true,
                     .mutable = true,
                 } },

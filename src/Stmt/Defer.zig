@@ -5,7 +5,7 @@ const Stmt = @import("../Stmt.zig");
 
 inner: *Stmt,
 
-pub fn check(self: @This(), ctx: Check.Fun) Check.Error!Stmt.ControlFlow {
+pub fn check(self: @This(), ctx: Check) Check.Error!Stmt.ControlFlow {
     const cflow = try self.inner.check(ctx);
     switch (cflow) {
         .cont => {},

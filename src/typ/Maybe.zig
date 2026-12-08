@@ -6,20 +6,22 @@ const Typ = @import("../typ.zig").Typ;
 
 typ: *const Typ,
 
+const Maybe = @This();
+
 pub fn parseTyp(ctx: *Parser) Parser.Error!Typ {
     try ctx.expect(.quest, .quiet);
     const typ = try Typ.parse(ctx);
-    return .{ .maybe = .{ .typ = try ctx.typ_memo.box(typ, ctx.arena) } };
+    return .{ .maybe = .{ .typ = try ctx.typ_memo.box(typ, ctx.gpa, ctx.arena) } };
 }
 
-pub fn eql(self: @This(), other: @This()) bool {
+pub fn eql(self: Maybe, other: Maybe) bool {
     return self.typ == other.typ;
 }
 
-pub fn hashIn(self: @This(), hash: *std.hash.Wyhash) void {
+pub fn hashIn(self: Maybe, hash: *std.hash.Wyhash) void {
     hash.update(std.mem.asBytes(&self.typ));
 }
 
-pub fn format(self: @This(), writer: *Writer) Writer.Error!void {
+pub fn format(self: Maybe, writer: *Writer) Writer.Error!void {
     try writer.print("?{f}", .{self.typ});
 }

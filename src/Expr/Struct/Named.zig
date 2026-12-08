@@ -6,6 +6,8 @@ const Parser = @import("../../Parser.zig");
 bare: Expr.Struct,
 name: []const u8,
 
+const Named = @This();
+
 pub fn parseExpr(ctx: *Parser) Parser.Error!Expr {
     const location = Location.get(ctx);
     const name = try ctx.parseName(.quiet);
@@ -19,6 +21,6 @@ pub fn parseExpr(ctx: *Parser) Parser.Error!Expr {
     };
 }
 
-pub fn check(self: *@This(), location: Location, ctx: Check.Fun) Check.Error!Expr.Info {
+pub fn check(self: *Named, location: Location, ctx: Check) Check.Error!Expr.Info {
     return self.bare.typed(.{ .name = self.name }).check(location, ctx);
 }

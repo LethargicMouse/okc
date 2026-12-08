@@ -30,13 +30,13 @@ pub fn check(
     struc_typ: Typ,
     decl_fields: std.StringHashMap(Item.TypDecl.Field.Info),
     resolve_map: std.StringHashMap(Typ),
-    ctx: Check.Fun,
+    ctx: Check,
 ) Check.Error!void {
     const f_decl = decl_fields.get(self.name) orelse {
         ctx.s.failer.noField(self.location, self.name, struc_typ);
         return;
     };
-    const decl_typ = try f_decl.typ.resolve(ctx.global().typResolve(resolve_map));
+    const decl_typ = try f_decl.typ.resolve(ctx.typResolve(resolve_map));
     const info = try self.expr.check(.{ .typ = decl_typ }, ctx);
     _ = info.typ.unify(decl_typ, self.expr.location, &ctx.s.failer);
 }

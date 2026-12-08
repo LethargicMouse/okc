@@ -28,7 +28,7 @@ counter: Counter = .init(),
 modules: std.StringHashMap(*Module.GenInfo),
 ast_modules: []const Module,
 mods_map: std.StringHashMap(usize),
-header: Item.Fun.Header = .fake,
+header: Item.Fun.Header = .empty,
 defers: std.ArrayList(*const Stmt) = .empty,
 typ_memo: *Memo(Typ),
 

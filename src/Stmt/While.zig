@@ -21,6 +21,6 @@ pub fn gen(self: While, ctx: *Codegen) Codegen.Error!void {
     try self.branch.gen(condition_label, .loop, ctx);
 }
 
-pub fn check(self: *While, ctx: Check.Fun) Check.Error!Stmt.ControlFlow {
+pub fn check(self: *While, ctx: Check) Check.Error!Stmt.ControlFlow {
     return try self.branch.check(.loop, ctx);
 }

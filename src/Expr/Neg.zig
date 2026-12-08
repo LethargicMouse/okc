@@ -20,7 +20,7 @@ pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!Val.Typed {
     };
 }
 
-pub fn check(self: *@This(), ctx: Check.Fun) Check.Error!Expr.Info {
+pub fn check(self: *@This(), ctx: Check) Check.Error!Expr.Info {
     var info = try self.expr.check(.{}, ctx);
     if (!info.typ.isNumber()) {
         ctx.s.failer.wrongTyp(self.expr.location, .int, info.typ);

@@ -56,7 +56,7 @@ fn unescape(self: Str, gpa: Allocator) Allocator.Error!Unescaped {
 
 pub fn gen(self: Str, ctx: *Codegen) Codegen.Error!Val.Typed {
     const info = try self.genDecl(ctx);
-    const ptr_u8 = try ctx.typ_memo.box(.{ .prime = .u8 }, ctx.arena);
+    const ptr_u8 = try ctx.typ_memo.box(.{ .prime = .u8 }, ctx.gpa, ctx.arena);
     var res = Val.Typed{
         .typ = .{ .slice = .{
             .typ = ptr_u8,
@@ -87,14 +87,14 @@ pub fn genConst(self: Str, ctx: *Codegen) Codegen.Error!Typ {
         .{ info.tmp, info.len },
     );
     return .{ .slice = .{
-        .typ = try ctx.typ_memo.box(.{ .prime = .u8 }, ctx.arena),
+        .typ = try ctx.typ_memo.box(.{ .prime = .u8 }, ctx.gpa, ctx.arena),
         .sized = true,
         .mutable = false,
     } };
 }
 
 pub fn check(ctx: Check) Check.Error!Expr.Info {
-    const ptr = try ctx.typ_memo.box(.{ .prime = .u8 }, ctx.arena);
+    const ptr = try ctx.typ_memo.box(.{ .prime = .u8 }, ctx.gpa, ctx.arena);
     return .{
         .typ = .{ .slice = .{
             .typ = ptr,

@@ -67,7 +67,7 @@ pub fn gen(self: Branch, end_label: u32, kind: Kind, ctx: *Codegen) Codegen.Erro
     }
 }
 
-pub fn check(self: *Branch, kind: Kind, ctx: Check.Fun) Check.Error!Stmt.ControlFlow {
+pub fn check(self: *Branch, kind: Kind, ctx: Check) Check.Error!Stmt.ControlFlow {
     const info = try self.condition.check(.{}, ctx);
     _ = info.typ.unify(.{ .prime = .bool }, self.condition.location, &ctx.s.failer);
     if (kind == .loop) {

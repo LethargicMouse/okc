@@ -106,7 +106,7 @@ pub fn check(
     self: *Struct,
     location: Location,
     hint: Typ,
-    ctx: Check.Fun,
+    ctx: Check,
 ) Check.Error!Expr.Info {
     const err = Expr.Info{
         .typ = .err,
@@ -137,7 +137,7 @@ fn checkSlice(
     self: *Struct,
     slice: Typ.Slice,
     location: Location,
-    ctx: Check.Fun,
+    ctx: Check,
 ) !Expr.Info {
     var was_ptr: ?*const Typ = null;
     var was_len = false;
@@ -153,7 +153,10 @@ fn checkSlice(
             } };
             const info = try field.expr.check(.{ .typ = expected }, ctx);
             const typ = info.typ.unify(expected, field.expr.location, &ctx.s.failer);
-            was_ptr = if (typ == .slice) typ.slice.typ else try ctx.typ_memo.box(.err, ctx.arena);
+            was_ptr = if (typ == .slice)
+                typ.slice.typ
+            else
+                try ctx.typ_memo.box(.err, ctx.gpa, ctx.arena);
         } else if (std.mem.eql(u8, field.name, "len")) {
             if (was_len) {
                 ctx.s.failer.newFieldSecond(field.location, field.name);

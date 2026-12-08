@@ -26,7 +26,7 @@ pub fn parseTyp(ctx: *Parser) Parser.Error!Typ {
     const index: Index = try .parse(ctx);
     try ctx.expect(.brar, .loud);
     const typ = try ctx.maybe(Typ.parse, .{}) orelse .any;
-    const ptr = try ctx.typ_memo.box(typ, ctx.arena);
+    const ptr = try ctx.typ_memo.box(typ, ctx.gpa, ctx.arena);
     return .{ .array = .{
         .index = index,
         .typ = ptr,

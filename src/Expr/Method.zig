@@ -41,7 +41,7 @@ pub fn gen(self: Method, ctx: *Codegen) Codegen.Error!Val.Typed {
     return self.postfix.gen(callee, first, ctx);
 }
 
-pub fn check(self: *Method, hint: Typ, ctx: Check.Fun) Check.Error!Expr.Info {
+pub fn check(self: *Method, hint: Typ, ctx: Check) Check.Error!Expr.Info {
     var caller = try self.expr.check(.{}, ctx);
     if (caller.typ == .err) {
         return self.postfix.checkBad(ctx);
@@ -59,7 +59,7 @@ pub fn check(self: *Method, hint: Typ, ctx: Check.Fun) Check.Error!Expr.Info {
     if (caller.typ == .ptr) {
         caller.typ = caller.typ.ptr.typ.*;
     }
-    const callee = try self.vari.checkIn(caller.typ, self.name_location, .constant, ctx.global());
+    const callee = try self.vari.checkIn(caller.typ, self.name_location, .constant, ctx);
     if (callee.typ != .err) {
         self.caller = caller.typ.name;
     }

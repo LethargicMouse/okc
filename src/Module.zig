@@ -116,7 +116,7 @@ pub fn gen(self: Module, name: []const u8, ctx: *Codegen) error{ WriteFailed, Ou
         .fun = .{
             .params = &.{.{ .name = .{ .name = "Args" } }},
             .context = &.{},
-            .ret_typ = try ctx.typ_memo.box(.{ .prime = .i32 }, ctx.arena),
+            .ret_typ = try ctx.typ_memo.box(.{ .prime = .i32 }, ctx.gpa, ctx.arena),
         },
     }, ctx);
     while (ctx.fun_queue.items.len != 0) {

@@ -20,7 +20,7 @@ pub fn parseTyp(ctx: *Parser) Parser.Error!Typ {
         mutable = false;
     };
     const typ: Typ = try .parse(ctx);
-    const ptr = try ctx.typ_memo.box(typ, ctx.arena);
+    const ptr = try ctx.typ_memo.box(typ, ctx.gpa, ctx.arena);
     return .{ .slice = .{
         .typ = ptr,
         .sized = sized,

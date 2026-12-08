@@ -15,19 +15,19 @@ const Typed = @This();
 pub fn check(
     self: Typed,
     location: Location,
-    ctx: Check.Fun,
+    ctx: Check,
 ) Check.Error!Expr.Info {
     std.log.debug("check struct expr of `{f}`", .{self.typ});
     const err = Expr.Info{
         .typ = .err,
         .mutable = false,
     };
-    const item = try Item.Info.getNamed(self.typ.name, ctx.global()) orelse {
-        ctx.s.failer.notDeclared(location, self.typ.name, Module.getName(ctx.global()));
+    const item = try Item.Info.getNamed(self.typ.name, ctx) orelse {
+        ctx.s.failer.notDeclared(location, self.typ.name, Module.getName(ctx));
         return err;
     };
     item.used = true;
-    const decl = try item.getTypDecl(self.typ, ctx.global()) orelse {
+    const decl = try item.getTypDecl(self.typ, ctx) orelse {
         ctx.s.failer.notCompound(location, self.typ);
         return err;
     };
@@ -62,7 +62,7 @@ pub fn check(
         }
     }
     self.bare.typ = Typ{ .name = .{
-        .generics = try ctx.typ_memo.save(generics, ctx.arena),
+        .generics = try ctx.typ_memo.save(generics, ctx.gpa, ctx.arena),
         .name = self.typ.name,
     } };
     return .{

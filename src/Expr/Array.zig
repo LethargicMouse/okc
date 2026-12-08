@@ -67,7 +67,7 @@ pub fn gen(self: Array, ctx: *Codegen) Codegen.Error!Val.Typed {
     inner_typ = try inner_typ.resolve(ctx.typResolve(ctx.resolve_map));
     var res = Val.Typed{
         .typ = .{ .array = .{
-            .typ = try ctx.typ_memo.box(inner_typ, ctx.arena),
+            .typ = try ctx.typ_memo.box(inner_typ, ctx.gpa, ctx.arena),
             .index = .{ .len = self.exprs.len },
         } },
         .bare = .undef,
@@ -81,7 +81,7 @@ pub fn gen(self: Array, ctx: *Codegen) Codegen.Error!Val.Typed {
 
 pub fn genConst(self: Array, ctx: *Codegen) Codegen.Error!Typ {
     const typ = Typ{ .array = .{
-        .typ = try ctx.typ_memo.box(self.typ, ctx.arena),
+        .typ = try ctx.typ_memo.box(self.typ, ctx.gpa, ctx.arena),
         .index = .{ .len = self.exprs.len },
     } };
     try ctx.buffer.print(ctx.gpa, "{f} [", .{Typ.LLPrinter{ .typ = typ }});
@@ -97,10 +97,10 @@ pub fn genConst(self: Array, ctx: *Codegen) Codegen.Error!Typ {
     return typ;
 }
 
-pub fn check(self: *Array, hint: Typ, ctx: Check.Fun) Check.Error!Expr.Info {
+pub fn check(self: *Array, hint: Typ, ctx: Check) Check.Error!Expr.Info {
     var inner_hint: Typ = .any;
     if (self.typ_hint) |typ| {
-        const checked = try typ.check(ctx.global());
+        const checked = try typ.check(ctx);
         self.typ = checked;
         inner_hint = checked;
     } else if (hint == .array) {
@@ -109,7 +109,7 @@ pub fn check(self: *Array, hint: Typ, ctx: Check.Fun) Check.Error!Expr.Info {
     if (self.exprs.len == 0) {
         return .{
             .typ = .{ .array = .{
-                .typ = try ctx.typ_memo.box(.{ .lazy = .from(&self.typ) }, ctx.arena),
+                .typ = try ctx.typ_memo.box(.{ .lazy = .from(&self.typ) }, ctx.gpa, ctx.arena),
                 .index = .{ .len = 0 },
             } },
             .mutable = true,
@@ -121,7 +121,7 @@ pub fn check(self: *Array, hint: Typ, ctx: Check.Fun) Check.Error!Expr.Info {
     }
     return .{
         .typ = .{ .array = .{
-            .typ = try ctx.typ_memo.box(self.typ, ctx.arena),
+            .typ = try ctx.typ_memo.box(self.typ, ctx.gpa, ctx.arena),
             .index = .{ .len = self.exprs.len },
         } },
         .mutable = false,
@@ -156,7 +156,7 @@ pub const Indexed = struct {
         return res;
     }
 
-    pub fn check(self: *Indexed, hint: Typ, location: Location, ctx: Check.Fun) Check.Error!Expr.Info {
+    pub fn check(self: *Indexed, hint: Typ, location: Location, ctx: Check) Check.Error!Expr.Info {
         var inner_typ: Typ = .any;
         var inner_hint: Typ = .any;
         var index_typ: Typ = .any;
@@ -190,7 +190,7 @@ pub const Indexed = struct {
             return .{ .typ = .err, .mutable = false };
         };
         self.typ = .{ .array = .{
-            .typ = try ctx.typ_memo.box(inner_typ, ctx.arena),
+            .typ = try ctx.typ_memo.box(inner_typ, ctx.gpa, ctx.arena),
             .index = .{ .enumm = name_typ.name },
         } };
         return .{

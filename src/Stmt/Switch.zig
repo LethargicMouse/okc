@@ -32,7 +32,7 @@ pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!void {
     try Stmt.Branch.uncond(end_label, end_label, ctx);
 }
 
-pub fn check(self: *@This(), ctx: Check.Fun) Check.Error!Stmt.ControlFlow {
+pub fn check(self: *@This(), ctx: Check) Check.Error!Stmt.ControlFlow {
     const expr = try self.expr.check(.{}, ctx);
     var res: Stmt.ControlFlow = .ret;
     for (self.branches) |branch| {

@@ -45,7 +45,7 @@ pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!void {
     try Stmt.Branch.uncond(end_label, end_label, ctx);
 }
 
-pub fn check(self: *@This(), ctx: Check.Fun) Check.Error!Stmt.ControlFlow {
+pub fn check(self: *@This(), ctx: Check) Check.Error!Stmt.ControlFlow {
     var res = try self.branch.check(.simple, ctx);
     for (self.else_ifs) |*branch| {
         const control_flow = try branch.check(.simple, ctx);

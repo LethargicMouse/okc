@@ -14,11 +14,11 @@ ret_typ: Typ,
 
 const Header = @This();
 
-pub const fake = Header{
+pub const empty = Header{
     .generics = &.{},
     .params = &.{},
     .context = &.{},
-    .ret_typ = .err,
+    .ret_typ = .any,
 };
 
 pub fn parse(ctx: *Parser, mode: Parser.Mode) Parser.Error!Item.Fun.Header {

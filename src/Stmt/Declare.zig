@@ -106,15 +106,15 @@ pub const Named = struct {
         try ctx.vars.put(self.name, vari);
     }
 
-    pub fn check(self: *@This(), location: Location, ctx: Check.Fun) Check.Error!Stmt.ControlFlow {
-        const typ_decl = if (self.bare.typ) |typ| try typ.check(ctx.global()) else .any;
+    pub fn check(self: *@This(), location: Location, ctx: Check) Check.Error!Stmt.ControlFlow {
+        const typ_decl = if (self.bare.typ) |typ| try typ.check(ctx) else .any;
         const info = try self.bare.expr.check(.{ .typ = typ_decl }, ctx);
         const typ = info.typ.unify(typ_decl, self.bare.expr.location, &ctx.s.failer);
         try Info.reg(.{
             .typ = typ,
             .mutable = self.bare.mutable,
             .can_be_mutable = true,
-        }, self.name, location, ctx.global());
+        }, self.name, location, ctx);
         return .cont;
     }
 };

@@ -27,7 +27,7 @@ pub fn gen(self: Block, ctx: *Codegen) Codegen.Error!void {
     }
 }
 
-pub fn checkLoop(self: Block, ctx: Check.Fun) Check.Error!Stmt.ControlFlow {
+pub fn checkLoop(self: Block, ctx: Check) Check.Error!Stmt.ControlFlow {
     const res = try self.check(ctx.inLoop());
     switch (res) {
         .brek, .cont => return .cont,
@@ -35,10 +35,10 @@ pub fn checkLoop(self: Block, ctx: Check.Fun) Check.Error!Stmt.ControlFlow {
     }
 }
 
-pub fn check(self: Block, ctx: Check.Fun) Check.Error!Stmt.ControlFlow {
+pub fn check(self: Block, ctx: Check) Check.Error!Stmt.ControlFlow {
     var res: Stmt.ControlFlow = .cont;
     var scope = Scope.init(ctx.gpa, ctx.scope);
-    defer scope.deinit(ctx.global());
+    defer scope.deinit(ctx);
     for (self.stmts, 0..) |*stmt, i| {
         const control_flow = try stmt.check(ctx.inScope(&scope));
         if (control_flow != .cont) {

@@ -15,7 +15,7 @@ right: Expr,
 
 const Binary = @This();
 
-pub fn check(self: *Binary, ctx: Check.Fun) Check.Error!Expr.Info {
+pub fn check(self: *Binary, ctx: Check) Check.Error!Expr.Info {
     var left = try self.left.check(.{}, ctx);
     if (self.kind.getClass() == .arith and !left.typ.isNumber()) {
         ctx.s.failer.wrongTyp(self.left.location, .int, left.typ);

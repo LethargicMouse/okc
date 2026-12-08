@@ -7,7 +7,10 @@ typ: Typ,
 
 const LLPrinter = @This();
 
+const debug = false;
+
 pub fn format(self: LLPrinter, writer: *Writer) Writer.Error!void {
+    if (debug) std.debug.print("llprint {f}\n", .{self.typ});
     switch (self.typ) {
         .prime => |prime| {
             const sprime = switch (prime) {

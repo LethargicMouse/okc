@@ -22,7 +22,7 @@ pub fn parseStmt(ctx: *Parser) Parser.Error!Stmt {
     };
 }
 
-pub fn check(self: *@This(), location: Location, ctx: Check.Fun) Check.Error!Stmt.ControlFlow {
+pub fn check(self: *@This(), location: Location, ctx: Check) Check.Error!Stmt.ControlFlow {
     const info = try self.expr.check(.{}, ctx);
     if (info.typ.isVoid()) {
         ctx.s.failer.fail(location, "redundant ignore", .{});

@@ -11,7 +11,7 @@ pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!Val.Typed {
     return ref.toPtrTypVal(ctx);
 }
 
-pub fn check(self: *@This(), hint: Typ, ctx: Check.Fun) Check.Error!Expr.Info {
+pub fn check(self: *@This(), hint: Typ, ctx: Check) Check.Error!Expr.Info {
     const mutable = if (hint == .ptr)
         hint.ptr.mutable
     else if (hint == .slice)
@@ -19,7 +19,7 @@ pub fn check(self: *@This(), hint: Typ, ctx: Check.Fun) Check.Error!Expr.Info {
     else
         false;
     const info = try self.expr.check(.{ .mutable = mutable }, ctx);
-    const ptr = try ctx.typ_memo.box(info.typ, ctx.arena);
+    const ptr = try ctx.typ_memo.box(info.typ, ctx.gpa, ctx.arena);
     return .{
         .typ = .{ .ptr = .{
             .typ = ptr,

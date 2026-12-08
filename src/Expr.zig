@@ -306,20 +306,20 @@ fn checkComptime(self: Expr, failer: *Failer) void {
 }
 
 pub fn checkConst(self: *Expr, hint: Expr.Hint, ctx: Check) Check.Error!Typ {
-    const info = try self.check(hint, ctx.fun(&.fake));
+    const info = try self.check(hint, ctx);
     self.checkComptime(&ctx.s.failer);
     return info.typ;
 }
 
-pub fn check(self: *Expr, hint: Expr.Hint, ctx: Check.Fun) Check.Error!Expr.Info {
+pub fn check(self: *Expr, hint: Expr.Hint, ctx: Check) Check.Error!Expr.Info {
     return switch (self.kind) {
-        .nulll => |*nulll| nulll.check(hint.typ, self.location, ctx.global()),
+        .nulll => |*nulll| nulll.check(hint.typ, self.location, ctx),
         .i_array => |*array| array.check(hint.typ, self.location, ctx),
         .member => |*member| member.check(
             self.location,
             hint.typ,
             if (hint.mutable) .mutable else .constant,
-            ctx.global(),
+            ctx,
         ),
         .method => |method| method.check(hint.typ, ctx),
         .deref => |deref| deref.check(self.location, ctx),
@@ -327,16 +327,16 @@ pub fn check(self: *Expr, hint: Expr.Hint, ctx: Check.Fun) Check.Error!Expr.Info
         .notb => |notb| notb.check(ctx),
         .ptr => |ptr| ptr.check(hint.typ, ctx),
         .subslice => |subslice| subslice.check(self.location, ctx),
-        .sizeof => |*sizeof| sizeof.check(ctx.global()),
+        .sizeof => |*sizeof| sizeof.check(ctx),
         .array => |*array| array.check(hint.typ, ctx),
         .struc => |*struc| struc.check(self.location, hint.typ, ctx),
         .int => |*int| int.check(),
-        .str => Str.check(ctx.global()),
+        .str => Str.check(ctx),
         .vari => |*vari| vari.check(
             self.location,
             if (hint.mutable) .mutable else .constant,
             .local,
-            ctx.global(),
+            ctx,
         ),
         .char => .{
             .typ = .{ .prime = .u8 },
@@ -346,7 +346,7 @@ pub fn check(self: *Expr, hint: Expr.Hint, ctx: Check.Fun) Check.Error!Expr.Info
             .typ = .{ .prime = .bool },
             .mutable = false,
         },
-        .undef => |*undef| undef.check(hint.typ, ctx.global()),
+        .undef => |*undef| undef.check(hint.typ, ctx),
         .call => |call| call.check(hint.typ, ctx),
         .binary => |binary| binary.check(ctx),
         .field => |field| field.check(self.location, hint.mutable, ctx),

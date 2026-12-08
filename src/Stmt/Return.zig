@@ -1,4 +1,5 @@
 const std = @import("std");
+const log = std.log;
 
 const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
@@ -8,6 +9,8 @@ const Parser = @import("../Parser.zig");
 const Stmt = @import("../Stmt.zig");
 
 expr: ?Expr,
+
+const Return = @This();
 
 pub fn parseStmt(ctx: *Parser) Parser.Error!Stmt {
     const location = Location.get(ctx);
@@ -22,7 +25,7 @@ pub fn parseStmt(ctx: *Parser) Parser.Error!Stmt {
     };
 }
 
-pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!void {
+pub fn gen(self: Return, ctx: *Codegen) Codegen.Error!void {
     var i = ctx.defers.items.len;
     while (i > 0) {
         i -= 1;
@@ -36,8 +39,8 @@ pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!void {
     }
 }
 
-pub fn check(ret: *@This(), location: Location, ctx: Check.Fun) Check.Error!Stmt.ControlFlow {
-    std.log.debug("ret stmt, expect `{f}`", .{ctx.header.ret_typ});
+pub fn check(ret: *Return, location: Location, ctx: Check) Check.Error!Stmt.ControlFlow {
+    log.debug("ret stmt, expect `{f}`", .{ctx.header.ret_typ});
     if (ret.expr) |*expr| {
         const info = try expr.check(.{ .typ = ctx.header.ret_typ }, ctx);
         _ = info.typ.unify(ctx.header.ret_typ, expr.location, &ctx.s.failer);

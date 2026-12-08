@@ -15,7 +15,7 @@ pub fn check(self: *Null, hint: Typ, location: Location, ctx: Check) Check.Error
         self.typ = .err;
     }
     return .{
-        .typ = .{ .maybe = .{ .typ = try ctx.typ_memo.box(self.typ, ctx.arena) } },
+        .typ = .{ .maybe = .{ .typ = try ctx.typ_memo.box(self.typ, ctx.gpa, ctx.arena) } },
         .mutable = false,
     };
 }
