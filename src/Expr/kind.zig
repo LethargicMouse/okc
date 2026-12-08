@@ -2,16 +2,18 @@ const std = @import("std");
 const ArenaAllocator = std.heap.ArenaAllocator;
 const Allocator = std.mem.Allocator;
 
+const Deref = @import("../Deref.zig");
 const Binary = @import("../Binary.zig");
+const Call = @import("Call.zig");
 const Expr = @import("../Expr.zig");
 
 pub const Kind = union(enum) {
     array: Expr.Array,
     binary: *Binary,
     bool: bool,
-    call: *Expr.Call,
+    call: *Call,
     char: u8,
-    deref: *Expr.Deref,
+    deref: *Deref,
     elem: *Expr.Elem,
     field: *Expr.Field,
     i_array: Expr.Array.Indexed,
@@ -37,7 +39,7 @@ pub const Kind = union(enum) {
     ) Allocator.Error!@This() {
         switch (unary) {
             .deref => {
-                const deref = try arena.allocator().create(Expr.Deref);
+                const deref = try arena.allocator().create(Deref);
                 deref.* = .{ .expr = expr };
                 return .{ .deref = deref };
             },

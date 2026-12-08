@@ -3,7 +3,6 @@ const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
 pub const Array = @import("Expr/Array.zig");
 pub const Call = @import("Expr/Call.zig");
-pub const Deref = @import("Expr/Deref.zig");
 pub const Elem = @import("Expr/Elem.zig");
 pub const Field = @import("Expr/Field.zig");
 pub const FunMeta = @import("Expr/FunMeta.zig");
@@ -44,7 +43,7 @@ pub fn parsePosted(ctx: *Parser, mode: Parser.Mode) error{ OutOfMemory, ParseFai
                 method.* = .{
                     .expr = res,
                     .vari = method_postfix.vari,
-                    .postfix = method_postfix.postfix,
+                    .call = method_postfix.call,
                     .name_location = method_postfix.name_location,
                 };
                 res = .{
@@ -52,15 +51,15 @@ pub fn parsePosted(ctx: *Parser, mode: Parser.Mode) error{ OutOfMemory, ParseFai
                     .kind = .{ .method = method },
                 };
             },
-            .call => |call_postfix| {
-                const call = try ctx.arena.allocator().create(Call);
-                call.* = .{
+            .call => |call| {
+                const call_expr = try ctx.arena.allocator().create(Call);
+                call_expr.* = .{
                     .expr = res,
-                    .postfix = call_postfix,
+                    .call = call,
                 };
                 res = .{
                     .location = res.location.combine(postfix.location),
-                    .kind = .{ .call = call },
+                    .kind = .{ .call = call_expr },
                 };
             },
             .field => |name| {

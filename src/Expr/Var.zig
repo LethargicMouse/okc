@@ -14,18 +14,36 @@ const Val = @import("../val.zig").Val;
 name: []const u8,
 kind: Kind = .simple,
 
-pub fn markMutable(self: @This(), ctx: Check) Check.Error!void {
+pub const Kind = union(enum) {
+    fun: Expr.FunMeta,
+    simple,
+    typ,
+};
+
+pub const Mutability = enum {
+    constant,
+    mutable,
+};
+
+pub const Access = enum {
+    external,
+    local,
+};
+
+const Var = @This();
+
+pub fn markMutable(self: Var, ctx: Check) Check.Error!void {
     std.log.debug("mark `{s}` as mutable", .{self.name});
     const item = try Item.Info.getNamed(self.name, ctx);
     item.?.kind.vari.mutated = true;
 }
 
-pub fn parse(ctx: *Parser, mode: Parser.Mode) Parser.Error!@This() {
+pub fn parse(ctx: *Parser, mode: Parser.Mode) Parser.Error!Var {
     const name = try ctx.parseName(mode);
     return .{ .name = name };
 }
 
-pub fn genRefIn(self: @This(), typ: Typ.Name, ctx: *Codegen) Codegen.Error!Val.Ref {
+pub fn genRefIn(self: Var, typ: Typ.Name, ctx: *Codegen) Codegen.Error!Val.Ref {
     const item = ctx.module.items.get(typ.name).?;
     switch (item) {
         .typ_decl => |decl| {
@@ -52,7 +70,7 @@ pub fn genRefIn(self: @This(), typ: Typ.Name, ctx: *Codegen) Codegen.Error!Val.R
     }
 }
 
-pub fn genRef(self: @This(), ctx: *Codegen) Codegen.Error!Val.Ref {
+pub fn genRef(self: Var, ctx: *Codegen) Codegen.Error!Val.Ref {
     switch (self.kind) {
         .fun => |fun| {
             const val = try fun.gen(self.name, ctx);
@@ -75,7 +93,7 @@ pub fn genRef(self: @This(), ctx: *Codegen) Codegen.Error!Val.Ref {
     }
 }
 
-pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!Val.Typed {
+pub fn gen(self: Var, ctx: *Codegen) Codegen.Error!Val.Typed {
     switch (self.kind) {
         .fun => |fun| return fun.gen(self.name, ctx),
         .typ => return .{
@@ -90,7 +108,7 @@ pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!Val.Typed {
 }
 
 pub fn checkIn(
-    self: *@This(),
+    self: *Var,
     typ: Typ,
     location: Location,
     mutability: Mutability,
@@ -119,7 +137,7 @@ pub fn checkIn(
 }
 
 pub fn check(
-    self: *@This(),
+    self: *Var,
     location: Location,
     mutability: Mutability,
     access: Access,
@@ -160,19 +178,3 @@ pub fn check(
         },
     }
 }
-
-pub const Kind = union(enum) {
-    fun: Expr.FunMeta,
-    simple,
-    typ,
-};
-
-pub const Mutability = enum {
-    constant,
-    mutable,
-};
-
-pub const Access = enum {
-    external,
-    local,
-};

@@ -1,3 +1,4 @@
+const Call = @import("../Call.zig");
 const Expr = @import("../Expr.zig");
 const Location = @import("../Location.zig");
 const Parser = @import("../Parser.zig");
@@ -8,7 +9,7 @@ location: Location,
 const Postfix = @This();
 
 const Kind = union(enum) {
-    call: Expr.Call.Postfix,
+    call: Call,
     elem: Expr,
     field: Expr.Var,
     method: Expr.Method.Postfix,
@@ -18,7 +19,7 @@ const Kind = union(enum) {
 pub fn parse(ctx: *Parser) Parser.Error!Postfix {
     return ctx.either(.{
         Expr.Method.parsePostfix,
-        Expr.Call.parsePostfix,
+        Call.parsePostfix,
         Expr.Field.parsePostfix,
         Expr.Subslice.parsePostfix,
         Expr.Elem.parsePostfix,

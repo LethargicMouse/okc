@@ -1,19 +1,51 @@
 const std = @import("std");
 
-const Check = @import("../../Check.zig");
-const Codegen = @import("../../Codegen.zig");
-const Expr = @import("../../Expr.zig");
-const Item = @import("../../Item.zig");
-const Location = @import("../../Location.zig");
-const Parser = @import("../../Parser.zig");
-const Typ = @import("../../typ.zig").Typ;
-const Val = @import("../../val.zig").Val;
+const Check = @import("Check.zig");
+const Codegen = @import("Codegen.zig");
+const Expr = @import("Expr.zig");
+const Item = @import("Item.zig");
+const Location = @import("Location.zig");
+const Parser = @import("Parser.zig");
+const Typ = @import("typ.zig").Typ;
+const Val = @import("val.zig").Val;
 
 args: []Expr,
-context: Expr.Call.Context,
+context: Context,
+
+pub const Context = struct {
+    fields: []Field,
+
+    pub fn parse(ctx: *Parser) Parser.Error!Context {
+        try ctx.expect(.ctx, .quiet);
+        try ctx.expect(.curl, .loud);
+        const fields = try ctx.sep(Field.parse, .{});
+        const prev = ctx.tokens[ctx.cursor - 1].lexeme;
+        const endmode: Parser.Mode = if (prev == .comma or prev == .curl) .quiet else .loud;
+        try ctx.expect(.curr, endmode);
+        return .{ .fields = fields };
+    }
+
+    pub const Field = struct {
+        name: []const u8,
+        expr: Expr,
+        location: Location,
+
+        pub fn parse(ctx: *Parser) Parser.Error!Field {
+            const location = Location.get(ctx);
+            const name = try ctx.parseName(.quiet);
+            try ctx.expect(.equ, .loud);
+            const expr = try Expr.parse(ctx, .loud);
+            return .{
+                .name = name,
+                .expr = expr,
+                .location = location,
+            };
+        }
+    };
+};
 
 pub const Applied = struct {
-    b: Postfix,
+    b: Call,
     callee: Typ,
     caller: ?Expr.Checked,
 
@@ -92,17 +124,22 @@ pub const Applied = struct {
     }
 };
 
-const Postfix = @This();
+const Call = @This();
 
-pub fn parse(ctx: *Parser) Parser.Error!Postfix {
+pub fn parsePostfix(ctx: *Parser) Parser.Error!Expr.Postfix {
+    const call = try Call.parse(ctx);
+    return .{ .kind = .{ .call = call }, .location = ctx.tmp_location };
+}
+
+pub fn parse(ctx: *Parser) Parser.Error!Call {
     try ctx.expect(.parl, .quiet);
     const args = try ctx.sep(Expr.parse, .{.loud});
     const location = Location.get(ctx);
     const prev = ctx.tokens[ctx.cursor - 1].lexeme;
     const endmode: Parser.Mode = if (prev == .comma or prev == .parl) .quiet else .loud;
     try ctx.expect(.parr, endmode);
-    const context = try ctx.maybe(Expr.Call.Context.parse, .{}) orelse
-        Expr.Call.Context{ .fields = &.{} };
+    const context = try ctx.maybe(Context.parse, .{}) orelse
+        Context{ .fields = &.{} };
     ctx.tmp_location = location;
     return .{
         .args = args,
@@ -110,7 +147,7 @@ pub fn parse(ctx: *Parser) Parser.Error!Postfix {
     };
 }
 
-pub fn apply(self: Postfix, caller: ?Expr.Checked, callee: Typ) Applied {
+pub fn apply(self: Call, caller: ?Expr.Checked, callee: Typ) Applied {
     return .{
         .b = self,
         .caller = caller,
@@ -119,7 +156,7 @@ pub fn apply(self: Postfix, caller: ?Expr.Checked, callee: Typ) Applied {
 }
 
 pub fn gen(
-    self: Postfix,
+    self: Call,
     callee: Val.Typed,
     first: ?Val.Typed,
     ctx: *Codegen,
@@ -184,7 +221,7 @@ pub fn gen(
     };
 }
 
-pub fn checkBad(self: Postfix, ctx: Check) Check.Error!Expr.Info {
+pub fn checkBad(self: Call, ctx: Check) Check.Error!Expr.Info {
     for (self.args) |*expr| _ = try expr.check(.{}, ctx);
     return .{ .typ = .err, .mutable = false };
 }

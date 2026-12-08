@@ -13,6 +13,32 @@ left: Expr,
 kind: Kind,
 right: Expr,
 
+pub const Class = enum {
+    arith,
+    bool,
+};
+
+pub const Postfix = struct {
+    kind: Kind,
+    expr: Expr,
+
+    pub fn parse(ctx: *Parser, prior: u8) Parser.Error!?Postfix {
+        const cursor_before = ctx.cursor;
+        const kind = Kind.parse(ctx, prior) orelse return null;
+        const expr = Expr.parsePrior(ctx, kind.getPrior() + 1, .loud) catch |err| switch (err) {
+            error.ParseFailed => {
+                ctx.cursor = cursor_before;
+                return null;
+            },
+            error.OutOfMemory => return error.OutOfMemory,
+        };
+        return .{
+            .kind = kind,
+            .expr = expr,
+        };
+    }
+};
+
 const Binary = @This();
 
 pub fn check(self: *Binary, ctx: Check) Check.Error!Expr.Info {
@@ -156,32 +182,6 @@ pub const Kind = enum {
         return switch (kind) {
             .orb, .andb, .add, .sub, .mul, .div, .rem => .arith,
             .equ, .neq, .les, .moreq => .bool,
-        };
-    }
-};
-
-pub const Class = enum {
-    arith,
-    bool,
-};
-
-pub const Postfix = struct {
-    kind: Kind,
-    expr: Expr,
-
-    pub fn parse(ctx: *Parser, prior: u8) Parser.Error!?Postfix {
-        const cursor_before = ctx.cursor;
-        const kind = Kind.parse(ctx, prior) orelse return null;
-        const expr = Expr.parsePrior(ctx, kind.getPrior() + 1, .loud) catch |err| switch (err) {
-            error.ParseFailed => {
-                ctx.cursor = cursor_before;
-                return null;
-            },
-            error.OutOfMemory => return error.OutOfMemory,
-        };
-        return .{
-            .kind = kind,
-            .expr = expr,
         };
     }
 };
