@@ -1,3 +1,4 @@
+const Binary = @import("../Binary.zig");
 const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
 const Expr = @import("../Expr.zig");
@@ -67,7 +68,7 @@ pub fn gen(self: For, ctx: *Codegen) Codegen.Error!void {
     try Stmt.Branch.uncond(cond_label, start_label, ctx);
     // i++
     const ival = try iref.loadTypVal(ctx);
-    const inew = try Expr.Binary.genOnVals(.add, ival.typ, ival.bare, .{ .int = 1 }, ctx);
+    const inew = try Binary.genOnVals(.add, ival.typ, ival.bare, .{ .int = 1 }, ctx);
     try Val.Typed.store(.{ .typ = ival.typ, .bare = .{ .tmp = inew } }, iref.val, ctx);
     // goto cond
     // cond:
@@ -79,7 +80,7 @@ pub fn gen(self: For, ctx: *Codegen) Codegen.Error!void {
         .vari = .{ .name = "len" },
     };
     const len = try len_field.gen(ctx);
-    const less = try Expr.Binary.genOnVals(.les, ival.typ, ival_.bare, len.bare, ctx);
+    const less = try Binary.genOnVals(.les, ival.typ, ival_.bare, len.bare, ctx);
     // if cond, body, end
     // body:
     const body_label = ctx.counter.next();

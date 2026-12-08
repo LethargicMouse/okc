@@ -1,13 +1,13 @@
 const std = @import("std");
 const Writer = std.Io.Writer;
 
-const Check = @import("../Check.zig");
-const Codegen = @import("../Codegen.zig");
-const Expr = @import("../Expr.zig");
-const Lexeme = @import("../lexeme.zig").Lexeme;
-const Parser = @import("../Parser.zig");
-const Typ = @import("../typ.zig").Typ;
-const Val = @import("../val.zig").Val;
+const Check = @import("Check.zig");
+const Codegen = @import("Codegen.zig");
+const Expr = @import("Expr.zig");
+const Lexeme = @import("lexeme.zig").Lexeme;
+const Parser = @import("Parser.zig");
+const Typ = @import("typ.zig").Typ;
+const Val = @import("val.zig").Val;
 
 left: Expr,
 kind: Kind,
@@ -51,7 +51,7 @@ pub fn gen(self: Binary, ctx: *Codegen) Codegen.Error!Val.Typed {
             .bare = .{ .tmp = try right_ref.loadTag(ctx) },
         };
     }
-    const tmp = try Expr.Binary.genOnVals(self.kind, left.typ, left.bare, right.bare, ctx);
+    const tmp = try Binary.genOnVals(self.kind, left.typ, left.bare, right.bare, ctx);
     return .{
         .typ = self.kind.getRetTyp(left.typ),
         .bare = .{ .tmp = tmp },
@@ -83,7 +83,7 @@ pub const Kind = enum {
     sub,
 
     pub fn parseOpAssign(ctx: *Parser) Parser.Error!Kind {
-        const res = Expr.Binary.Kind.fromLexeme(ctx.tokens[ctx.cursor].lexeme) orelse
+        const res = Binary.Kind.fromLexeme(ctx.tokens[ctx.cursor].lexeme) orelse
             return error.ParseFailed;
         if (res.getClass() != .arith) {
             return error.ParseFailed;
@@ -93,7 +93,7 @@ pub const Kind = enum {
     }
 
     pub fn parse(ctx: *Parser, prior: u8) ?Kind {
-        const res = Expr.Binary.Kind.fromLexeme(ctx.tokens[ctx.cursor].lexeme) orelse
+        const res = Binary.Kind.fromLexeme(ctx.tokens[ctx.cursor].lexeme) orelse
             return null;
         if (res.getPrior() < prior) {
             return null;

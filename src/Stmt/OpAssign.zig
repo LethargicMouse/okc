@@ -1,5 +1,6 @@
 const std = @import("std");
 
+const Binary = @import("../Binary.zig");
 const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
 const Expr = @import("../Expr.zig");
@@ -7,11 +8,11 @@ const Parser = @import("../Parser.zig");
 const Stmt = @import("../Stmt.zig");
 
 left: Expr,
-kind: Expr.Binary.Kind,
+kind: Binary.Kind,
 right: Expr,
 
 pub fn parsePostfix(ctx: *Parser) Parser.Error!Stmt.Expr.Postfix {
-    const kind: Expr.Binary.Kind = try .parseOpAssign(ctx);
+    const kind: Binary.Kind = try .parseOpAssign(ctx);
     try ctx.expect(.equ, .quiet);
     const expr: Expr = try .parse(ctx, .loud);
     return .{ .op_assign = .{
@@ -22,7 +23,7 @@ pub fn parsePostfix(ctx: *Parser) Parser.Error!Stmt.Expr.Postfix {
 
 pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!void {
     const vari = try self.left.genRef(ctx);
-    const typ_val = try Expr.Binary.gen(.{
+    const typ_val = try Binary.gen(.{
         .left = self.left,
         .kind = self.kind,
         .right = self.right,
@@ -46,6 +47,6 @@ pub fn check(self: *@This(), ctx: Check) Check.Error!Stmt.ControlFlow {
 }
 
 pub const Postfix = struct {
-    kind: Expr.Binary.Kind,
+    kind: Binary.Kind,
     expr: Expr,
 };

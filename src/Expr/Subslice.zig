@@ -1,4 +1,5 @@
 const Check = @import("../Check.zig");
+const Binary = @import("../Binary.zig");
 const Codegen = @import("../Codegen.zig");
 const Expr = @import("../Expr.zig");
 const Location = @import("../Location.zig");
@@ -31,7 +32,7 @@ pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!Val.Typed {
     const end = try self.end.gen(ctx);
     const ptr_ref = try Expr.Elem.genOnVals(ref, start, ctx);
     const ptr = try ptr_ref.toPtrTypVal(ctx);
-    const len = try Expr.Binary.genOnVals(.sub, start.typ, end.bare, start.bare, ctx);
+    const len = try Binary.genOnVals(.sub, start.typ, end.bare, start.bare, ctx);
     var res = Val.Typed{
         .typ = .{ .slice = .{
             .typ = try ctx.typ_memo.box(ptr_ref.inner_typ, ctx.gpa, ctx.arena),

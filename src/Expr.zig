@@ -1,16 +1,7 @@
+const Binary = @import("Binary.zig");
 const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
-const Failer = @import("Failer.zig");
-const Location = @import("Location.zig");
-const Parser = @import("Parser.zig");
-const Typ = @import("typ.zig").Typ;
-const Val = @import("val.zig").Val;
-
-location: Location,
-kind: Kind,
-
 pub const Array = @import("Expr/Array.zig");
-pub const Binary = @import("Expr/Binary.zig");
 pub const Call = @import("Expr/Call.zig");
 pub const Deref = @import("Expr/Deref.zig");
 pub const Elem = @import("Expr/Elem.zig");
@@ -33,6 +24,14 @@ pub const Subslice = @import("Expr/Subslice.zig");
 pub const Unary = @import("Expr/unary.zig").Unary;
 pub const Undef = @import("Expr/Undef.zig");
 pub const Var = @import("Expr/Var.zig");
+const Failer = @import("Failer.zig");
+const Location = @import("Location.zig");
+const Parser = @import("Parser.zig");
+const Typ = @import("typ.zig").Typ;
+const Val = @import("val.zig").Val;
+
+location: Location,
+kind: Kind,
 
 const Expr = @This();
 

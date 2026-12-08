@@ -2,11 +2,12 @@ const std = @import("std");
 const ArenaAllocator = std.heap.ArenaAllocator;
 const Allocator = std.mem.Allocator;
 
+const Binary = @import("../Binary.zig");
 const Expr = @import("../Expr.zig");
 
 pub const Kind = union(enum) {
     array: Expr.Array,
-    binary: *Expr.Binary,
+    binary: *Binary,
     bool: bool,
     call: *Expr.Call,
     char: u8,

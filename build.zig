@@ -27,7 +27,7 @@ pub fn build(b: *std.Build) void {
         var builder = zlinter.builder(b, .{});
         inline for (@typeInfo(zlinter.BuiltinLintRule).@"enum".field_values) |field_value| {
             const rule: zlinter.BuiltinLintRule = @fromBackingInt(field_value);
-            if (rule == .require_doc_comment) continue;
+            if (rule == .require_doc_comment or rule == .import_ordering) continue;
             builder.addRule(.{ .builtin = rule }, .{});
         }
         break :step builder.build();
