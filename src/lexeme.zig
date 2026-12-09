@@ -59,7 +59,6 @@ pub const Lexeme = union(enum) {
     undef,
     unre,
     use,
-    whi,
     wild,
 
     pub fn describe(lexeme: @typeInfo(Lexeme).@"union".tag_type.?) []const u8 {
@@ -100,7 +99,6 @@ pub const Lexeme = union(enum) {
             .els => "`else`",
             .rem => "`%`",
             .les => "`<`",
-            .whi => "`while`",
             .equ2 => "`==`",
             .iff => "`if`",
             .slash => "`/`",

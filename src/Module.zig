@@ -1,5 +1,8 @@
 const std = @import("std");
-const debug = std.debug;
+const ArenaAllocator = std.heap.ArenaAllocator;
+const assert = std.debug.assert;
+const Io = std.Io;
+const mem = std.mem;
 const log = std.log;
 const Allocator = std.mem.Allocator;
 
@@ -83,8 +86,8 @@ fn parseOrDie(name: []const u8, ctx: *Parser) error{ OutOfMemory, Handled }!Modu
         });
         if (ctx.err_cursor != 0) {
             const before = ctx.tokens[ctx.err_cursor - 1];
-            if (before.lexeme == .name and std.mem.eql(u8, before.lexeme.name, "else")) {
-                log.info("use `or` instead of `else`", .{});
+            if (before.lexeme == .name and mem.eql(u8, before.lexeme.name, "while")) {
+                log.info("try `for` instead of `while`", .{});
             }
         }
         return error.Handled;
@@ -95,7 +98,7 @@ fn parseOrDie(name: []const u8, ctx: *Parser) error{ OutOfMemory, Handled }!Modu
 fn parse(ctx: *Parser, name: []const u8) Parser.Error!Module {
     const items = try ctx.many(Item.parse, .{});
     const location = Location.get(ctx);
-    debug.assert(location.start.line == location.end.line);
+    assert(location.start.line == location.end.line);
     try ctx.expect(.eof, .quiet);
     return .{
         .name = name,
@@ -131,21 +134,21 @@ pub fn makeGenInfo(self: Module, gpa: Allocator, name: []const u8) Allocator.Err
     const res = try gpa.create(GenInfo);
     res.* = .init(gpa, name);
     for (self.items) |item| {
-        const item_name = if (std.mem.eql(u8, item.name, "Self")) name else item.name;
+        const item_name = if (mem.eql(u8, item.name, "Self")) name else item.name;
         try res.items.put(item_name, item.kind);
     }
     return res;
 }
 
 pub fn makeInfo(self: Module, ctx: Check) error{ OutOfMemory, Handled }!void {
-    debug.assert(ctx.mod_id == ctx.program.modules.items.len);
+    assert(ctx.mod_id == ctx.program.modules.items.len);
     var info = try Info.init(self.items, ctx.gpa);
     for (self.items, 0..) |item, i| {
-        const name = if (std.mem.eql(u8, item.name, "Self"))
+        const name = if (mem.eql(u8, item.name, "Self"))
             self.name
         else
             item.name;
-        debug.assert(!std.mem.eql(u8, name, "Self"));
+        assert(!mem.eql(u8, name, "Self"));
         log.debug("load {s}.{s}", .{ self.name, name });
         if (info.map.get(name)) |prev| {
             ctx.s.failer.alreadyDeclared(item.location, name, self.items[prev].location);
@@ -163,9 +166,9 @@ pub fn read(
     name: []const u8,
     location: ?Location,
     ctx: struct {
-        io: std.Io,
-        gpa: std.mem.Allocator,
-        arena: *std.heap.ArenaAllocator,
+        io: Io,
+        gpa: Allocator,
+        arena: *ArenaAllocator,
         typ_memo: *Memo(Typ),
     },
 ) ReadError!Module {

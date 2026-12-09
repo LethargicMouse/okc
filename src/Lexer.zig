@@ -186,7 +186,6 @@ const verbal_list = [_]LexPair{
     .{ .str = "mut", .lexeme = .mut },
     .{ .str = "_", .lexeme = .wild },
     .{ .str = "else", .lexeme = .els },
-    .{ .str = "while", .lexeme = .whi },
     .{ .str = "extern", .lexeme = .ext },
     .{ .str = "fn", .lexeme = .fun },
     .{ .str = "if", .lexeme = .iff },

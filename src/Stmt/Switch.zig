@@ -1,3 +1,5 @@
+const Block = @import("../Block.zig");
+const CondBlock = @import("../CondBlock.zig");
 const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
 const Expr = @import("../Expr.zig");
@@ -26,10 +28,10 @@ pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!void {
     try ctx.buffer.print(ctx.gpa, "\n  ]\nl{}:", .{swi_end_label});
     const end_label = ctx.counter.next();
     for (self.branches, labels) |branch, label| {
-        try Stmt.Branch.uncond(end_label, label, ctx);
+        try ctx.uncond(end_label, label);
         try branch.body.gen(ctx);
     }
-    try Stmt.Branch.uncond(end_label, end_label, ctx);
+    try ctx.uncond(end_label, end_label);
 }
 
 pub fn check(self: *@This(), ctx: Check) Check.Error!Stmt.ControlFlow {
@@ -68,12 +70,12 @@ pub fn parseStmt(ctx: *Parser) Parser.Error!Stmt {
 
 pub const Branch = struct {
     variants: []Expr,
-    body: Stmt.Block,
+    body: Block,
 
     fn parse(ctx: *Parser) Parser.Error!@This() {
         try ctx.expect(.case, .loud);
         const variants = try ctx.sep(Expr.parse, .{.loud});
-        const body: Stmt.Block = try .parse(ctx);
+        const body = try Block.parse(ctx);
         return .{
             .variants = variants,
             .body = body,

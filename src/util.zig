@@ -1,4 +1,5 @@
 const std = @import("std");
+const Allocator = std.mem.Allocator;
 const Writer = std.Io.Writer;
 
 pub const Concat = struct {
@@ -22,3 +23,9 @@ pub const Counter = struct {
         return self.count + 1;
     }
 };
+
+pub fn box(val: anytype, gpa: Allocator) *@TypeOf(val) {
+    const ptr = gpa.create(@TypeOf(val));
+    ptr.* = val;
+    return ptr;
+}

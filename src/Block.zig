@@ -1,20 +1,19 @@
-const Check = @import("../Check.zig");
-const Codegen = @import("../Codegen.zig");
-const Parser = @import("../Parser.zig");
-const Scope = @import("../Scope.zig");
-const Stmt = @import("../Stmt.zig");
+const Check = @import("Check.zig");
+const Codegen = @import("Codegen.zig");
+const Parser = @import("Parser.zig");
+const Scope = @import("Scope.zig");
+const Stmt = @import("Stmt.zig");
 
 stmts: []Stmt,
+loop: bool,
 
 const Block = @This();
 
-pub const empty = Block{ .stmts = @constCast(&.{}) };
-
-pub fn parse(ctx: *Parser) error{ OutOfMemory, ParseFailed }!Stmt.Block {
+pub fn parse(ctx: *Parser) error{ OutOfMemory, ParseFailed }!Block {
     try ctx.expect(.curl, .loud);
     const stmts = try ctx.many(Stmt.parse, .{});
     try ctx.expect(.curr, .quiet);
-    return .{ .stmts = stmts };
+    return .{ .stmts = stmts, .loop = false };
 }
 
 pub fn gen(self: Block, ctx: *Codegen) Codegen.Error!void {

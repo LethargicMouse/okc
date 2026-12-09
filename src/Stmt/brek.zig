@@ -1,3 +1,4 @@
+const CondBlock = @import("../CondBlock.zig");
 const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
 const Location = @import("../Location.zig");
@@ -16,7 +17,7 @@ pub fn parseStmt(ctx: *Parser) Parser.Error!Stmt {
 
 pub fn gen(ctx: *Codegen) Codegen.Error!void {
     const label = ctx.counter.next();
-    try Stmt.Branch.uncond(ctx.loop_ends.getLast(), label, ctx);
+    try ctx.uncond(ctx.loop_ends.getLast(), label);
 }
 
 pub fn check(location: Location, ctx: Check) Check.Error!Stmt.ControlFlow {

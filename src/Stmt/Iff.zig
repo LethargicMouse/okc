@@ -1,19 +1,21 @@
+const Block = @import("../Block.zig");
+const CondBlock = @import("../CondBlock.zig");
 const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
 const Location = @import("../Location.zig");
 const Parser = @import("../Parser.zig");
 const Stmt = @import("../Stmt.zig");
 
-branch: Stmt.Branch,
-else_ifs: []Stmt.Branch,
-else_block: Stmt.Block,
+branch: CondBlock,
+else_ifs: []CondBlock,
+else_block: Block,
 
 pub fn parseStmt(ctx: *Parser) Parser.Error!Stmt {
     const location = Location.get(ctx);
     try ctx.expect(.iff, .quiet);
-    const branch: Stmt.Branch = try .parse(ctx);
+    const branch: CondBlock = try .parse(ctx);
     const else_ifs = try ctx.many(parseElseIf, .{});
-    const else_branch = try ctx.maybe(parseElse, .{}) orelse Stmt.Block.empty;
+    const else_branch = try ctx.maybe(parseElse, .{}) orelse Block{ .stmts = &.{}, .loop = false };
     return .{
         .location = location,
         .kind = .{ .iff = .{
@@ -24,13 +26,13 @@ pub fn parseStmt(ctx: *Parser) Parser.Error!Stmt {
     };
 }
 
-fn parseElseIf(ctx: *Parser) Parser.Error!Stmt.Branch {
+fn parseElseIf(ctx: *Parser) Parser.Error!CondBlock {
     try ctx.expect(.els, .quiet);
     try ctx.expect(.iff, .quiet);
     return .parse(ctx);
 }
 
-fn parseElse(ctx: *Parser) Parser.Error!Stmt.Block {
+fn parseElse(ctx: *Parser) Parser.Error!Block {
     try ctx.expect(.els, .loud);
     return .parse(ctx);
 }
@@ -42,7 +44,7 @@ pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!void {
         try branch.gen(end_label, .simple, ctx);
     }
     try self.else_block.gen(ctx);
-    try Stmt.Branch.uncond(end_label, end_label, ctx);
+    try ctx.uncond(end_label, end_label);
 }
 
 pub fn check(self: *@This(), ctx: Check) Check.Error!Stmt.ControlFlow {

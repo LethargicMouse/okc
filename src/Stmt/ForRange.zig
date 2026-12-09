@@ -1,4 +1,6 @@
 const Binary = @import("../Binary.zig");
+const Block = @import("../Block.zig");
+const CondBlock = @import("../CondBlock.zig");
 const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
 const Expr = @import("../Expr.zig");
@@ -10,7 +12,7 @@ const Val = @import("../val.zig").Val;
 vari: []const u8,
 start: Expr,
 end: Expr,
-body: Stmt.Block,
+body: Block,
 vari_location: Location,
 
 const ForRange = @This();
@@ -30,7 +32,7 @@ pub fn gen(self: ForRange, ctx: *Codegen) Codegen.Error!void {
     // start:
     const start_label = ctx.counter.next();
     const cond_label = ctx.counter.next();
-    try Stmt.Branch.uncond(cond_label, start_label, ctx);
+    try ctx.uncond(cond_label, start_label);
     // i++
     const ival = try ctx.vars.get(self.vari).?.loadTypVal(ctx);
     const inew = try Binary.genOnVals(.add, ival.typ, ival.bare, .{ .int = 1 }, ctx);
@@ -41,7 +43,7 @@ pub fn gen(self: ForRange, ctx: *Codegen) Codegen.Error!void {
     );
     // goto cond
     // cond:
-    try Stmt.Branch.uncond(cond_label, cond_label, ctx);
+    try ctx.uncond(cond_label, cond_label);
     // cond = i != end
     const ival_ = try ctx.vars.get(self.vari).?.loadTypVal(ctx);
     const at_end = try Binary.genOnVals(.neq, ival.typ, ival_.bare, end.bare, ctx);
@@ -49,12 +51,12 @@ pub fn gen(self: ForRange, ctx: *Codegen) Codegen.Error!void {
     // body:
     const body_label = ctx.counter.next();
     const end_label = ctx.counter.next();
-    try Stmt.Branch.cond(.{ .tmp = at_end }, body_label, end_label, ctx);
+    try ctx.cond(.{ .tmp = at_end }, body_label, end_label);
     // <body>
     try self.body.gen(ctx);
     // goto start
     // end:
-    try Stmt.Branch.uncond(start_label, end_label, ctx);
+    try ctx.uncond(start_label, end_label);
 }
 
 pub fn check(self: *ForRange, ctx: Check) Check.Error!Stmt.ControlFlow {

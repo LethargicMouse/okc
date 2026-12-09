@@ -3,7 +3,7 @@ extern fn printf(fmt: [*]u8, n: i32) void;
 extern fn fflush(filePtrAsU64: u64) void;
 
 fn main() i32 {
-    while (i : 1..21) {
+    for i : 1..21 {
         let mut print_number = true;
         if (i % 3 == 0) {
             put_str("fizz");

@@ -103,3 +103,29 @@ pub fn deinit(self: *Codegen) void {
 pub fn typResolve(self: *Codegen, map: std.StringHashMap(Typ)) Typ.Resolve {
     return .{ .gpa = self.gpa, .arena = self.arena, .typ_memo = self.typ_memo, .map = map };
 }
+
+pub fn cond(
+    self: *Codegen,
+    condition: Val,
+    then_label: u32,
+    else_label: u32,
+) Codegen.Error!void {
+    try self.buffer.print(self.gpa,
+        \\
+        \\  br i1 {f}, label %l{}, label %l{}
+        \\l{}:
+    , .{
+        condition,
+        then_label,
+        else_label,
+        then_label,
+    });
+}
+
+pub fn uncond(self: *Codegen, to: u32, next: u32) Codegen.Error!void {
+    try self.buffer.print(self.gpa,
+        \\
+        \\  br label %l{}
+        \\l{}:
+    , .{ to, next });
+}

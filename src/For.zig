@@ -1,4 +1,6 @@
 const Binary = @import("Binary.zig");
+const Block = @import("Block.zig");
+const CondBlock = @import("CondBlock.zig");
 const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
 const Expr = @import("Expr.zig");
@@ -12,22 +14,20 @@ const Val = @import("val.zig").Val;
 
 vari: []const u8,
 expr: Expr,
-body: Stmt.Block,
+body: Block,
 vari_location: Location,
 
 const For = @This();
 
 pub fn parseStmt(ctx: *Parser) Parser.Error!Stmt {
     const location = Location.get(ctx);
-    try ctx.expect(.whi, .quiet);
-    try ctx.expect(.parl, .loud);
+    try ctx.expect(.forr, .quiet);
     const vari_location = Location.get(ctx);
     const vari = try ctx.parseName(.loud);
-    try ctx.expect(.colon, .loud);
+    try ctx.expect(.colon, .quiet);
     const expr: Expr = try .parse(ctx, .loud);
     const mend = try ctx.maybe(parseRangeEnd, .{});
-    try ctx.expect(.parr, .loud);
-    const body: Stmt.Block = try .parse(ctx);
+    const body = try Block.parse(ctx);
     if (mend) |end| {
         return .{
             .location = location,
@@ -67,14 +67,14 @@ pub fn gen(self: For, ctx: *Codegen) Codegen.Error!void {
     // start:
     const start_label = ctx.counter.next();
     const cond_label = ctx.counter.next();
-    try Stmt.Branch.uncond(cond_label, start_label, ctx);
+    try ctx.uncond(cond_label, start_label);
     // i++
     const ival = try iref.loadTypVal(ctx);
     const inew = try Binary.genOnVals(.add, ival.typ, ival.bare, .{ .int = 1 }, ctx);
     try Val.Typed.store(.{ .typ = ival.typ, .bare = .{ .tmp = inew } }, iref.val, ctx);
     // goto cond
     // cond:
-    try Stmt.Branch.uncond(cond_label, cond_label, ctx);
+    try ctx.uncond(cond_label, cond_label);
     // cond = i < .len
     const ival_ = try iref.loadTypVal(ctx);
     const len_field = FieldExpr{
@@ -87,7 +87,7 @@ pub fn gen(self: For, ctx: *Codegen) Codegen.Error!void {
     // body:
     const body_label = ctx.counter.next();
     const end_label = ctx.counter.next();
-    try Stmt.Branch.cond(.{ .tmp = less }, body_label, end_label, ctx);
+    try ctx.cond(.{ .tmp = less }, body_label, end_label);
     // var = slice[i]
     const elem = try Subscript.Llvm.gen(.{ .ref = slice, .index = ival_ }, ctx);
     try ctx.vars.put(self.vari, elem);
@@ -95,7 +95,7 @@ pub fn gen(self: For, ctx: *Codegen) Codegen.Error!void {
     try self.body.gen(ctx);
     // goto start
     // end:
-    try Stmt.Branch.uncond(start_label, end_label, ctx);
+    try ctx.uncond(start_label, end_label);
 }
 
 pub fn check(self: *For, ctx: Check) Check.Error!Stmt.ControlFlow {

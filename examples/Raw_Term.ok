@@ -31,7 +31,7 @@ fn main() i32 {
     let flush = 2;
     tcsetattr(stdin, flush, &termios);
     putStr("\x1b[2J    six seven");
-    while (true) {
+    for true {
         let mut input = [0];
         read(stdin, &input, 1);
         if (input[0] == 'q') {

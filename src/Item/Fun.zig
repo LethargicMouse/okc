@@ -1,6 +1,7 @@
 const std = @import("std");
 const log = std.log;
 
+const Block = @import("../Block.zig");
 const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
 const Item = @import("../Item.zig");
@@ -11,13 +12,12 @@ const Scope = @import("../Scope.zig");
 const Stmt = @import("../Stmt.zig");
 const Typ = @import("../typ.zig").Typ;
 const Val = @import("../val.zig").Val;
-
-header: Header,
-body: Stmt.Block,
-
 pub const Extern = @import("Fun/Extern.zig");
 pub const Header = @import("Fun/Header.zig");
 pub const Param = @import("Fun/Param.zig");
+
+header: Header,
+body: Block,
 
 const Fun = @This();
 
@@ -27,7 +27,7 @@ pub fn parseItem(ctx: *Parser) Parser.Error!Item {
     const header: Header = try .parse(ctx, .quiet);
     const location = ctx.tmp_location;
     const name = ctx.tmp_name;
-    const body: Stmt.Block = try .parse(ctx);
+    const body: Block = try .parse(ctx);
     return .{
         .name = name,
         .public = public,

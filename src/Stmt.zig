@@ -7,8 +7,8 @@ location: Location,
 kind: Kind,
 
 pub const Assign = @import("Stmt/Assign.zig");
-pub const Block = @import("Stmt/Block.zig");
-pub const Branch = @import("Stmt/Branch.zig");
+const Block = @import("Block.zig");
+const CondBlock = @import("CondBlock.zig");
 pub const brek = @import("Stmt/brek.zig");
 pub const Declare = @import("Stmt/Declare.zig");
 pub const Defer = @import("Stmt/Defer.zig");
@@ -21,7 +21,7 @@ pub const OpAssign = @import("Stmt/OpAssign.zig");
 pub const Return = @import("Stmt/Return.zig");
 pub const Switch = @import("Stmt/Switch.zig");
 pub const unre = @import("Stmt/unre.zig");
-pub const While = @import("Stmt/While.zig");
+const While = @import("While.zig");
 
 // numbered to enable `<`
 pub const ControlFlow = enum(u2) {

@@ -12,13 +12,16 @@ fn main(args: Args) i32 {
     vec.push("one");
     vec.push("two");
     vec.push("three");
-    while (s : vec.data) {
+    for s : vec.data {
         Std.puts(s);
         Std.puts(" ");
     }
 
     // args usage
-    Std.putsln(args.get(0));
+    let iter = args.iter();
+    for arg = item.next() {
+                
+    }
 
     return 0;
 }
