@@ -61,10 +61,10 @@ pub const Llvm = struct {
 const Subscript = @This();
 
 pub fn parsePostfix(ctx: Parse) Parse.Error!Expr.Postfix {
-    try ctx.expect(.bral, .quiet);
-    const index: Expr = try .parse(ctx, .loud);
+    try Parse.expect(.bral, .quiet, ctx);
+    const index: Expr = try .parse(.loud, ctx);
     const location = Location.get(ctx);
-    try ctx.expect(.brar, .loud);
+    try Parse.expect(.brar, .loud, ctx);
     return .{
         .location = location,
         .kind = .{ .elem = index },

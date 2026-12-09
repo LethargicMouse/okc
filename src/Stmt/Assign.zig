@@ -14,8 +14,8 @@ pub fn parseStmtPostfix(ctx: Parse) Parse.Error!Stmt.Expr.Postfix {
 }
 
 pub fn parsePostfix(ctx: Parse) Parse.Error!Expr {
-    try ctx.expect(.equ, .quiet);
-    return .parse(ctx, .loud);
+    try Parse.expect(.equ, .quiet, ctx);
+    return .parse(.loud, ctx);
 }
 
 pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!void {

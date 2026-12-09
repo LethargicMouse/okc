@@ -21,7 +21,7 @@ const Struct = @This();
 
 pub fn parseExpr(ctx: Parse) Parse.Error!Expr {
     const location = Location.get(ctx);
-    try ctx.expect(.dot, .quiet);
+    try Parse.expect(.dot, .quiet, ctx);
     const fields = try Expr.Struct.parseBody(ctx);
     return .{
         .location = location,
@@ -30,9 +30,9 @@ pub fn parseExpr(ctx: Parse) Parse.Error!Expr {
 }
 
 pub fn parseBody(ctx: Parse) Parse.Error![]Field {
-    try ctx.expect(.curl, .quiet);
-    const fields = try ctx.sep(Expr.Struct.Field.parse, .{});
-    try ctx.expect(.curr, .loud);
+    try Parse.expect(.curl, .quiet, ctx);
+    const fields = try Parse.sep(Expr.Struct.Field.parse, .{}, ctx);
+    try Parse.expect(.curr, .loud, ctx);
     return fields;
 }
 

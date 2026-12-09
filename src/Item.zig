@@ -1,6 +1,7 @@
 const std = @import("std");
 const log = std.log;
 
+const parseName = Parse.parseName;
 const Check = @import("Check.zig");
 pub const Const = @import("Item/Const.zig");
 pub const Fun = @import("Item/Fun.zig");
@@ -22,26 +23,26 @@ location: Location,
 const Item = @This();
 
 pub fn parseGenerics(ctx: Parse) Parse.Error![]const Item.Generic {
-    try ctx.expect(.les, .quiet);
-    const res = try ctx.sep(Item.Generic.parse, .{});
-    try ctx.expect(.mor, .loud);
+    try Parse.expect(.les, .quiet, ctx);
+    const res = try Parse.sep(Item.Generic.parse, .{}, ctx);
+    try Parse.expect(.mor, .loud, ctx);
     return res;
 }
 
 fn parseUsePath(ctx: Parse) ![]const u8 {
-    const name = try ctx.parseName(.quiet);
-    try ctx.expect(.dot, .quiet);
+    const name = try parseName(.quiet, ctx);
+    try Parse.expect(.dot, .quiet, ctx);
     return name;
 }
 
 fn parseUse(ctx: Parse) !Item {
     var public = false;
-    if (try ctx.maybe(Parse.expect, .{ .pubb, .quiet }) != null) public = true;
-    try ctx.expect(.use, .quiet);
-    const path = try ctx.many(parseUsePath, .{});
+    if (try Parse.maybe(Parse.expect, .{ .pubb, .quiet }, ctx) != null) public = true;
+    try Parse.expect(.use, .quiet, ctx);
+    const path = try Parse.many(parseUsePath, .{}, ctx);
     const location = Location.get(ctx);
-    const name = try ctx.parseName(.loud);
-    try ctx.expect(.semi, .loud);
+    const name = try parseName(.loud, ctx);
+    try Parse.expect(.semi, .loud, ctx);
     return .{
         .location = location,
         .public = public,
@@ -51,14 +52,14 @@ fn parseUse(ctx: Parse) !Item {
 }
 
 pub fn parse(ctx: Parse) Parse.Error!Item {
-    return ctx.either(.{
+    return Parse.either(.{
         Fun.parseItem,
         TypDecl.parseItem,
         Fun.Extern.parseItem,
         Const.parseItem,
         TypAlias.parseItem,
         parseUse,
-    }) catch |err| {
+    }, ctx) catch |err| {
         try ctx.fail("<item>");
         return err;
     };

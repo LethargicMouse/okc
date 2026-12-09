@@ -3,17 +3,18 @@ const Location = @import("../Location.zig");
 const Parse = @import("../Parse.zig");
 const Typ = @import("../typ.zig").Typ;
 
+const parseName = Parse.parseName;
 typ: Typ,
 
 pub fn parseItem(ctx: Parse) Parse.Error!Item {
     var public = false;
-    if (try ctx.maybe(Parse.expect, .{ .pubb, .quiet }) != null) public = true;
-    try ctx.expect(.typ, .quiet);
+    if (try Parse.maybe(Parse.expect, .{ .pubb, .quiet }, ctx) != null) public = true;
+    try Parse.expect(.typ, .quiet, ctx);
     const location = Location.get(ctx);
-    const name = try ctx.parseName(.loud);
-    try ctx.expect(.equ, .loud);
+    const name = try parseName(.loud, ctx);
+    try Parse.expect(.equ, .loud, ctx);
     const typ: Typ = try .parse(ctx);
-    try ctx.expect(.semi, .loud);
+    try Parse.expect(.semi, .loud, ctx);
     return .{
         .name = name,
         .public = public,

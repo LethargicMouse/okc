@@ -1,4 +1,5 @@
 const std = @import("std");
+const Dir = std.Io.Dir;
 const process = std.process;
 const ArenaAllocator = std.heap.ArenaAllocator;
 const Io = std.Io;
@@ -70,9 +71,9 @@ pub fn compile(io: Io, gpa: Allocator, path: []const u8) Error!void {
     var typ_memo = Memo(Typ){};
     defer typ_memo.deinit(gpa);
 
-    const root = Io.Dir.path.dirname(path) orelse ".";
-    const name = Io.Dir.path.stem(path);
-    const module: Module = try .read(path, name, null, .{
+    const root = Dir.path.dirname(path) orelse ".";
+    const name = Dir.path.stem(path);
+    const module = try Module.read(path, name, null, .{
         .io = io,
         .gpa = gpa,
         .arena = &arena,

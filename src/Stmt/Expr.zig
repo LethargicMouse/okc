@@ -9,9 +9,9 @@ const Stmt = @import("../Stmt.zig");
 expr: Expr,
 
 pub fn parseStmt(ctx: Parse) Parse.Error!Stmt {
-    const expr: Expr = try .parse(ctx, .quiet);
+    const expr = try Expr.parse(.quiet, ctx);
     const postfix: Stmt.Expr.Postfix = try .parse(ctx);
-    try ctx.expect(.semi, .loud);
+    try Parse.expect(.semi, .loud, ctx);
     switch (postfix) {
         .none => return .{
             .location = expr.location,
@@ -57,9 +57,9 @@ pub const Postfix = union(enum) {
     op_assign: Stmt.OpAssign.Postfix,
 
     pub fn parse(ctx: Parse) Parse.Error!Postfix {
-        return ctx.either(.{
+        return Parse.either(.{
             Stmt.Assign.parseStmtPostfix,
             Stmt.OpAssign.parsePostfix,
-        }) catch .none;
+        }, ctx) catch .none;
     }
 };

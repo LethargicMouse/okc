@@ -4,6 +4,7 @@ const Location = @import("../../Location.zig");
 const main = @import("../../main.zig");
 const Parse = @import("../../Parse.zig");
 
+const parseName = Parse.parseName;
 bare: Expr.Struct,
 name: []const u8,
 
@@ -11,7 +12,7 @@ const Named = @This();
 
 pub fn parseExpr(ctx: Parse) Parse.Error!Expr {
     const location = Location.get(ctx);
-    const name = try ctx.parseName(.quiet);
+    const name = try parseName(.quiet, ctx);
     const fields = try Expr.Struct.parseBody(ctx);
     return .{
         .location = location,

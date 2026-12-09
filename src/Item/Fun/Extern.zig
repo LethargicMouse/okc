@@ -7,10 +7,10 @@ header: Item.Fun.Header,
 
 pub fn parseItem(ctx: Parse) Parse.Error!Item {
     var public = false;
-    if (try ctx.maybe(Parse.expect, .{ .pubb, .quiet }) != null) public = true;
-    try ctx.expect(.ext, .quiet);
-    const header: Item.Fun.Header = try .parse(ctx, .loud);
-    try ctx.expect(.semi, .loud);
+    if (try Parse.maybe(Parse.expect, .{ .pubb, .quiet }, ctx) != null) public = true;
+    try Parse.expect(.ext, .quiet, ctx);
+    const header = try Item.Fun.Header.parse(.loud, ctx);
+    try Parse.expect(.semi, .loud, ctx);
     return .{
         .name = ctx.s.tmp_name,
         .public = public,

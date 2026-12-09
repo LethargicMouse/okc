@@ -1,6 +1,7 @@
 const std = @import("std");
 const Writer = std.Io.Writer;
 
+const parseName = Parse.parseName;
 const Location = @import("../Location.zig");
 const Parse = @import("../Parse.zig");
 const Typ = @import("../typ.zig").Typ;
@@ -17,10 +18,10 @@ const Name = @This();
 
 pub fn parseGenericTyp(ctx: Parse) Parse.Error!Typ {
     const location = Location.get(ctx);
-    const name = try ctx.parseName(.quiet);
-    try ctx.expect(.les, .quiet);
-    const generics = try ctx.sep(Typ.parse, .{});
-    try ctx.expect(.mor, .loud);
+    const name = try parseName(.quiet, ctx);
+    try Parse.expect(.les, .quiet, ctx);
+    const generics = try Parse.sep(Typ.parse, .{}, ctx);
+    try Parse.expect(.mor, .loud, ctx);
     return .{ .loc_name = .{
         .bare = .{
             .name = name,

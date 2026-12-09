@@ -12,7 +12,7 @@ pub const Unary = enum {
     pub fn parseExpr(ctx: Parse) Parse.Error!Expr {
         const start = Location.get(ctx);
         const unary: Expr.Unary = try .parse(ctx);
-        const expr: Expr = try .parsePosted(ctx, .loud);
+        const expr: Expr = try .parsePosted(.loud, ctx);
         return .{
             .location = start.combine(expr.location),
             .kind = try .makeUnary(unary, expr, ctx.arena),

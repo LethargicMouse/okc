@@ -23,9 +23,9 @@ pub const Postfix = struct {
     kind: Kind,
     expr: Expr,
 
-    pub fn parse(ctx: Parse, prior: u8) Parse.Error!Postfix {
-        const kind = try Kind.parse(ctx, prior);
-        const expr = try Expr.parsePrior(ctx, kind.getPrior() + 1, .loud);
+    pub fn parse(prior: u8, ctx: Parse) Parse.Error!Postfix {
+        const kind = try Kind.parse(prior, ctx);
+        const expr = try Expr.parsePrior(kind.getPrior() + 1, .loud, ctx);
         return .{ .kind = kind, .expr = expr };
     }
 };
@@ -109,7 +109,7 @@ pub const Kind = enum {
         return res;
     }
 
-    pub fn parse(ctx: Parse, prior: u8) Parse.Error!Kind {
+    pub fn parse(prior: u8, ctx: Parse) Parse.Error!Kind {
         const res = Binary.Kind.fromLexeme(ctx.tokens[ctx.s.cursor].lexeme) orelse
             return error.ParseFailed;
         if (res.getPrior() < prior) return error.ParseFailed;

@@ -9,7 +9,7 @@ typ: *const Typ,
 const Maybe = @This();
 
 pub fn parseTyp(ctx: Parse) Parse.Error!Typ {
-    try ctx.expect(.quest, .quiet);
+    try Parse.expect(.quest, .quiet, ctx);
     const typ = try Typ.parse(ctx);
     return .{ .maybe = .{ .typ = try ctx.typ_memo.box(typ, ctx.gpa, ctx.arena) } };
 }

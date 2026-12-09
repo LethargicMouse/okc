@@ -52,13 +52,13 @@ pub const Postfix = struct {
     };
 
     pub fn parse(ctx: Parse) Parse.Error!Postfix {
-        return ctx.either(.{
+        return Parse.either(.{
             Method.parsePostfix,
             Call.parsePostfix,
             FieldExpr.parsePostfix,
             Subslice.parsePostfix,
             Subscript.parsePostfix,
-        });
+        }, ctx);
     }
 };
 pub const Kind = union(enum) {
@@ -118,9 +118,9 @@ pub const Kind = union(enum) {
 
 const Expr = @This();
 
-pub fn parsePosted(ctx: Parse, mode: Parse.Mode) Parse.Error!Expr {
-    var res = try parseAtom(ctx, mode);
-    while (try ctx.maybe(Postfix.parse, .{})) |postfix| {
+pub fn parsePosted(mode: Parse.Mode, ctx: Parse) Parse.Error!Expr {
+    var res = try parseAtom(mode, ctx);
+    while (try Parse.maybe(Postfix.parse, .{}, ctx)) |postfix| {
         switch (postfix.kind) {
             .method => |method_postfix| {
                 const method = try ctx.arena.allocator().create(Method);
@@ -185,9 +185,9 @@ pub fn parsePosted(ctx: Parse, mode: Parse.Mode) Parse.Error!Expr {
     return res;
 }
 
-pub fn parsePrior(ctx: Parse, prior: u8, mode: Parse.Mode) Parse.Error!Expr {
-    var res = try parsePosted(ctx, mode);
-    while (try ctx.maybe(Binary.Postfix.parse, .{prior})) |bin_postfix| {
+pub fn parsePrior(prior: u8, mode: Parse.Mode, ctx: Parse) Parse.Error!Expr {
+    var res = try parsePosted(mode, ctx);
+    while (try Parse.maybe(Binary.Postfix.parse, .{prior}, ctx)) |bin_postfix| {
         const binary = try ctx.arena.allocator().create(Binary);
         binary.* = .{
             .left = res,
@@ -204,20 +204,20 @@ pub fn parsePrior(ctx: Parse, prior: u8, mode: Parse.Mode) Parse.Error!Expr {
 
 fn parsePar(ctx: Parse) Parse.Error!Expr {
     const start = Location.get(ctx);
-    try ctx.expect(.parl, .quiet);
-    var expr: Expr = try .parse(ctx, .loud);
+    try Parse.expect(.parl, .quiet, ctx);
+    var expr: Expr = try .parse(.loud, ctx);
     const end = Location.get(ctx);
-    try ctx.expect(.parr, .loud);
+    try Parse.expect(.parr, .loud, ctx);
     expr.location = start.combine(end);
     return expr;
 }
 
-pub fn parse(ctx: Parse, mode: Parse.Mode) Parse.Error!Expr {
-    return parsePrior(ctx, 0, mode);
+pub fn parse(mode: Parse.Mode, ctx: Parse) Parse.Error!Expr {
+    return parsePrior(0, mode, ctx);
 }
 
-pub fn parseAtom(ctx: Parse, mode: Parse.Mode) Parse.Error!Expr {
-    return ctx.either(.{
+pub fn parseAtom(mode: Parse.Mode, ctx: Parse) Parse.Error!Expr {
+    return Parse.either(.{
         Sizeof.parseExpr,
         Member.parseExpr,
         ArrayExpr.parseExpr,
@@ -226,7 +226,7 @@ pub fn parseAtom(ctx: Parse, mode: Parse.Mode) Parse.Error!Expr {
         Struct.Named.parseExpr,
         parsePar,
         parseLiteral,
-    }) catch |err| {
+    }, ctx) catch |err| {
         if (mode == .loud) {
             try ctx.fail("<expr>");
         }

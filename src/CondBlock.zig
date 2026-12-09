@@ -18,7 +18,7 @@ pub const Kind = enum {
 const CondBlock = @This();
 
 pub fn parse(ctx: Parse) Parse.Error!CondBlock {
-    const condition = try Expr.parse(ctx, .loud);
+    const condition = try Expr.parse(.loud, ctx);
     const body = try Block.parse(ctx);
     return .{
         .condition = condition,

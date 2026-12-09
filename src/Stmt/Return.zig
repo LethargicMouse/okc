@@ -15,9 +15,9 @@ const Return = @This();
 
 pub fn parseStmt(ctx: Parse) Parse.Error!Stmt {
     const location = Location.get(ctx);
-    try ctx.expect(.ret, .quiet);
-    const expr = try ctx.maybe(Expr.parse, .{.loud});
-    try ctx.expect(.semi, .loud);
+    try Parse.expect(.ret, .quiet, ctx);
+    const expr = try Parse.maybe(Expr.parse, .{.loud}, ctx);
+    try Parse.expect(.semi, .loud, ctx);
     return .{
         .location = location,
         .kind = .{ .ret = .{

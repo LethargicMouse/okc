@@ -9,6 +9,7 @@ const Val = @import("../val.zig").Val;
 const Var = @import("../Var.zig");
 const main = @import("../main.zig");
 
+const parseName = Parse.parseName;
 expr: Expr,
 vari: Var,
 call: Call,
@@ -24,9 +25,9 @@ pub const Postfix = struct {
 const Method = @This();
 
 pub fn parsePostfix(ctx: Parse) Parse.Error!Expr.Postfix {
-    try ctx.expect(.dot, .quiet);
+    try Parse.expect(.dot, .quiet, ctx);
     const location = Location.get(ctx);
-    const name = try ctx.parseName(.quiet);
+    const name = try parseName(.quiet, ctx);
     const call = try Call.parse(ctx);
     return .{
         .location = ctx.s.tmp_location,

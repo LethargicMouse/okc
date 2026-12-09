@@ -11,11 +11,11 @@ typ: Typ,
 
 pub fn parseExpr(ctx: Parse) Parse.Error!Expr {
     const start = Location.get(ctx);
-    try ctx.expect(.sizeof, .quiet);
-    try ctx.expect(.les, .loud);
+    try Parse.expect(.sizeof, .quiet, ctx);
+    try Parse.expect(.les, .loud, ctx);
     const typ: Typ = try .parse(ctx);
     const end = Location.get(ctx);
-    try ctx.expect(.mor, .loud);
+    try Parse.expect(.mor, .loud, ctx);
     return .{
         .location = start.combine(end),
         .kind = .{ .sizeof = .{ .typ = typ } },

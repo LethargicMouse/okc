@@ -1,5 +1,6 @@
 const std = @import("std");
 
+const parseName = Parse.parseName;
 const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
 const Expr = @import("Expr.zig");
@@ -32,12 +33,12 @@ pub const Context = struct {
     fields: []Field,
 
     pub fn parse(ctx: Parse) Parse.Error!Context {
-        try ctx.expect(.ctx, .quiet);
-        try ctx.expect(.curl, .loud);
-        const fields = try ctx.sep(Field.parse, .{});
+        try Parse.expect(.ctx, .quiet, ctx);
+        try Parse.expect(.curl, .loud, ctx);
+        const fields = try Parse.sep(Field.parse, .{}, ctx);
         const prev = ctx.tokens[ctx.s.cursor - 1].lexeme;
         const endmode: Parse.Mode = if (prev == .comma or prev == .curl) .quiet else .loud;
-        try ctx.expect(.curr, endmode);
+        try Parse.expect(.curr, endmode, ctx);
         return .{ .fields = fields };
     }
 
@@ -48,9 +49,9 @@ pub const Context = struct {
 
         pub fn parse(ctx: Parse) Parse.Error!Field {
             const location = Location.get(ctx);
-            const name = try ctx.parseName(.quiet);
-            try ctx.expect(.equ, .loud);
-            const expr = try Expr.parse(ctx, .loud);
+            const name = try parseName(.quiet, ctx);
+            try Parse.expect(.equ, .loud, ctx);
+            const expr = try Expr.parse(.loud, ctx);
             return .{
                 .name = name,
                 .expr = expr,
@@ -148,13 +149,13 @@ pub fn parsePostfix(ctx: Parse) Parse.Error!Expr.Postfix {
 }
 
 pub fn parse(ctx: Parse) Parse.Error!Call {
-    try ctx.expect(.parl, .quiet);
-    const args = try ctx.sep(Expr.parse, .{.loud});
+    try Parse.expect(.parl, .quiet, ctx);
+    const args = try Parse.sep(Expr.parse, .{.loud}, ctx);
     const location = Location.get(ctx);
     const prev = ctx.tokens[ctx.s.cursor - 1].lexeme;
     const endmode: Parse.Mode = if (prev == .comma or prev == .parl) .quiet else .loud;
-    try ctx.expect(.parr, endmode);
-    const context = try ctx.maybe(Context.parse, .{}) orelse
+    try Parse.expect(.parr, endmode, ctx);
+    const context = try Parse.maybe(Context.parse, .{}, ctx) orelse
         Context{ .fields = &.{} };
     ctx.s.tmp_location = location;
     return .{

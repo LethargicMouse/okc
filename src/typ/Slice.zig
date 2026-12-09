@@ -9,14 +9,14 @@ sized: bool,
 mutable: bool,
 
 pub fn parseTyp(ctx: Parse) Parse.Error!Typ {
-    try ctx.expect(.bral, .quiet);
+    try Parse.expect(.bral, .quiet, ctx);
     var sized = false;
-    try ctx.maybe(Parse.expect, .{ .star, .quiet }) orelse {
+    try Parse.maybe(Parse.expect, .{ .star, .quiet }, ctx) orelse {
         sized = true;
     };
-    try ctx.expect(.brar, .loud);
+    try Parse.expect(.brar, .loud, ctx);
     var mutable = true;
-    try ctx.maybe(Parse.expect, .{ .mut, .quiet }) orelse {
+    try Parse.maybe(Parse.expect, .{ .mut, .quiet }, ctx) orelse {
         mutable = false;
     };
     const typ: Typ = try .parse(ctx);

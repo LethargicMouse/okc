@@ -13,12 +13,12 @@ start: Expr,
 end: Expr,
 
 pub fn parsePostfix(ctx: Parse) Parse.Error!Expr.Postfix {
-    try ctx.expect(.bral, .quiet);
-    const start: Expr = try .parse(ctx, .quiet);
-    try ctx.expect(.dot2, .quiet);
-    const end: Expr = try .parse(ctx, .loud);
+    try Parse.expect(.bral, .quiet, ctx);
+    const start: Expr = try .parse(.quiet, ctx);
+    try Parse.expect(.dot2, .quiet, ctx);
+    const end: Expr = try .parse(.loud, ctx);
     const location = Location.get(ctx);
-    try ctx.expect(.brar, .loud);
+    try Parse.expect(.brar, .loud, ctx);
     return .{
         .location = location,
         .kind = .{ .subslice = .{

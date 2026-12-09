@@ -1,5 +1,6 @@
 const std = @import("std");
 
+const parseName = Parse.parseName;
 const Check = @import("../../Check.zig");
 const Expr = @import("../../Expr.zig");
 const Item = @import("../../Item.zig");
@@ -17,9 +18,9 @@ const Field = @This();
 
 pub fn parse(ctx: Parse) Parse.Error!Field {
     const location = Location.get(ctx);
-    const name = try ctx.parseName(.loud);
-    try ctx.expect(.equ, .loud);
-    const expr: Expr = try .parse(ctx, .loud);
+    const name = try parseName(.loud, ctx);
+    try Parse.expect(.equ, .loud, ctx);
+    const expr: Expr = try .parse(.loud, ctx);
     return .{
         .name = name,
         .expr = expr,

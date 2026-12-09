@@ -11,7 +11,9 @@ const Stmt = @import("../Stmt.zig");
 expr: Expr,
 branches: []const Branch,
 
-pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!void {
+const Switch = @This();
+
+pub fn gen(self: Switch, ctx: *Codegen) Codegen.Error!void {
     const expr_ref = try self.expr.genRef(ctx);
     const tag = try expr_ref.loadTag(ctx);
     const swi_end_label = ctx.counter.next();
@@ -35,7 +37,7 @@ pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!void {
     try ctx.uncond(end_label, end_label);
 }
 
-pub fn check(self: *@This(), ctx: Check) main.Error!Stmt.ControlFlow {
+pub fn check(self: *Switch, ctx: Check) main.Error!Stmt.ControlFlow {
     const expr = try self.expr.check(.{}, ctx);
     var res: Stmt.ControlFlow = .ret;
     for (self.branches) |branch| {
@@ -53,13 +55,13 @@ pub fn check(self: *@This(), ctx: Check) main.Error!Stmt.ControlFlow {
 
 pub fn parseStmt(ctx: Parse) Parse.Error!Stmt {
     const location = Location.get(ctx);
-    try ctx.expect(.swi, .quiet);
-    try ctx.expect(.parl, .loud);
-    const expr: Expr = try .parse(ctx, .loud);
-    try ctx.expect(.parr, .loud);
-    try ctx.expect(.curl, .loud);
-    const branches = try ctx.many(Branch.parse, .{});
-    try ctx.expect(.curr, .quiet);
+    try Parse.expect(.swi, .quiet, ctx);
+    try Parse.expect(.parl, .loud, ctx);
+    const expr = try Expr.parse(.loud, ctx);
+    try Parse.expect(.parr, .loud, ctx);
+    try Parse.expect(.curl, .loud, ctx);
+    const branches = try Parse.many(Branch.parse, .{}, ctx);
+    try Parse.expect(.curr, .quiet, ctx);
     return .{
         .location = location,
         .kind = .{ .swi = .{
@@ -73,13 +75,10 @@ pub const Branch = struct {
     variants: []Expr,
     body: Block,
 
-    fn parse(ctx: Parse) Parse.Error!@This() {
-        try ctx.expect(.case, .loud);
-        const variants = try ctx.sep(Expr.parse, .{.loud});
+    fn parse(ctx: Parse) Parse.Error!Branch {
+        try Parse.expect(.case, .loud, ctx);
+        const variants = try Parse.sep(Expr.parse, .{.loud}, ctx);
         const body = try Block.parse(ctx);
-        return .{
-            .variants = variants,
-            .body = body,
-        };
+        return .{ .variants = variants, .body = body };
     }
 };

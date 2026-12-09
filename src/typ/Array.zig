@@ -1,6 +1,7 @@
 const std = @import("std");
 const Writer = std.Io.Writer;
 
+const parseName = Parse.parseName;
 const Codegen = @import("../Codegen.zig");
 const Item = @import("../Item.zig");
 const Parse = @import("../Parse.zig");
@@ -23,10 +24,10 @@ pub fn getLen(self: Array, ctx: *Codegen) Codegen.Error!u64 {
 }
 
 pub fn parseTyp(ctx: Parse) Parse.Error!Typ {
-    try ctx.expect(.bral, .quiet);
+    try Parse.expect(.bral, .quiet, ctx);
     const index: Index = try .parse(ctx);
-    try ctx.expect(.brar, .loud);
-    const typ = try ctx.maybe(Typ.parse, .{}) orelse .any;
+    try Parse.expect(.brar, .loud, ctx);
+    const typ = try Parse.maybe(Typ.parse, .{}, ctx) orelse .any;
     const ptr = try ctx.typ_memo.box(typ, ctx.gpa, ctx.arena);
     return .{ .array = .{
         .index = index,
@@ -65,7 +66,7 @@ pub const Index = union(enum) {
     }
 
     pub fn parse(ctx: Parse) Parse.Error!Index {
-        return ctx.either(.{ parseLen, parseEnumm });
+        return Parse.either(.{ parseLen, parseEnumm }, ctx);
     }
 
     fn parseLen(ctx: Parse) Parse.Error!Index {
@@ -74,7 +75,7 @@ pub const Index = union(enum) {
     }
 
     fn parseEnumm(ctx: Parse) Parse.Error!Index {
-        const enumm = try ctx.parseName(.quiet);
+        const enumm = try parseName(.quiet, ctx);
         return .{ .enumm = enumm };
     }
 

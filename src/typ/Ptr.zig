@@ -10,9 +10,9 @@ mutable: bool,
 const Ptr = @This();
 
 pub fn parseTyp(ctx: Parse) Parse.Error!Typ {
-    try ctx.expect(.amp, .quiet);
+    try Parse.expect(.amp, .quiet, ctx);
     var mutable = false;
-    if (try ctx.maybe(Parse.expect, .{ .mut, .quiet })) |_| {
+    if (try Parse.maybe(Parse.expect, .{ .mut, .quiet }, ctx)) |_| {
         mutable = true;
     }
     const typ: Typ = try .parse(ctx);

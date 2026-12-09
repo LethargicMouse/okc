@@ -1,5 +1,6 @@
 const std = @import("std");
 
+const parseName = Parse.parseName;
 const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
 const Expr = @import("Expr.zig");
@@ -41,7 +42,7 @@ pub fn markMutable(self: Var, ctx: Check) main.Error!void {
 }
 
 pub fn parse(ctx: Parse, mode: Parse.Mode) Parse.Error!Var {
-    const name = try ctx.parseName(mode);
+    const name = try parseName(mode, ctx);
     return .{ .name = name };
 }
 

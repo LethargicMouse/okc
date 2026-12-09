@@ -23,7 +23,7 @@ pub fn check(self: @This(), ctx: Check) main.Error!Stmt.ControlFlow {
 
 pub fn parseStmt(ctx: Parse) Parse.Error!Stmt {
     const location = Location.get(ctx);
-    try ctx.expect(.deferr, .quiet);
+    try Parse.expect(.deferr, .quiet, ctx);
     const inner = try Stmt.parse(ctx);
     const ptr = try ctx.arena.allocator().create(Stmt);
     ptr.* = inner;

@@ -53,7 +53,7 @@ pub fn gen(self: Stmt, ctx: *Codegen) Codegen.Error!void {
 }
 
 pub fn parse(ctx: Parse) Parse.Error!Stmt {
-    return ctx.either(.{
+    return Parse.either(.{
         Defer.parseStmt,
         Switch.parseStmt,
         unre.parseStmt,
@@ -65,7 +65,7 @@ pub fn parse(ctx: Parse) Parse.Error!Stmt {
         While.parseStmt,
         Ignore.parseStmt,
         Expr.parseStmt,
-    }) catch |err| {
+    }, ctx) catch |err| {
         try ctx.fail("<statement>");
         return err;
     };

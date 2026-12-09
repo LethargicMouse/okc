@@ -12,7 +12,7 @@ const While = @This();
 
 pub fn parseStmt(ctx: Parse) Parse.Error!Stmt {
     const location = Location.get(ctx);
-    try ctx.expect(.forr, .quiet);
+    try Parse.expect(.forr, .quiet, ctx);
     const branch = try CondBlock.parse(ctx);
     return .{ .location = location, .kind = .{ .whi = .{ .body = branch } } };
 }

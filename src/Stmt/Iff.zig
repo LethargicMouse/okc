@@ -13,10 +13,10 @@ else_block: Block,
 
 pub fn parseStmt(ctx: Parse) Parse.Error!Stmt {
     const location = Location.get(ctx);
-    try ctx.expect(.iff, .quiet);
+    try Parse.expect(.iff, .quiet, ctx);
     const branch: CondBlock = try .parse(ctx);
-    const else_ifs = try ctx.many(parseElseIf, .{});
-    const else_branch = try ctx.maybe(parseElse, .{}) orelse Block{ .stmts = &.{}, .loop = false };
+    const else_ifs = try Parse.many(parseElseIf, .{}, ctx);
+    const else_branch = try Parse.maybe(parseElse, .{}, ctx) orelse Block{ .stmts = &.{}, .loop = false };
     return .{
         .location = location,
         .kind = .{ .iff = .{
@@ -28,13 +28,13 @@ pub fn parseStmt(ctx: Parse) Parse.Error!Stmt {
 }
 
 fn parseElseIf(ctx: Parse) Parse.Error!CondBlock {
-    try ctx.expect(.els, .quiet);
-    try ctx.expect(.iff, .quiet);
+    try Parse.expect(.els, .quiet, ctx);
+    try Parse.expect(.iff, .quiet, ctx);
     return .parse(ctx);
 }
 
 fn parseElse(ctx: Parse) Parse.Error!Block {
-    try ctx.expect(.els, .loud);
+    try Parse.expect(.els, .loud, ctx);
     return .parse(ctx);
 }
 

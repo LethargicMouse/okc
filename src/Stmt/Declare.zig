@@ -1,5 +1,6 @@
 const std = @import("std");
 
+const parseName = Parse.parseName;
 const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
 const Expr = @import("../Expr.zig");
@@ -73,17 +74,17 @@ pub const Named = struct {
     bare: Declare,
 
     pub fn parse(ctx: Parse) Parse.Error!@This() {
-        try ctx.expect(.let, .quiet);
+        try Parse.expect(.let, .quiet, ctx);
         var mutable = true;
-        try ctx.maybe(Parse.expect, .{ .mut, .quiet }) orelse {
+        try Parse.maybe(Parse.expect, .{ .mut, .quiet }, ctx) orelse {
             mutable = false;
         };
         const location = Location.get(ctx);
-        const name = try ctx.parseName(.loud);
-        const typ = try ctx.maybe(parseTypAnnot, .{});
-        try ctx.expect(.equ, .loud);
-        const expr: Expr = try .parse(ctx, .loud);
-        try ctx.expect(.semi, .loud);
+        const name = try parseName(.loud, ctx);
+        const typ = try Parse.maybe(parseTypAnnot, .{}, ctx);
+        try Parse.expect(.equ, .loud, ctx);
+        const expr = try Expr.parse(.loud, ctx);
+        try Parse.expect(.semi, .loud, ctx);
         ctx.s.tmp_location = location;
         return .{
             .name = name,
@@ -96,7 +97,7 @@ pub const Named = struct {
     }
 
     fn parseTypAnnot(ctx: Parse) Parse.Error!Typ {
-        try ctx.expect(.colon, .loud);
+        try Parse.expect(.colon, .loud, ctx);
         const typ: Typ = try .parse(ctx);
         return typ;
     }

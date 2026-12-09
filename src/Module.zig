@@ -78,7 +78,7 @@ pub fn load(
 }
 
 fn parseOrDie(name: []const u8, ctx: Parse) main.Error!Module {
-    const module = try ctx.maybe(Module.parse, .{name}) orelse {
+    const module = try Parse.maybe(Module.parse, .{name}, ctx) orelse {
         log.err("failed to parse {f}\n{f}", .{
             ctx.tokens[ctx.s.err_cursor].location,
             Parse.ErrMsgsPrinter{
@@ -97,11 +97,11 @@ fn parseOrDie(name: []const u8, ctx: Parse) main.Error!Module {
     return module;
 }
 
-fn parse(ctx: Parse, name: []const u8) Parse.Error!Module {
-    const items = try ctx.many(Item.parse, .{});
+fn parse(name: []const u8, ctx: Parse) Parse.Error!Module {
+    const items = try Parse.many(Item.parse, .{}, ctx);
     const location = Location.get(ctx);
     assert(location.start.line == location.end.line);
-    try ctx.expect(.eof, .quiet);
+    try Parse.expect(.eof, .quiet, ctx);
     return .{
         .name = name,
         .items = items,

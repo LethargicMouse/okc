@@ -36,7 +36,7 @@ pub fn check(
 }
 
 pub fn parseExpr(ctx: Parse) Parse.Error!Expr {
-    try ctx.expect(.dot, .quiet);
+    try Parse.expect(.dot, .quiet, ctx);
     const location = Location.get(ctx);
     const vari: Var = try .parse(ctx, .quiet);
     return .{

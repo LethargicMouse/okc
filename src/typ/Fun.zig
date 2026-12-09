@@ -12,10 +12,10 @@ ret_typ: *const Typ,
 const Fun = @This();
 
 pub fn parseTyp(ctx: Parse) Parse.Error!Typ {
-    try ctx.expect(.fun, .quiet);
-    try ctx.expect(.parl, .loud);
-    const params = try ctx.sep(Typ.parse, .{});
-    try ctx.expect(.parr, .loud);
+    try Parse.expect(.fun, .quiet, ctx);
+    try Parse.expect(.parl, .loud, ctx);
+    const params = try Parse.sep(Typ.parse, .{}, ctx);
+    try Parse.expect(.parr, .loud, ctx);
     const ret_typ: Typ = try .parse(ctx);
     const ptr = try ctx.typ_memo.box(ret_typ, ctx.gpa, ctx.arena);
     return .{ .fun = .{

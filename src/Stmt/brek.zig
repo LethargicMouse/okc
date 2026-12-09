@@ -8,8 +8,8 @@ const Stmt = @import("../Stmt.zig");
 
 pub fn parseStmt(ctx: Parse) Parse.Error!Stmt {
     const location = Location.get(ctx);
-    try ctx.expect(.brek, .quiet);
-    try ctx.expect(.semi, .loud);
+    try Parse.expect(.brek, .quiet, ctx);
+    try Parse.expect(.semi, .loud, ctx);
     return .{
         .location = location,
         .kind = .brek,

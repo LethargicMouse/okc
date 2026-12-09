@@ -19,14 +19,14 @@ const ArrayExpr = @This();
 
 pub fn parseExpr(ctx: Parse) Parse.Error!Expr {
     const start = Location.get(ctx);
-    const mtyp = try ctx.maybe(parseTypHint, .{});
-    try ctx.expect(.bral, .quiet);
-    const exprs = try ctx.sep(Expr.parse, .{.loud});
-    if (try ctx.maybe(Parse.expect, .{ .equ, .quiet }) != null) {
+    const mtyp = try Parse.maybe(parseTypHint, .{}, ctx);
+    try Parse.expect(.bral, .quiet, ctx);
+    const exprs = try Parse.sep(Expr.parse, .{.loud}, ctx);
+    if (try Parse.maybe(Parse.expect, .{ .equ, .quiet }, ctx) != null) {
         return Indexed.parseExpr(ctx, start, exprs);
     }
     const end = Location.get(ctx);
-    try ctx.expect(.brar, .loud);
+    try Parse.expect(.brar, .loud, ctx);
     return .{
         .location = start.combine(end),
         .kind = .{ .array = .{
@@ -37,9 +37,9 @@ pub fn parseExpr(ctx: Parse) Parse.Error!Expr {
 }
 
 fn parseTypHint(ctx: Parse) !Typ {
-    try ctx.expect(.les, .quiet);
+    try Parse.expect(.les, .quiet, ctx);
     const typ: Typ = try .parse(ctx);
-    try ctx.expect(.mor, .loud);
+    try Parse.expect(.mor, .loud, ctx);
     return typ;
 }
 
@@ -181,17 +181,17 @@ pub const Indexed = struct {
     }
 
     pub fn parseExpr(ctx: Parse, start: Location, first_indices: []Expr) Parse.Error!Expr {
-        const first_expr: Expr = try .parse(ctx, .loud);
+        const first_expr: Expr = try .parse(.loud, ctx);
         var vec: std.ArrayList(Assoc) = .empty;
         defer vec.deinit(ctx.gpa);
         try vec.append(ctx.gpa, .{
             .indices = first_indices,
             .expr = first_expr,
         });
-        const assocs = try ctx.manyTo(&vec, Assoc.parse, .{});
-        _ = try ctx.maybe(Parse.expect, .{ .comma, .quiet });
+        const assocs = try Parse.manyTo(&vec, Assoc.parse, .{}, ctx);
+        _ = try Parse.maybe(Parse.expect, .{ .comma, .quiet }, ctx);
         const end = Location.get(ctx);
-        try ctx.expect(.brar, .loud);
+        try Parse.expect(.brar, .loud, ctx);
         return .{
             .location = start.combine(end),
             .kind = .{ .i_array = .{
@@ -206,13 +206,13 @@ pub const Indexed = struct {
         expr: Expr,
 
         pub fn parse(ctx: Parse) Parse.Error!Assoc {
-            try ctx.expect(.comma, .quiet);
-            const indices = try ctx.sep(Expr.parse, .{.loud});
+            try Parse.expect(.comma, .quiet, ctx);
+            const indices = try Parse.sep(Expr.parse, .{.loud}, ctx);
             if (indices.len == 0) {
                 return error.ParseFailed;
             }
-            try ctx.expect(.equ, .loud);
-            const expr: Expr = try .parse(ctx, .loud);
+            try Parse.expect(.equ, .loud, ctx);
+            const expr: Expr = try .parse(.loud, ctx);
             return .{
                 .indices = indices,
                 .expr = expr,

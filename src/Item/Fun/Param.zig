@@ -4,14 +4,15 @@ const Parse = @import("../../Parse.zig");
 const Typ = @import("../../typ.zig").Typ;
 const Val = @import("../../val.zig").Val;
 
+const parseName = Parse.parseName;
 name: []const u8,
 typ: Typ,
 location: Location,
 
 pub fn parse(ctx: Parse) Parse.Error!@This() {
     const location = Location.get(ctx);
-    const name = try ctx.parseName(.loud);
-    try ctx.expect(.colon, .loud);
+    const name = try parseName(.loud, ctx);
+    try Parse.expect(.colon, .loud, ctx);
     const typ: Typ = try .parse(ctx);
     return .{
         .name = name,

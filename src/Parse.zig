@@ -8,12 +8,14 @@ const ArenaAllocator = std.heap.ArenaAllocator;
 const Lexeme = @import("lexeme.zig").Lexeme;
 const Lexer = @import("Lexer.zig");
 const Location = @import("Location.zig");
-const Memo = @import("memo.zig").Memo;
-const Typ = @import("typ.zig").Typ;
 const main = @import("main.zig");
+const Memo = @import("memo.zig").Memo;
+const Stmt = @import("Stmt.zig");
+const Typ = @import("typ.zig").Typ;
 
 gpa: Allocator,
 tokens: []const Lexer.Token,
+stmts: *ArrayList(Stmt) = undefined,
 typ_memo: *Memo(Typ),
 arena: *ArenaAllocator,
 s: *State,
@@ -57,42 +59,48 @@ pub const Mode = enum {
 
 const Parse = @This();
 
-pub fn sep(self: Parse, parse: anytype, args: anytype) main.Error![]ParseRes(parse) {
+pub fn withStmts(self: Parse, stmts: *ArrayList(Stmt)) Parse {
+    var res = self;
+    res.stmts = stmts;
+    return res;
+}
+
+pub fn sep(parse: anytype, args: anytype, ctx: Parse) main.Error![]ParseRes(parse) {
     var vec = ArrayList(ParseRes(parse)).empty;
-    defer vec.deinit(self.gpa);
-    if (try self.maybe(parse, args)) |first| {
-        try vec.append(self.gpa, first);
+    defer vec.deinit(ctx.gpa);
+    if (try Parse.maybe(parse, args, ctx)) |first| {
+        try vec.append(ctx.gpa, first);
         while (true) {
-            try self.maybe(expect, .{ .comma, .quiet }) orelse break;
-            if (try self.maybe(parse, args)) |item| {
-                try vec.append(self.gpa, item);
+            try Parse.maybe(expect, .{ .comma, .quiet }, ctx) orelse break;
+            if (try Parse.maybe(parse, args, ctx)) |item| {
+                try vec.append(ctx.gpa, item);
             } else break;
         }
     }
-    const slice = try self.arena.allocator().dupe(ParseRes(parse), vec.items);
+    const slice = try ctx.arena.allocator().dupe(ParseRes(parse), vec.items);
     return slice;
 }
 
-pub fn either(self: Parse, comptime parses: anytype) Error!ParseRes(parses[0]) {
+pub fn either(comptime parses: anytype, ctx: Parse) Error!ParseRes(parses[0]) {
     inline for (parses) |parse| {
-        if (try self.maybe(parse, .{})) |res| {
+        if (try Parse.maybe(parse, .{}, ctx)) |res| {
             return res;
         }
     }
     return error.ParseFailed;
 }
 
-pub fn many(self: Parse, parse: anytype, args: anytype) Error![]ParseRes(parse) {
+pub fn many(parse: anytype, args: anytype, ctx: Parse) Error![]ParseRes(parse) {
     var vec = ArrayList(ParseRes(parse)).empty;
-    defer vec.deinit(self.gpa);
-    return self.manyTo(&vec, parse, args);
+    defer vec.deinit(ctx.gpa);
+    return Parse.manyTo(&vec, parse, args, ctx);
 }
 
-pub fn manyTo(self: Parse, vec: anytype, parse: anytype, args: anytype) Error![]ParseRes(parse) {
-    while (try self.maybe(parse, args)) |item| {
-        try vec.append(self.gpa, item);
+pub fn manyTo(vec: anytype, parse: anytype, args: anytype, ctx: Parse) Error![]ParseRes(parse) {
+    while (try Parse.maybe(parse, args, ctx)) |item| {
+        try vec.append(ctx.gpa, item);
     }
-    const slice = try self.arena.allocator().dupe(ParseRes(parse), vec.items);
+    const slice = try ctx.arena.allocator().dupe(ParseRes(parse), vec.items);
     return slice;
 }
 
@@ -100,11 +108,11 @@ fn ParseRes(fun: anytype) type {
     return @typeInfo(@typeInfo(@TypeOf(fun)).@"fn".return_type.?).error_union.payload;
 }
 
-pub fn maybe(self: Parse, parse: anytype, args: anytype) main.Error!?ParseRes(parse) {
-    const cursor_before = self.s.cursor;
-    const res = @call(.auto, parse, .{self} ++ args) catch |err| switch (err) {
+pub fn maybe(parse: anytype, args: anytype, ctx: Parse) main.Error!?ParseRes(parse) {
+    const cursor_before = ctx.s.cursor;
+    const res = @call(.auto, parse, args ++ .{ctx}) catch |err| switch (err) {
         error.ParseFailed => {
-            self.s.cursor = cursor_before;
+            ctx.s.cursor = cursor_before;
             return null;
         },
         error.OutOfMemory => return error.OutOfMemory,
@@ -113,36 +121,36 @@ pub fn maybe(self: Parse, parse: anytype, args: anytype) main.Error!?ParseRes(pa
     return res;
 }
 
-pub fn parseName(self: Parse, mode: Mode) Error![]const u8 {
-    return self.parseLexeme(.name, if (mode == .loud) "<name>" else null);
+pub fn parseName(mode: Mode, ctx: Parse) Error![]const u8 {
+    return parseLexeme(.name, if (mode == .loud) "<name>" else null, ctx);
 }
 
-pub fn parseInt(self: Parse) Error!u64 {
-    return self.parseLexeme(.int, null);
+pub fn parseInt(ctx: Parse) Error!u64 {
+    return parseLexeme(.int, null, ctx);
 }
 
 fn parseLexeme(
-    self: Parse,
     comptime tag: @typeInfo(Lexeme).@"union".tag_type.?,
     fail_msg: ?[]const u8,
+    ctx: Parse,
 ) Error!@typeInfo(Lexeme).@"union".field_types[@backingInt(tag)] {
-    const next = self.tokens[self.s.cursor].lexeme;
+    const next = ctx.tokens[ctx.s.cursor].lexeme;
     if (next == tag) {
-        self.s.cursor += 1;
+        ctx.s.cursor += 1;
         return @field(next, @tagName(tag));
     }
     if (fail_msg) |msg| {
-        try self.fail(msg);
+        try ctx.fail(msg);
     }
     return error.ParseFailed;
 }
 
-pub fn expect(self: Parse, lexeme: @typeInfo(Lexeme).@"union".tag_type.?, mode: Mode) Error!void {
-    if (self.tokens[self.s.cursor].lexeme == lexeme) {
-        self.s.cursor += 1;
+pub fn expect(lexeme: @typeInfo(Lexeme).@"union".tag_type.?, mode: Mode, ctx: Parse) Error!void {
+    if (ctx.tokens[ctx.s.cursor].lexeme == lexeme) {
+        ctx.s.cursor += 1;
     } else {
         if (mode == .loud) {
-            try self.fail(Lexeme.describe(lexeme));
+            try ctx.fail(Lexeme.describe(lexeme));
         }
         return error.ParseFailed;
     }

@@ -24,8 +24,8 @@ const Fun = @This();
 
 pub fn parseItem(ctx: Parse) Parse.Error!Item {
     var public = false;
-    if (try ctx.maybe(Parse.expect, .{ .pubb, .quiet }) != null) public = true;
-    const header: Header = try .parse(ctx, .quiet);
+    if (try Parse.maybe(Parse.expect, .{ .pubb, .quiet }, ctx) != null) public = true;
+    const header = try Header.parse(.quiet, ctx);
     const location = ctx.s.tmp_location;
     const name = ctx.s.tmp_name;
     const body: Block = try .parse(ctx);

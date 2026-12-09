@@ -16,8 +16,10 @@ const Var = @import("Var.zig");
 expr: Expr,
 vari: Var,
 
+const FieldExpr = @This();
+
 pub fn parsePostfix(ctx: Parse) Parse.Error!Expr.Postfix {
-    try ctx.expect(.dot, .quiet);
+    try Parse.expect(.dot, .quiet, ctx);
     const location = Location.get(ctx);
     const vari: Var = try .parse(ctx, .loud);
     return .{
@@ -26,7 +28,7 @@ pub fn parsePostfix(ctx: Parse) Parse.Error!Expr.Postfix {
     };
 }
 
-pub fn genRef(self: @This(), ctx: *Codegen) Codegen.Error!Val.Ref {
+pub fn genRef(self: FieldExpr, ctx: *Codegen) Codegen.Error!Val.Ref {
     var vari = try self.expr.genRef(ctx);
     if (vari.inner_typ == .typ) {
         const name = self.expr.kind.vari.name;
@@ -54,13 +56,13 @@ pub fn genRef(self: @This(), ctx: *Codegen) Codegen.Error!Val.Ref {
     };
 }
 
-pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!Val.Typed {
+pub fn gen(self: FieldExpr, ctx: *Codegen) Codegen.Error!Val.Typed {
     const ref = try self.genRef(ctx);
     return ref.loadTypVal(ctx);
 }
 
 pub fn check(
-    self: *@This(),
+    self: *FieldExpr,
     location: Location,
     hint_mutable: bool,
     ctx: Check,

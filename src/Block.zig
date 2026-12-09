@@ -1,3 +1,6 @@
+const std = @import("std");
+const ArrayList = std.ArrayList;
+
 const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
 const main = @import("main.zig");
@@ -11,9 +14,11 @@ loop: bool,
 const Block = @This();
 
 pub fn parse(ctx: Parse) Parse.Error!Block {
-    try ctx.expect(.curl, .loud);
-    const stmts = try ctx.many(Stmt.parse, .{});
-    try ctx.expect(.curr, .quiet);
+    try Parse.expect(.curl, .loud, ctx);
+    var vec = ArrayList(Stmt).empty;
+    defer vec.deinit(ctx.gpa);
+    const stmts = try Parse.manyTo(&vec, Stmt.parse, .{}, ctx.withStmts(&vec));
+    try Parse.expect(.curr, .quiet, ctx);
     return .{ .stmts = stmts, .loop = false };
 }
 

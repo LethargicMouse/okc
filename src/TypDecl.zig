@@ -1,5 +1,6 @@
 const std = @import("std");
 
+const parseName = Parse.parseName;
 const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
 const Expr = @import("Expr.zig");
@@ -77,19 +78,19 @@ pub fn checkTyped(typ: Typ.Name.Located, ctx: Check) main.Error!?Typ {
 
 pub fn parseItem(ctx: Parse) Parse.Error!Item {
     var public = false;
-    if (try ctx.maybe(Parse.expect, .{ .pubb, .quiet }) != null) public = true;
-    try ctx.expect(.typ, .quiet);
+    if (try Parse.maybe(Parse.expect, .{ .pubb, .quiet }, ctx) != null) public = true;
+    try Parse.expect(.typ, .quiet, ctx);
     const location = Location.get(ctx);
-    const name = try ctx.parseName(.loud);
-    const generics = try ctx.maybe(Item.parseGenerics, .{}) orelse &.{};
-    try ctx.expect(.curl, .loud);
-    const fields = try ctx.sep(Field.parse, .{});
+    const name = try parseName(.loud, ctx);
+    const generics = try Parse.maybe(Item.parseGenerics, .{}, ctx) orelse &.{};
+    try Parse.expect(.curl, .loud, ctx);
+    const fields = try Parse.sep(Field.parse, .{}, ctx);
     var variants: []const Variant = &.{};
     const prev = ctx.tokens[ctx.s.cursor - 1].lexeme;
     if (prev == .comma or prev == .curl) {
-        variants = try ctx.sep(Variant.parse, .{});
+        variants = try Parse.sep(Variant.parse, .{}, ctx);
     }
-    try ctx.expect(.curr, .loud);
+    try Parse.expect(.curr, .loud, ctx);
     return .{
         .name = name,
         .public = public,
@@ -226,10 +227,10 @@ pub const Field = struct {
 
     pub fn parse(ctx: Parse) Parse.Error!Field {
         const location = Location.get(ctx);
-        const name = try ctx.parseName(.loud);
-        try ctx.expect(.colon, .loud);
+        const name = try parseName(.loud, ctx);
+        try Parse.expect(.colon, .loud, ctx);
         const typ: Typ = try .parse(ctx);
-        const default = try ctx.maybe(Stmt.Assign.parsePostfix, .{});
+        const default = try Parse.maybe(Stmt.Assign.parsePostfix, .{}, ctx);
         return .{
             .name = name,
             .typ = typ,

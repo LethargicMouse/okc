@@ -13,6 +13,7 @@ const Stmt = @import("Stmt.zig");
 const Subscript = @import("Subscript.zig");
 const Val = @import("val.zig").Val;
 
+const parseName = Parse.parseName;
 vari: []const u8,
 expr: Expr,
 body: Block,
@@ -22,12 +23,12 @@ const For = @This();
 
 pub fn parseStmt(ctx: Parse) Parse.Error!Stmt {
     const location = Location.get(ctx);
-    try ctx.expect(.forr, .quiet);
+    try Parse.expect(.forr, .quiet, ctx);
     const vari_location = Location.get(ctx);
-    const vari = try ctx.parseName(.loud);
-    try ctx.expect(.colon, .quiet);
-    const expr: Expr = try .parse(ctx, .loud);
-    const mend = try ctx.maybe(parseRangeEnd, .{});
+    const vari = try parseName(.loud, ctx);
+    try Parse.expect(.colon, .quiet, ctx);
+    const expr = try Expr.parse(.loud, ctx);
+    const mend = try Parse.maybe(parseRangeEnd, .{}, ctx);
     const body = try Block.parse(ctx);
     if (mend) |end| {
         return .{
@@ -53,8 +54,8 @@ pub fn parseStmt(ctx: Parse) Parse.Error!Stmt {
 }
 
 fn parseRangeEnd(ctx: Parse) !Expr {
-    try ctx.expect(.dot2, .quiet);
-    return .parse(ctx, .loud);
+    try Parse.expect(.dot2, .quiet, ctx);
+    return .parse(.loud, ctx);
 }
 
 pub fn gen(self: For, ctx: *Codegen) Codegen.Error!void {

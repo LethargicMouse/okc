@@ -9,6 +9,7 @@ const debug = std.debug;
 const Allocator = std.mem.Allocator;
 const ArenaAllocator = std.heap.ArenaAllocator;
 
+const parseName = Parse.parseName;
 const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
 const Failer = @import("Failer.zig");
@@ -54,7 +55,7 @@ pub const Typ = union(enum) {
 
     pub fn parseVerbal(ctx: Parse) Parse.Error!Typ {
         const location = Location.get(ctx);
-        const name = try ctx.parseName(.quiet);
+        const name = try parseName(.quiet, ctx);
         return Typ.fromName(name, location);
     }
 
@@ -85,7 +86,7 @@ pub const Typ = union(enum) {
     }
 
     pub fn parse(ctx: Parse) Parse.Error!Typ {
-        return ctx.either(.{
+        return Parse.either(.{
             parseNever,
             Maybe.parseTyp,
             Fun.parseTyp,
@@ -94,14 +95,14 @@ pub const Typ = union(enum) {
             Ptr.parseTyp,
             Array.parseTyp,
             Slice.parseTyp,
-        }) catch |err| {
+        }, ctx) catch |err| {
             try ctx.fail("<type>");
             return err;
         };
     }
 
     fn parseNever(ctx: Parse) Parse.Error!Typ {
-        try ctx.expect(.bang, .quiet);
+        try Parse.expect(.bang, .quiet, ctx);
         return .never;
     }
 

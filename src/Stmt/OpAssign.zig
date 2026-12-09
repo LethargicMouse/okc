@@ -13,9 +13,9 @@ kind: Binary.Kind,
 right: Expr,
 
 pub fn parsePostfix(ctx: Parse) Parse.Error!Stmt.Expr.Postfix {
-    const kind: Binary.Kind = try .parseOpAssign(ctx);
-    try ctx.expect(.equ, .quiet);
-    const expr: Expr = try .parse(ctx, .loud);
+    const kind = try Binary.Kind.parseOpAssign(ctx);
+    try Parse.expect(.equ, .quiet, ctx);
+    const expr = try Expr.parse(.loud, ctx);
     return .{ .op_assign = .{
         .kind = kind,
         .expr = expr,

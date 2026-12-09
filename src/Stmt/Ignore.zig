@@ -11,10 +11,10 @@ expr: Expr,
 
 pub fn parseStmt(ctx: Parse) Parse.Error!Stmt {
     const location = Location.get(ctx);
-    try ctx.expect(.wild, .quiet);
-    try ctx.expect(.equ, .loud);
-    const expr: Expr = try .parse(ctx, .loud);
-    try ctx.expect(.semi, .loud);
+    try Parse.expect(.wild, .quiet, ctx);
+    try Parse.expect(.equ, .loud, ctx);
+    const expr = try Expr.parse(.loud, ctx);
+    try Parse.expect(.semi, .loud, ctx);
     return .{
         .location = location,
         .kind = .{ .ignore = .{
