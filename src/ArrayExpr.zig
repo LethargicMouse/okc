@@ -5,6 +5,7 @@ const Codegen = @import("Codegen.zig");
 const Expr = @import("Expr.zig");
 const Item = @import("Item.zig");
 const Location = @import("Location.zig");
+const main = @import("main.zig");
 const Parser = @import("Parser.zig");
 const Typ = @import("typ.zig").Typ;
 const Val = @import("val.zig").Val;
@@ -76,7 +77,7 @@ pub fn genConst(self: ArrayExpr, ctx: *Codegen) Codegen.Error!Typ {
     return typ;
 }
 
-pub fn check(self: *ArrayExpr, hint: Typ, ctx: Check) Check.Error!Expr.Info {
+pub fn check(self: *ArrayExpr, hint: Typ, ctx: Check) main.Error!Expr.Info {
     var inner_hint: Typ = .any;
     if (self.typ_hint) |typ| {
         const checked = try typ.check(ctx);
@@ -135,7 +136,7 @@ pub const Indexed = struct {
         return res;
     }
 
-    pub fn check(self: *Indexed, hint: Typ, location: Location, ctx: Check) Check.Error!Expr.Info {
+    pub fn check(self: *Indexed, hint: Typ, location: Location, ctx: Check) main.Error!Expr.Info {
         var inner_typ: Typ = .any;
         var inner_hint: Typ = .any;
         var index_typ: Typ = .any;

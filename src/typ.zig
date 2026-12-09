@@ -13,9 +13,10 @@ const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
 const Failer = @import("Failer.zig");
 const Item = @import("Item.zig");
-const Memo = @import("memo.zig").Memo;
 const Layout = @import("Layout.zig");
 const Location = @import("Location.zig");
+const main = @import("main.zig");
+const Memo = @import("memo.zig").Memo;
 const Parser = @import("Parser.zig");
 
 pub const Typ = union(enum) {
@@ -50,7 +51,7 @@ pub const Typ = union(enum) {
         typ_memo: *Memo(Typ),
     };
 
-    pub fn parseVerbal(ctx: *Parser) error{ OutOfMemory, ParseFailed }!Typ {
+    pub fn parseVerbal(ctx: *Parser) Parser.Error!Typ {
         const location = Location.get(ctx);
         const name = try ctx.parseName(.quiet);
         return Typ.fromName(name, location);
@@ -82,7 +83,7 @@ pub const Typ = union(enum) {
         }
     }
 
-    pub fn parse(ctx: *Parser) error{ OutOfMemory, ParseFailed }!Typ {
+    pub fn parse(ctx: *Parser) Parser.Error!Typ {
         return ctx.either(.{
             parseNever,
             Maybe.parseTyp,
@@ -103,7 +104,7 @@ pub const Typ = union(enum) {
         return .never;
     }
 
-    pub fn solve(self: Typ, ctx: Update) error{OutOfMemory}!Typ {
+    pub fn solve(self: Typ, ctx: Update) main.Error!Typ {
         if (self == .lazy) {
             return self.lazy.typ.solve(ctx);
         }
@@ -121,7 +122,7 @@ pub const Typ = union(enum) {
         }
     }
 
-    pub fn check(self: Typ, ctx: Check) Check.Error!Typ {
+    pub fn check(self: Typ, ctx: Check) main.Error!Typ {
         log.debug("Typ.check {f}", .{self});
         if (self == .name) {
             unreachable;
@@ -142,7 +143,7 @@ pub const Typ = union(enum) {
         return res;
     }
 
-    pub fn resolve(self: Typ, ctx: Resolve) error{OutOfMemory}!Typ {
+    pub fn resolve(self: Typ, ctx: Resolve) main.Error!Typ {
         if (self == .name) {
             if (ctx.map.get(self.name.name)) |resolved| {
                 return resolved;
@@ -395,7 +396,7 @@ pub const Typ = union(enum) {
 
     pub fn UpdateError(fun: anytype) type {
         return @typeInfo(@typeInfo(@TypeOf(fun)).@"fn".return_type.?).error_union.error_set ||
-            error{OutOfMemory};
+            main.Error;
     }
 
     fn updateRec(self: Typ, fun: anytype, ctx: anytype) !Typ {

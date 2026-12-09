@@ -1,5 +1,6 @@
 const std = @import("std");
 
+const main = @import("main.zig");
 const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
 const Expr = @import("Expr.zig");
@@ -16,7 +17,7 @@ pub const Simple = struct {
     expr: Expr,
     call: Call,
 
-    pub fn check(self: *Simple, hint: Typ, ctx: Check) Check.Error!Expr.Info {
+    pub fn check(self: *Simple, hint: Typ, ctx: Check) main.Error!Expr.Info {
         const callee = try self.expr.check(.{}, ctx);
         return self.call.apply(null, callee.typ).check(hint, self.expr.location, ctx);
     }
@@ -69,7 +70,7 @@ pub const Applied = struct {
         hint: Typ,
         location: Location,
         ctx: Check,
-    ) Check.Error!Expr.Info {
+    ) main.Error!Expr.Info {
         const fun = self.callee.getFun(location, &ctx.s.failer) orelse
             return self.b.checkBad(ctx);
         // to propagate hint to generics
@@ -236,7 +237,7 @@ pub fn gen(
     };
 }
 
-pub fn checkBad(self: Call, ctx: Check) Check.Error!Expr.Info {
+pub fn checkBad(self: Call, ctx: Check) main.Error!Expr.Info {
     for (self.args) |*expr| _ = try expr.check(.{}, ctx);
     return .{ .typ = .err, .mutable = false };
 }

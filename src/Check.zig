@@ -41,8 +41,6 @@ pub const State = struct {
     }
 };
 
-pub const Error = error{ OutOfMemory, Handled };
-
 const Check = @This();
 
 pub fn inFun(self: Check, header: *const Item.Fun.Header) Check {

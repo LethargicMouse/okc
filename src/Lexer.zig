@@ -1,15 +1,18 @@
 const std = @import("std");
 
-const Pos = @import("Pos.zig");
-const Source = @import("Source.zig");
 const Lexeme = @import("lexeme.zig").Lexeme;
 const Location = @import("Location.zig");
+const main = @import("main.zig");
+const Pos = @import("Pos.zig");
+const Source = @import("Source.zig");
 
 source: Source,
 poses: []const Pos,
 cursor: usize = 0,
 
-pub fn init(gpa: std.mem.Allocator, source: Source) error{OutOfMemory}!@This() {
+const Lexer = @This();
+
+pub fn init(gpa: std.mem.Allocator, source: Source) main.Error!Lexer {
     const poses = try Pos.makePoses(gpa, source.code);
     return .{
         .source = source,
@@ -17,7 +20,7 @@ pub fn init(gpa: std.mem.Allocator, source: Source) error{OutOfMemory}!@This() {
     };
 }
 
-pub fn lex(self: *@This(), gpa: std.mem.Allocator) error{OutOfMemory}![]const Token {
+pub fn lex(self: *Lexer, gpa: std.mem.Allocator) main.Error![]const Token {
     defer self.deinit(gpa);
     var vec = std.ArrayList(Token).empty;
     errdefer vec.deinit(gpa);
@@ -25,7 +28,7 @@ pub fn lex(self: *@This(), gpa: std.mem.Allocator) error{OutOfMemory}![]const To
     return vec.toOwnedSlice(gpa);
 }
 
-fn populate(self: *@This(), gpa: std.mem.Allocator, res: *std.ArrayList(Token)) !void {
+fn populate(self: *Lexer, gpa: std.mem.Allocator, res: *std.ArrayList(Token)) !void {
     while (true) {
         const before_skip = self.cursor;
         self.skip();
@@ -44,7 +47,7 @@ fn populate(self: *@This(), gpa: std.mem.Allocator, res: *std.ArrayList(Token)) 
     }
 }
 
-fn skip(self: *@This()) void {
+fn skip(self: *Lexer) void {
     var dirty = true;
     while (dirty) {
         dirty = false;
@@ -53,7 +56,7 @@ fn skip(self: *@This()) void {
     }
 }
 
-fn skipSpaces(self: *@This(), dirty: *bool) void {
+fn skipSpaces(self: *Lexer, dirty: *bool) void {
     const spaces = self.takeWhile(std.ascii.isWhitespace);
     if (spaces.len > 0) {
         dirty.* = true;
@@ -61,7 +64,7 @@ fn skipSpaces(self: *@This(), dirty: *bool) void {
     }
 }
 
-fn skipComment(self: *@This(), dirty: *bool) void {
+fn skipComment(self: *Lexer, dirty: *bool) void {
     if (std.mem.startsWith(u8, self.getRest(), "//")) {
         dirty.* = true;
         while (self.cursor < self.source.code.len and self.source.code[self.cursor] != '\n') {
@@ -73,7 +76,7 @@ fn skipComment(self: *@This(), dirty: *bool) void {
     }
 }
 
-fn lexNext(self: *@This()) ?Token {
+fn lexNext(self: *Lexer) ?Token {
     return self.lexByList() orelse
         self.lexVerbal() orelse
         self.lexInt() orelse
@@ -82,7 +85,7 @@ fn lexNext(self: *@This()) ?Token {
         self.lexBuiltin();
 }
 
-fn lexBuiltin(self: *@This()) ?Token {
+fn lexBuiltin(self: *Lexer) ?Token {
     if (self.getRest()[0] != '#') {
         return null;
     }
@@ -98,7 +101,7 @@ fn lexBuiltin(self: *@This()) ?Token {
     return self.makeToken(.bad_builtin, 1 + name.len);
 }
 
-fn lexChar(self: *@This()) ?Token {
+fn lexChar(self: *Lexer) ?Token {
     const rest = self.getRest();
     if (std.mem.startsWith(u8, rest, "'")) {
         if (rest.len == 1) {
@@ -126,7 +129,7 @@ fn lexChar(self: *@This()) ?Token {
     return null;
 }
 
-fn lexStr(self: *@This()) ?Token {
+fn lexStr(self: *Lexer) ?Token {
     if (self.source.code[self.cursor] != '"') {
         return null;
     }
@@ -145,7 +148,7 @@ fn lexStr(self: *@This()) ?Token {
     return self.makeToken(.{ .str = str }, end + 1 - start);
 }
 
-fn lexInt(self: *@This()) ?Token {
+fn lexInt(self: *Lexer) ?Token {
     const res = self.takeWhile(std.ascii.isDigit);
     if (res.len == 0) {
         return null;
@@ -156,7 +159,7 @@ fn lexInt(self: *@This()) ?Token {
     return self.makeToken(.{ .int = int }, res.len);
 }
 
-fn lexVerbal(self: *@This()) ?Token {
+fn lexVerbal(self: *Lexer) ?Token {
     var res = self.lexName() orelse return null;
     const name = res.lexeme.name;
     inline for (verbal_list) |pair| {
@@ -193,7 +196,7 @@ const verbal_list = [_]LexPair{
     .{ .str = "return", .lexeme = .ret },
 };
 
-fn lexByList(self: *@This()) ?Token {
+fn lexByList(self: *Lexer) ?Token {
     inline for (lex_list) |pair| {
         if (std.mem.startsWith(u8, self.getRest(), pair.str)) {
             return self.makeToken(pair.lexeme, pair.str.len);
@@ -231,11 +234,11 @@ const lex_list = [_]LexPair{
     .{ .str = "}", .lexeme = .curr },
 };
 
-fn getRest(self: @This()) []const u8 {
+fn getRest(self: Lexer) []const u8 {
     return self.source.code[self.cursor..];
 }
 
-fn lexName(self: *@This()) ?Token {
+fn lexName(self: *Lexer) ?Token {
     const res = self.takeWhile(isNameChar);
     if (res.len != 0 and isNameFirstChar(res[0])) {
         return self.makeToken(.{ .name = res }, res.len);
@@ -243,7 +246,7 @@ fn lexName(self: *@This()) ?Token {
     return null;
 }
 
-fn takeWhile(self: @This(), predicate: fn (u8) bool) []const u8 {
+fn takeWhile(self: Lexer, predicate: fn (u8) bool) []const u8 {
     var i = self.cursor;
     while (i < self.source.code.len and predicate(self.source.code[i])) {
         i += 1;
@@ -259,7 +262,7 @@ fn isNameChar(c: u8) bool {
     return isNameFirstChar(c) or std.ascii.isDigit(c);
 }
 
-fn makeToken(self: *@This(), lexeme: Lexeme, len: usize) Token {
+fn makeToken(self: *Lexer, lexeme: Lexeme, len: usize) Token {
     var location = Location{
         .name = self.source.name,
         .start = self.poses[self.cursor],
@@ -273,7 +276,7 @@ fn makeToken(self: *@This(), lexeme: Lexeme, len: usize) Token {
     return .{ .lexeme = lexeme, .location = location };
 }
 
-fn deinit(self: *@This(), gpa: std.mem.Allocator) void {
+fn deinit(self: *Lexer, gpa: std.mem.Allocator) void {
     gpa.free(self.poses);
     self.* = undefined;
 }

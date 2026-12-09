@@ -1,11 +1,12 @@
 const Binary = @import("Binary.zig");
 const Block = @import("Block.zig");
-const CondBlock = @import("CondBlock.zig");
 const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
+const CondBlock = @import("CondBlock.zig");
 const Expr = @import("Expr.zig");
 const FieldExpr = @import("FieldExpr.zig");
 const Location = @import("Location.zig");
+const main = @import("main.zig");
 const Parser = @import("Parser.zig");
 const Scope = @import("Scope.zig");
 const Stmt = @import("Stmt.zig");
@@ -98,7 +99,7 @@ pub fn gen(self: For, ctx: *Codegen) Codegen.Error!void {
     try ctx.uncond(start_label, end_label);
 }
 
-pub fn check(self: *For, ctx: Check) Check.Error!Stmt.ControlFlow {
+pub fn check(self: *For, ctx: Check) main.Error!Stmt.ControlFlow {
     const info = try self.expr.check(.{}, ctx);
     const elem_info = Subscript.makeInfo(info, self.expr.location, &ctx.s.failer);
     try Stmt.Declare.Info.reg(.{

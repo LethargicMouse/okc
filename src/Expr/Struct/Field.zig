@@ -4,6 +4,7 @@ const Check = @import("../../Check.zig");
 const Expr = @import("../../Expr.zig");
 const Item = @import("../../Item.zig");
 const Location = @import("../../Location.zig");
+const main = @import("../../main.zig");
 const Parser = @import("../../Parser.zig");
 const Typ = @import("../../typ.zig").Typ;
 
@@ -31,7 +32,7 @@ pub fn check(
     decl_fields: std.StringHashMap(Item.TypDecl.Field.Info),
     resolve_map: std.StringHashMap(Typ),
     ctx: Check,
-) Check.Error!void {
+) main.Error!void {
     const f_decl = decl_fields.get(self.name) orelse {
         ctx.s.failer.noField(self.location, self.name, struc_typ);
         return;

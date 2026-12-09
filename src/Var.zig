@@ -3,14 +3,15 @@ const std = @import("std");
 const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
 const Expr = @import("Expr.zig");
+const FunPtr = @import("FunPtr.zig");
 const Item = @import("Item.zig");
 const Location = @import("Location.zig");
+const main = @import("main.zig");
 const Module = @import("Module.zig");
 const Parser = @import("Parser.zig");
 const Scope = @import("Scope.zig");
 const Typ = @import("typ.zig").Typ;
 const Val = @import("val.zig").Val;
-const FunPtr = @import("FunPtr.zig");
 
 name: []const u8,
 kind: Kind = .simple,
@@ -33,7 +34,7 @@ pub const Access = enum {
 
 const Var = @This();
 
-pub fn markMutable(self: Var, ctx: Check) Check.Error!void {
+pub fn markMutable(self: Var, ctx: Check) main.Error!void {
     std.log.debug("mark `{s}` as mutable", .{self.name});
     const item = try Item.Info.getNamed(self.name, ctx);
     item.?.kind.vari.mutated = true;
@@ -114,7 +115,7 @@ pub fn checkIn(
     location: Location,
     mutability: Mutability,
     ctx: Check,
-) Check.Error!Expr.Info {
+) main.Error!Expr.Info {
     std.log.debug("check var `{s}` in type `{f}`", .{ self.name, typ });
     const name_typ = if (typ == .name) typ.name else {
         ctx.s.failer.noMember(location, self.name, typ);
@@ -143,7 +144,7 @@ pub fn check(
     mutability: Mutability,
     access: Access,
     ctx: Check,
-) Check.Error!Expr.Info {
+) main.Error!Expr.Info {
     std.log.debug(
         "check var `{s}` in scope {x} in mod `{s}`",
         .{ self.name, Scope.debugId(ctx.scope), Module.getName(ctx) },

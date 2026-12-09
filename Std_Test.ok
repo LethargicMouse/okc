@@ -20,7 +20,7 @@ fn main(args: Args) i32 {
     // args usage
     let iter = args.iter();
     for arg = item.next() {
-                
+        putsln(arg);
     }
 
     return 0;

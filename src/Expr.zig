@@ -24,6 +24,7 @@ pub const Undef = @import("Expr/Undef.zig");
 const Failer = @import("Failer.zig");
 const FieldExpr = @import("FieldExpr.zig");
 const Location = @import("Location.zig");
+const main = @import("main.zig");
 const Parser = @import("Parser.zig");
 const Subscript = @import("Subscript.zig");
 const Typ = @import("typ.zig").Typ;
@@ -117,7 +118,7 @@ pub const Kind = union(enum) {
 
 const Expr = @This();
 
-pub fn parsePosted(ctx: *Parser, mode: Parser.Mode) error{ OutOfMemory, ParseFailed }!Expr {
+pub fn parsePosted(ctx: *Parser, mode: Parser.Mode) Parser.Error!Expr {
     var res = try parseAtom(ctx, mode);
     while (try ctx.maybe(Postfix.parse, .{})) |postfix| {
         switch (postfix.kind) {
@@ -184,12 +185,9 @@ pub fn parsePosted(ctx: *Parser, mode: Parser.Mode) error{ OutOfMemory, ParseFai
     return res;
 }
 
-pub fn parsePrior(ctx: *Parser, prior: u8, mode: Parser.Mode) error{
-    OutOfMemory,
-    ParseFailed,
-}!Expr {
+pub fn parsePrior(ctx: *Parser, prior: u8, mode: Parser.Mode) Parser.Error!Expr {
     var res = try parsePosted(ctx, mode);
-    while (try Binary.Postfix.parse(ctx, prior)) |bin_postfix| {
+    while (try ctx.maybe(Binary.Postfix.parse, .{prior})) |bin_postfix| {
         const binary = try ctx.arena.allocator().create(Binary);
         binary.* = .{
             .left = res,
@@ -218,10 +216,7 @@ pub fn parse(ctx: *Parser, mode: Parser.Mode) Parser.Error!Expr {
     return parsePrior(ctx, 0, mode);
 }
 
-pub fn parseAtom(
-    ctx: *Parser,
-    mode: Parser.Mode,
-) error{ ParseFailed, OutOfMemory }!Expr {
+pub fn parseAtom(ctx: *Parser, mode: Parser.Mode) Parser.Error!Expr {
     return ctx.either(.{
         Sizeof.parseExpr,
         Member.parseExpr,
@@ -239,7 +234,7 @@ pub fn parseAtom(
     };
 }
 
-fn parseLiteral(ctx: *Parser) error{ OutOfMemory, ParseFailed }!Expr {
+fn parseLiteral(ctx: *Parser) Parser.Error!Expr {
     const location = Location.get(ctx);
     const kind: Kind = switch (ctx.tokens[ctx.cursor].lexeme) {
         .name => |name| .{ .vari = .{ .name = name } },
@@ -256,7 +251,7 @@ fn parseLiteral(ctx: *Parser) error{ OutOfMemory, ParseFailed }!Expr {
     return .{ .location = location, .kind = kind };
 }
 
-pub fn genRef(self: Expr, ctx: *Codegen) error{ WriteFailed, OutOfMemory }!Val.Ref {
+pub fn genRef(self: Expr, ctx: *Codegen) Codegen.Error!Val.Ref {
     switch (self.kind) {
         .i_array => unreachable,
         .member => |member| return member.genRef(ctx),
@@ -288,7 +283,7 @@ pub fn genRef(self: Expr, ctx: *Codegen) error{ WriteFailed, OutOfMemory }!Val.R
     }
 }
 
-pub fn gen(self: Expr, ctx: *Codegen) error{ OutOfMemory, WriteFailed }!Val.Typed {
+pub fn gen(self: Expr, ctx: *Codegen) Codegen.Error!Val.Typed {
     return switch (self.kind) {
         .nulll => unreachable,
         .i_array => |array| array.gen(ctx),
@@ -322,7 +317,7 @@ pub fn gen(self: Expr, ctx: *Codegen) error{ OutOfMemory, WriteFailed }!Val.Type
     };
 }
 
-pub fn genConst(self: Expr, ctx: *Codegen) error{ OutOfMemory, WriteFailed }!Typ {
+pub fn genConst(self: Expr, ctx: *Codegen) Codegen.Error!Typ {
     switch (self.kind) {
         .str => |str| return str.genConst(ctx),
         .named_struc => |struc| return struc.bare.genConst(ctx),
@@ -386,13 +381,13 @@ fn checkComptime(self: Expr, failer: *Failer) void {
     }
 }
 
-pub fn checkConst(self: *Expr, hint: Expr.Hint, ctx: Check) Check.Error!Typ {
+pub fn checkConst(self: *Expr, hint: Expr.Hint, ctx: Check) main.Error!Typ {
     const info = try self.check(hint, ctx);
     self.checkComptime(&ctx.s.failer);
     return info.typ;
 }
 
-pub fn check(self: *Expr, hint: Expr.Hint, ctx: Check) Check.Error!Expr.Info {
+pub fn check(self: *Expr, hint: Expr.Hint, ctx: Check) main.Error!Expr.Info {
     return switch (self.kind) {
         .nulll => |*nulll| nulll.check(hint.typ, self.location, ctx),
         .i_array => |*array| array.check(hint.typ, self.location, ctx),
@@ -446,7 +441,7 @@ pub const Checked = struct {
     expr: *Expr,
 };
 
-pub fn markMutable(self: Expr, ctx: Check) Check.Error!void {
+pub fn markMutable(self: Expr, ctx: Check) main.Error!void {
     switch (self.kind) {
         .vari => |vari| try vari.markMutable(ctx),
         else => {},

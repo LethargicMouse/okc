@@ -4,12 +4,13 @@ const Parser = @import("Parser.zig");
 const Scope = @import("Scope.zig");
 const Stmt = @import("Stmt.zig");
 
+const main = @import("main.zig");
 stmts: []Stmt,
 loop: bool,
 
 const Block = @This();
 
-pub fn parse(ctx: *Parser) error{ OutOfMemory, ParseFailed }!Block {
+pub fn parse(ctx: *Parser) Parser.Error!Block {
     try ctx.expect(.curl, .loud);
     const stmts = try ctx.many(Stmt.parse, .{});
     try ctx.expect(.curr, .quiet);
@@ -26,7 +27,7 @@ pub fn gen(self: Block, ctx: *Codegen) Codegen.Error!void {
     }
 }
 
-pub fn checkLoop(self: Block, ctx: Check) Check.Error!Stmt.ControlFlow {
+pub fn checkLoop(self: Block, ctx: Check) main.Error!Stmt.ControlFlow {
     const res = try self.check(ctx.inLoop());
     switch (res) {
         .brek, .cont => return .cont,
@@ -34,7 +35,7 @@ pub fn checkLoop(self: Block, ctx: Check) Check.Error!Stmt.ControlFlow {
     }
 }
 
-pub fn check(self: Block, ctx: Check) Check.Error!Stmt.ControlFlow {
+pub fn check(self: Block, ctx: Check) main.Error!Stmt.ControlFlow {
     var res: Stmt.ControlFlow = .cont;
     var scope = Scope.init(ctx.gpa, ctx.scope);
     defer scope.deinit(ctx);

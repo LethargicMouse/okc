@@ -6,12 +6,13 @@ pub const Const = @import("Item/Const.zig");
 pub const Fun = @import("Item/Fun.zig");
 pub const Generic = @import("Item/Generic.zig");
 pub const Info = @import("Item/Info.zig");
+pub const TypAlias = @import("Item/TypAlias.zig");
+pub const TypDecl = @import("Item/TypDecl.zig");
 const Location = @import("Location.zig");
+const main = @import("main.zig");
 const Module = @import("Module.zig");
 const Parser = @import("Parser.zig");
 const Scope = @import("Scope.zig");
-pub const TypAlias = @import("Item/TypAlias.zig");
-pub const TypDecl = @import("Item/TypDecl.zig");
 
 name: []const u8,
 public: bool,
@@ -49,7 +50,7 @@ fn parseUse(ctx: *Parser) !Item {
     };
 }
 
-pub fn parse(ctx: *Parser) error{ OutOfMemory, ParseFailed }!Item {
+pub fn parse(ctx: *Parser) Parser.Error!Item {
     return ctx.either(.{
         Fun.parseItem,
         TypDecl.parseItem,
@@ -63,7 +64,7 @@ pub fn parse(ctx: *Parser) error{ OutOfMemory, ParseFailed }!Item {
     };
 }
 
-pub fn makeInfo(self: *Item, ctx: Check) Check.Error!Info {
+pub fn makeInfo(self: *Item, ctx: Check) main.Error!Info {
     log.debug(
         "Item.makeInfo `{s}` scope {x} mod {s}",
         .{ self.name, Scope.debugId(ctx.scope), Module.getName(ctx) },
@@ -94,7 +95,7 @@ pub fn regGenerics(
     generics: []const Item.Generic,
     musage: ?std.bit_set.Dynamic,
     ctx: Check,
-) Check.Error!void {
+) main.Error!void {
     for (generics, 0..) |generic, i| {
         try Item.Info.reg(.{
             .name = generic.name,
@@ -110,7 +111,7 @@ pub fn regGenerics(
     }
 }
 
-pub fn check(self: *Item, ctx: Check) Check.Error!void {
+pub fn check(self: *Item, ctx: Check) main.Error!void {
     switch (self.kind) {
         .typ_alias, .constant, .typ_decl, .ext_fun, .use => {},
         .fun => |*fun| {

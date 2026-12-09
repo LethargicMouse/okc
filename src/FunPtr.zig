@@ -4,6 +4,7 @@ const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
 const Expr = @import("Expr.zig");
 const Item = @import("Item.zig");
+const main = @import("main.zig");
 const Typ = @import("typ.zig").Typ;
 const Val = @import("val.zig").Val;
 
@@ -45,7 +46,7 @@ pub fn check(
     self: *FunPtr,
     header: *const Item.Fun.Header,
     ctx: Check,
-) Check.Error!Expr.Info {
+) main.Error!Expr.Info {
     var resolve_map: std.StringHashMap(Typ) = .init(ctx.gpa);
     defer resolve_map.deinit();
     self.generics = try ctx.arena.allocator().alloc(Typ, header.generics.len);

@@ -5,16 +5,16 @@ const Codegen = @import("../Codegen.zig");
 const Expr = @import("../Expr.zig");
 const Item = @import("../Item.zig");
 const Location = @import("../Location.zig");
+const main = @import("../main.zig");
 const Parser = @import("../Parser.zig");
 const Typ = @import("../typ.zig").Typ;
 const Val = @import("../val.zig").Val;
-
-fields: []Field,
-typ: Typ = .any,
-
 pub const Field = @import("Struct/Field.zig");
 pub const Named = @import("Struct/Named.zig");
 const Typed = @import("Struct/Typed.zig");
+
+fields: []Field,
+typ: Typ = .any,
 
 const Struct = @This();
 
@@ -99,7 +99,7 @@ pub fn check(
     location: Location,
     hint: Typ,
     ctx: Check,
-) Check.Error!Expr.Info {
+) main.Error!Expr.Info {
     const err = Expr.Info{
         .typ = .err,
         .mutable = false,

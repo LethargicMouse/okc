@@ -7,6 +7,7 @@ const Parser = @import("../Parser.zig");
 const Typ = @import("../typ.zig").Typ;
 const Val = @import("../val.zig").Val;
 const Var = @import("../Var.zig");
+const main = @import("../main.zig");
 
 expr: Expr,
 vari: Var,
@@ -49,7 +50,7 @@ pub fn gen(self: Method, ctx: *Codegen) Codegen.Error!Val.Typed {
     return self.call.gen(callee, first, ctx);
 }
 
-pub fn check(self: *Method, hint: Typ, ctx: Check) Check.Error!Expr.Info {
+pub fn check(self: *Method, hint: Typ, ctx: Check) main.Error!Expr.Info {
     var caller = try self.expr.check(.{}, ctx);
     if (caller.typ == .err) {
         return self.call.checkBad(ctx);

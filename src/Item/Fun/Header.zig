@@ -3,9 +3,10 @@ const std = @import("std");
 const Check = @import("../../Check.zig");
 const Item = @import("../../Item.zig");
 const Location = @import("../../Location.zig");
+const main = @import("../../main.zig");
+const Parser = @import("../../Parser.zig");
 const Scope = @import("../../Scope.zig");
 const Typ = @import("../../typ.zig").Typ;
-const Parser = @import("../../Parser.zig");
 
 generics: []const Item.Generic,
 params: []Item.Fun.Param,
@@ -49,7 +50,7 @@ pub fn parseContext(ctx: *Parser) Parser.Error![]Item.Fun.Param {
     return params;
 }
 
-pub fn makeInfo(self: *Header, ctx: Check) Check.Error!Info {
+pub fn makeInfo(self: *Header, ctx: Check) main.Error!Info {
     var scope = Scope.init(ctx.gpa, ctx.scope);
     defer scope.deinit(ctx);
     // for typ `vars` functionality

@@ -1,9 +1,10 @@
 const Block = @import("../Block.zig");
-const CondBlock = @import("../CondBlock.zig");
 const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
+const CondBlock = @import("../CondBlock.zig");
 const Expr = @import("../Expr.zig");
 const Location = @import("../Location.zig");
+const main = @import("../main.zig");
 const Parser = @import("../Parser.zig");
 const Stmt = @import("../Stmt.zig");
 
@@ -34,7 +35,7 @@ pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!void {
     try ctx.uncond(end_label, end_label);
 }
 
-pub fn check(self: *@This(), ctx: Check) Check.Error!Stmt.ControlFlow {
+pub fn check(self: *@This(), ctx: Check) main.Error!Stmt.ControlFlow {
     const expr = try self.expr.check(.{}, ctx);
     var res: Stmt.ControlFlow = .ret;
     for (self.branches) |branch| {

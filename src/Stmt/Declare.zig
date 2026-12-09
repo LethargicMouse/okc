@@ -6,6 +6,7 @@ const Expr = @import("../Expr.zig");
 const fail = @import("../fail.zig");
 const Item = @import("../Item.zig");
 const Location = @import("../Location.zig");
+const main = @import("../main.zig");
 const Module = @import("../Module.zig");
 const Parser = @import("../Parser.zig");
 const Stmt = @import("../Stmt.zig");
@@ -26,7 +27,7 @@ pub const Info = struct {
         name: []const u8,
         location: Location,
         ctx: Check,
-    ) Check.Error!void {
+    ) main.Error!void {
         try Item.Info.reg(.{
             .name = name,
             .location = location,
@@ -106,7 +107,7 @@ pub const Named = struct {
         try ctx.vars.put(self.name, vari);
     }
 
-    pub fn check(self: *@This(), location: Location, ctx: Check) Check.Error!Stmt.ControlFlow {
+    pub fn check(self: *@This(), location: Location, ctx: Check) main.Error!Stmt.ControlFlow {
         const typ_decl = if (self.bare.typ) |typ| try typ.check(ctx) else .any;
         const info = try self.bare.expr.check(.{ .typ = typ_decl }, ctx);
         const typ = info.typ.unify(typ_decl, self.bare.expr.location, &ctx.s.failer);

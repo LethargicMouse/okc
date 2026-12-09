@@ -3,9 +3,10 @@ const Allocator = std.mem.Allocator;
 
 const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
+const Expr = @import("../Expr.zig");
+const main = @import("../main.zig");
 const Typ = @import("../typ.zig").Typ;
 const Val = @import("../val.zig").Val;
-const Expr = @import("../Expr.zig");
 
 bare: []const u8,
 
@@ -93,7 +94,7 @@ pub fn genConst(self: Str, ctx: *Codegen) Codegen.Error!Typ {
     } };
 }
 
-pub fn check(ctx: Check) Check.Error!Expr.Info {
+pub fn check(ctx: Check) main.Error!Expr.Info {
     const ptr = try ctx.typ_memo.box(.{ .prime = .u8 }, ctx.gpa, ctx.arena);
     return .{
         .typ = .{ .slice = .{

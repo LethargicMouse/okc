@@ -1,7 +1,15 @@
 const std = @import("std");
+const log = std.log;
+const StringHashMap = std.StringHashMap;
+const ArrayList = std.ArrayList;
+const ArenaAllocator = std.heap.ArenaAllocator;
+const Allocator = std.mem.Allocator;
+const Io = std.Io;
+const Writer = std.Io.Writer;
 
 const HashMap = @import("hash_map.zig").HashMap;
 const Item = @import("Item.zig");
+const main = @import("main.zig");
 const Memo = @import("memo.zig").Memo;
 const Module = @import("Module.zig");
 const Stmt = @import("Stmt.zig");
@@ -9,30 +17,30 @@ const Typ = @import("typ.zig").Typ;
 const util = @import("util.zig");
 const Val = @import("val.zig").Val;
 
-io: std.Io,
-gpa: std.mem.Allocator,
-arena: *std.heap.ArenaAllocator,
-file: std.Io.File,
-writer: std.Io.File.Writer,
-buffer: std.ArrayList(u8) = .empty,
-extra_buffer: std.ArrayList(u8) = .empty,
+io: Io,
+gpa: Allocator,
+arena: *ArenaAllocator,
+file: Io.File,
+writer: Io.File.Writer,
+buffer: ArrayList(u8) = .empty,
+extra_buffer: ArrayList(u8) = .empty,
 module: *Module.GenInfo = undefined,
-consts: std.StringHashMap(Typ),
+consts: StringHashMap(Typ),
 typ_decls: HashMap(Typ.Name, Item.TypDecl.GenInfo),
-vars: std.StringHashMap(Val.Ref),
-loop_ends: std.ArrayList(u32) = .empty,
-fun_queue: std.ArrayList(Item.Fun.GenReq) = .empty,
+vars: StringHashMap(Val.Ref),
+loop_ends: ArrayList(u32) = .empty,
+fun_queue: ArrayList(Item.Fun.GenReq) = .empty,
 generated: HashMap(Typ.Name, void),
-resolve_map: std.StringHashMap(Typ),
+resolve_map: StringHashMap(Typ),
 counter: util.Counter = .{},
-modules: std.StringHashMap(*Module.GenInfo),
+modules: StringHashMap(*Module.GenInfo),
 ast_modules: []const Module,
-mods_map: std.StringHashMap(usize),
+mods_map: StringHashMap(usize),
 header: Item.Fun.Header = .empty,
-defers: std.ArrayList(*const Stmt) = .empty,
+defers: ArrayList(*const Stmt) = .empty,
 typ_memo: *Memo(Typ),
 
-pub const Error = error{ OutOfMemory, WriteFailed };
+pub const Error = Writer.Error || main.Error;
 
 const Codegen = @This();
 
@@ -42,18 +50,18 @@ pub fn typUpdate(self: Codegen) Typ.Update {
 
 pub fn init(
     ctx: struct {
-        io: std.Io,
-        gpa: std.mem.Allocator,
-        arena: *std.heap.ArenaAllocator,
+        io: Io,
+        gpa: Allocator,
+        arena: *ArenaAllocator,
         ast_modules: []const Module,
-        mods_map: std.StringHashMap(usize),
+        mods_map: StringHashMap(usize),
         write_buf: []u8,
         path: []const u8,
         typ_memo: *Memo(Typ),
     },
-) error{ OutOfMemory, Handled }!Codegen {
-    const file = std.Io.Dir.cwd().createFile(ctx.io, ctx.path, .{}) catch {
-        std.log.err("failed to create `{s}`", .{ctx.path});
+) main.Error!Codegen {
+    const file = Io.Dir.cwd().createFile(ctx.io, ctx.path, .{}) catch {
+        log.err("failed to create `{s}`", .{ctx.path});
         return error.Handled;
     };
     return .{
@@ -100,7 +108,7 @@ pub fn deinit(self: *Codegen) void {
     self.* = undefined;
 }
 
-pub fn typResolve(self: *Codegen, map: std.StringHashMap(Typ)) Typ.Resolve {
+pub fn typResolve(self: *Codegen, map: StringHashMap(Typ)) Typ.Resolve {
     return .{ .gpa = self.gpa, .arena = self.arena, .typ_memo = self.typ_memo, .map = map };
 }
 

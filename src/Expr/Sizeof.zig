@@ -2,6 +2,7 @@ const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
 const Expr = @import("../Expr.zig");
 const Location = @import("../Location.zig");
+const main = @import("../main.zig");
 const Parser = @import("../Parser.zig");
 const Typ = @import("../typ.zig").Typ;
 const Val = @import("../val.zig").Val;
@@ -30,7 +31,7 @@ pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!Val.Typed {
     };
 }
 
-pub fn check(self: *@This(), ctx: Check) Check.Error!Expr.Info {
+pub fn check(self: *@This(), ctx: Check) main.Error!Expr.Info {
     self.typ = try self.typ.check(ctx);
     return .{
         .typ = .{ .prime = .u64 },

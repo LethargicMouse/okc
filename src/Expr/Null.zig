@@ -1,13 +1,14 @@
 const Check = @import("../Check.zig");
 const Expr = @import("../Expr.zig");
 const Location = @import("../Location.zig");
+const main = @import("../main.zig");
 const Typ = @import("../typ.zig").Typ;
 
 typ: Typ = .any,
 
 const Null = @This();
 
-pub fn check(self: *Null, hint: Typ, location: Location, ctx: Check) Check.Error!Expr.Info {
+pub fn check(self: *Null, hint: Typ, location: Location, ctx: Check) main.Error!Expr.Info {
     if (hint == .maybe) {
         self.typ = try hint.maybe.typ.solve(ctx.typUpdate());
     } else {

@@ -1,7 +1,8 @@
-const CondBlock = @import("../CondBlock.zig");
 const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
+const CondBlock = @import("../CondBlock.zig");
 const Location = @import("../Location.zig");
+const main = @import("../main.zig");
 const Parser = @import("../Parser.zig");
 const Stmt = @import("../Stmt.zig");
 
@@ -20,7 +21,7 @@ pub fn gen(ctx: *Codegen) Codegen.Error!void {
     try ctx.uncond(ctx.loop_ends.getLast(), label);
 }
 
-pub fn check(location: Location, ctx: Check) Check.Error!Stmt.ControlFlow {
+pub fn check(location: Location, ctx: Check) main.Error!Stmt.ControlFlow {
     if (ctx.loops_nested == 0) {
         ctx.s.failer.fail(location, "`break` outside of loop", .{});
         return .cont;

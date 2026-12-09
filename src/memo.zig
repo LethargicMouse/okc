@@ -2,6 +2,7 @@ const std = @import("std");
 const Allocator = std.mem.Allocator;
 const ArenaAllocator = std.heap.ArenaAllocator;
 
+const main = @import("main.zig");
 const PtrHashMap = @import("ptr_hash_map.zig").PtrHashMap;
 const SliceHashMap = @import("slice_hash_map.zig").SliceHashMap;
 
@@ -23,7 +24,7 @@ pub fn Memo(T: type) type {
             val: T,
             gpa: Allocator,
             arena: *ArenaAllocator,
-        ) error{OutOfMemory}!*const T {
+        ) main.Error!*const T {
             if (self.map.getKey(&val)) |ptr| {
                 return ptr;
             }
@@ -38,7 +39,7 @@ pub fn Memo(T: type) type {
             slice: []const T,
             gpa: Allocator,
             arena: *ArenaAllocator,
-        ) error{OutOfMemory}![]const T {
+        ) main.Error![]const T {
             if (self.slice_map.getKey(slice)) |res| {
                 return res;
             }

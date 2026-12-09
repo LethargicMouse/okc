@@ -1,6 +1,7 @@
 const std = @import("std");
 const log = std.log;
 
+const main = @import("../main.zig");
 const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
 const Expr = @import("../Expr.zig");
@@ -39,7 +40,7 @@ pub fn gen(self: Return, ctx: *Codegen) Codegen.Error!void {
     }
 }
 
-pub fn check(ret: *Return, location: Location, ctx: Check) Check.Error!Stmt.ControlFlow {
+pub fn check(ret: *Return, location: Location, ctx: Check) main.Error!Stmt.ControlFlow {
     log.debug("ret stmt, expect `{f}`", .{ctx.header.ret_typ});
     if (ret.expr) |*expr| {
         const info = try expr.check(.{ .typ = ctx.header.ret_typ }, ctx);

@@ -1,5 +1,6 @@
 const std = @import("std");
 
+const main = @import("../main.zig");
 const Check = @import("../Check.zig");
 const Expr = @import("../Expr.zig");
 const Parser = @import("../Parser.zig");
@@ -39,7 +40,7 @@ pub fn parseStmt(ctx: *Parser) Parser.Error!Stmt {
     }
 }
 
-pub fn check(self: *Stmt.Expr, ctx: Check) Check.Error!Stmt.ControlFlow {
+pub fn check(self: *Stmt.Expr, ctx: Check) main.Error!Stmt.ControlFlow {
     // no type hints to disallow `undefined;`
     const info = try self.expr.check(.{}, ctx);
     const typ = info.typ.unify(.{ .prime = .void }, self.expr.location, &ctx.s.failer);

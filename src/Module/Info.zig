@@ -8,6 +8,7 @@ const log = std.log;
 const Check = @import("../Check.zig");
 const Item = @import("../Item.zig");
 const Location = @import("../Location.zig");
+const main = @import("../main.zig");
 const Module = @import("../Module.zig");
 const Scope = @import("../Scope.zig");
 
@@ -18,7 +19,7 @@ items: []Item.Info,
 
 const Info = @This();
 
-pub fn getItem(name: []const u8, ctx: Check) Check.Error!?*Item.Info {
+pub fn getItem(name: []const u8, ctx: Check) main.Error!?*Item.Info {
     log.debug(
         "Module.getItem `{s}` scope {x} mod {s}",
         .{ name, Scope.debugId(ctx.scope), Module.getName(ctx) },

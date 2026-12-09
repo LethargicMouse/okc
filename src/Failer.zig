@@ -1,40 +1,43 @@
 const std = @import("std");
 
+const main = @import("main.zig");
 const Location = @import("Location.zig");
 const Typ = @import("typ.zig").Typ;
 
 errors_cnt: u16 = 0,
 
-pub fn notTyp(self: *@This(), location: Location, name: []const u8) void {
+const Failer = @This();
+
+pub fn notTyp(self: *Failer, location: Location, name: []const u8) void {
     self.fail(location, "item `{s}` is not a type", .{name});
 }
 
-pub fn notCompound(self: *@This(), location: Location, typ: Typ.Name) void {
+pub fn notCompound(self: *Failer, location: Location, typ: Typ.Name) void {
     self.fail(location, "`{f}` is not a compound type", .{typ});
 }
 
-pub fn noMember(self: *@This(), location: Location, name: []const u8, typ: Typ) void {
+pub fn noMember(self: *Failer, location: Location, name: []const u8, typ: Typ) void {
     self.fail(location, "no member `{s}` in type `{f}`", .{ name, typ });
 }
 
-pub fn ensureNoErrors(self: @This()) error{Handled}!void {
+pub fn ensureNoErrors(self: Failer) main.Error!void {
     if (self.errors_cnt != 0) {
         std.log.err("check failed with {} errors", .{self.errors_cnt});
         return error.Handled;
     }
 }
 
-pub fn fail(self: *@This(), location: Location, comptime msg: []const u8, args: anytype) void {
+pub fn fail(self: *Failer, location: Location, comptime msg: []const u8, args: anytype) void {
     std.log.err("in {f}\n     " ++ msg ++ "\n", .{location} ++ args);
     self.errors_cnt += 1;
 }
 
-pub fn unused(self: *@This(), location: Location, name: []const u8) void {
+pub fn unused(self: *Failer, location: Location, name: []const u8) void {
     self.fail(location, "item `{s}` is never used", .{name});
 }
 
 pub fn alreadyDeclared(
-    self: *@This(),
+    self: *Failer,
     location: Location,
     name: []const u8,
     prev: Location,
@@ -46,11 +49,11 @@ pub fn alreadyDeclared(
     );
 }
 
-pub fn notMut(self: *@This(), location: Location) void {
+pub fn notMut(self: *Failer, location: Location) void {
     self.fail(location, "it is immutable", .{});
 }
 
-pub fn wrongTyp(self: *@This(), location: Location, a: Typ, b: Typ) void {
+pub fn wrongTyp(self: *Failer, location: Location, a: Typ, b: Typ) void {
     self.fail(location,
         \\wrong type:
         \\         expected  {f}
@@ -58,16 +61,16 @@ pub fn wrongTyp(self: *@This(), location: Location, a: Typ, b: Typ) void {
     , .{ a, b });
 }
 
-pub fn newFieldSecond(self: *@This(), location: Location, name: []const u8) void {
+pub fn newFieldSecond(self: *Failer, location: Location, name: []const u8) void {
     self.fail(location, "field `{s}` is already initialized", .{name});
 }
 
-pub fn notInit(self: *@This(), location: Location, name: []const u8, struc_name: []const u8) void {
+pub fn notInit(self: *Failer, location: Location, name: []const u8, struc_name: []const u8) void {
     self.fail(location, "field `{s}` of `{s}` is not initialized", .{ name, struc_name });
 }
 
 pub fn noField(
-    self: *@This(),
+    self: *Failer,
     location: Location,
     field: []const u8,
     typ: Typ,
@@ -75,21 +78,21 @@ pub fn noField(
     self.fail(location, "type `{f}` has no field named `{s}`", .{ typ, field });
 }
 
-pub fn cannotInfer(self: *@This(), location: Location, typ: Typ) void {
+pub fn cannotInfer(self: *Failer, location: Location, typ: Typ) void {
     self.fail(location, "cannot infer type", .{});
     if (typ != .any) {
         std.log.info("best guess is `{f}`\n", .{typ});
     }
 }
 
-pub fn notDeclared(self: *@This(), location: Location, name: []const u8, in: []const u8) void {
+pub fn notDeclared(self: *Failer, location: Location, name: []const u8, in: []const u8) void {
     self.fail(location, "item `{s}` is not declared in `{s}`", .{ name, in });
 }
 
-pub fn wrongCount(self: *@This(), location: Location, a: usize, b: usize) void {
+pub fn wrongCount(self: *Failer, location: Location, a: usize, b: usize) void {
     self.fail(location, "expected {} arguments\n        found {}", .{ a, b });
 }
 
-pub fn private(self: *@This(), location: Location, name: []const u8) void {
+pub fn private(self: *Failer, location: Location, name: []const u8) void {
     self.fail(location, "item `{s}` is private", .{name});
 }

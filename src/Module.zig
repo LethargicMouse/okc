@@ -12,10 +12,11 @@ const Item = @import("Item.zig");
 const Lexeme = @import("lexeme.zig").Lexeme;
 const Lexer = @import("Lexer.zig");
 const Location = @import("Location.zig");
+const main = @import("main.zig");
 const Memo = @import("memo.zig").Memo;
+const Module = @import("Module.zig");
 pub const GenInfo = @import("Module/GenInfo.zig");
 pub const Info = @import("Module/Info.zig");
-const Module = @import("Module.zig");
 const Parser = @import("Parser.zig");
 const Source = @import("Source.zig");
 const Typ = @import("typ.zig").Typ;
@@ -24,7 +25,7 @@ name: []const u8,
 items: []Item,
 location: Location,
 
-pub fn makePath(dirs: []const []const u8, name: []const u8, ctx: Check) Check.Error![]const u8 {
+pub fn makePath(dirs: []const []const u8, name: []const u8, ctx: Check) main.Error![]const u8 {
     var len = ctx.root.len + name.len + 4;
     for (dirs) |dir| {
         len += dir.len + 1;
@@ -53,7 +54,7 @@ pub fn load(
     name: []const u8,
     location: Location,
     ctx: Check,
-) Check.Error!void {
+) main.Error!void {
     if (ctx.program.map.contains(name)) {
         return;
     }
@@ -75,7 +76,7 @@ pub fn load(
     try module.makeInfo(ctx.inMod(new_id));
 }
 
-fn parseOrDie(name: []const u8, ctx: *Parser) error{ OutOfMemory, Handled }!Module {
+fn parseOrDie(name: []const u8, ctx: *Parser) main.Error!Module {
     const module = try ctx.maybe(Module.parse, .{name}) orelse {
         log.err("failed to parse {f}\n{f}", .{
             ctx.tokens[ctx.err_cursor].location,
@@ -107,7 +108,7 @@ fn parse(ctx: *Parser, name: []const u8) Parser.Error!Module {
     };
 }
 
-pub fn gen(self: Module, name: []const u8, ctx: *Codegen) error{ WriteFailed, OutOfMemory }!void {
+pub fn gen(self: Module, name: []const u8, ctx: *Codegen) Codegen.Error!void {
     const info = try self.makeGenInfo(ctx.gpa, name);
     try ctx.modules.put(name, info);
     ctx.module = info;
@@ -140,7 +141,7 @@ pub fn makeGenInfo(self: Module, gpa: Allocator, name: []const u8) Allocator.Err
     return res;
 }
 
-pub fn makeInfo(self: Module, ctx: Check) error{ OutOfMemory, Handled }!void {
+pub fn makeInfo(self: Module, ctx: Check) main.Error!void {
     assert(ctx.mod_id == ctx.program.modules.items.len);
     var info = try Info.init(self.items, ctx.gpa);
     for (self.items, 0..) |item, i| {
@@ -159,8 +160,6 @@ pub fn makeInfo(self: Module, ctx: Check) error{ OutOfMemory, Handled }!void {
     try ctx.program.modules.append(ctx.gpa, info);
 }
 
-const ReadError = error{ OutOfMemory, Handled };
-
 pub fn read(
     path: []const u8,
     name: []const u8,
@@ -171,7 +170,7 @@ pub fn read(
         arena: *ArenaAllocator,
         typ_memo: *Memo(Typ),
     },
-) ReadError!Module {
+) main.Error!Module {
     const source: Source = try .read(ctx.io, ctx.gpa, ctx.arena, path, location);
     var lexer: Lexer = try .init(ctx.gpa, source);
     const tokens = try lexer.lex(ctx.gpa);
@@ -180,7 +179,7 @@ pub fn read(
     return .parseOrDie(name, &parser);
 }
 
-pub fn check(self: Module, kind: Kind, ctx: Check) Check.Error!void {
+pub fn check(self: Module, kind: Kind, ctx: Check) main.Error!void {
     log.debug("Module.check {s}", .{getName(ctx)});
     for (self.items) |*item| {
         try item.check(ctx);

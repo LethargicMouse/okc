@@ -9,10 +9,7 @@ pub const Unary = enum {
     notb,
     ptr,
 
-    pub fn parseExpr(ctx: *Parser) error{
-        OutOfMemory,
-        ParseFailed,
-    }!Expr {
+    pub fn parseExpr(ctx: *Parser) Parser.Error!Expr {
         const start = Location.get(ctx);
         const unary: Expr.Unary = try .parse(ctx);
         const expr: Expr = try .parsePosted(ctx, .loud);

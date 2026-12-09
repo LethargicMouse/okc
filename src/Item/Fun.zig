@@ -6,6 +6,7 @@ const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
 const Item = @import("../Item.zig");
 const Location = @import("../Location.zig");
+const main = @import("../main.zig");
 const Module = @import("../Module.zig");
 const Parser = @import("../Parser.zig");
 const Scope = @import("../Scope.zig");
@@ -113,7 +114,7 @@ pub fn check(
     location: Location,
     generics_usage: std.bit_set.Dynamic,
     ctx: Check,
-) Check.Error!void {
+) main.Error!void {
     log.debug("check fun in {f}\n", .{location});
     var scope = Scope.init(ctx.gpa, ctx.scope);
     defer scope.deinit(ctx);

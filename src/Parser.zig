@@ -1,30 +1,34 @@
 const std = @import("std");
+const math = std.math;
+const Io = std.Io;
+const ArrayList = std.ArrayList;
 const Allocator = std.mem.Allocator;
-const MaybeError = Allocator.Error;
+const ArenaAllocator = std.heap.ArenaAllocator;
 
 const Lexeme = @import("lexeme.zig").Lexeme;
 const Lexer = @import("Lexer.zig");
 const Location = @import("Location.zig");
 const Memo = @import("memo.zig").Memo;
 const Typ = @import("typ.zig").Typ;
+const main = @import("main.zig");
 
 gpa: Allocator,
 tokens: []const Lexer.Token,
 typ_memo: *Memo(Typ),
-arena: *std.heap.ArenaAllocator,
-err_msgs: std.ArrayList([]const u8) = .empty,
-tmp_name: []const u8 = "<unknown>",
-tmp_location: Location = .fake,
+arena: *ArenaAllocator,
+err_msgs: ArrayList([]const u8) = .empty,
+tmp_name: []const u8 = undefined,
+tmp_location: Location = undefined,
 cursor: usize = 0,
 err_cursor: usize = 0,
 
-pub const Error = error{ParseFailed} || Allocator.Error;
+pub const Error = error{ParseFailed} || main.Error;
 
 pub const ErrMsgsPrinter = struct {
     msgs: []const []const u8,
     found: []const u8,
 
-    pub fn format(self: ErrMsgsPrinter, writer: *std.Io.Writer) std.Io.Writer.Error!void {
+    pub fn format(self: ErrMsgsPrinter, writer: *Io.Writer) Io.Writer.Error!void {
         if (self.msgs.len == 1) {
             try writer.print("     expected  {s}\n        found  {s}", .{ self.msgs[0], self.found });
             return;
@@ -45,8 +49,8 @@ pub const Mode = enum {
 const Parser = @This();
 
 pub fn init(
-    gpa: std.mem.Allocator,
-    arena: *std.heap.ArenaAllocator,
+    gpa: Allocator,
+    arena: *ArenaAllocator,
     typ_memo: *Memo(Typ),
     tokens: []const Lexer.Token,
 ) Parser {
@@ -58,8 +62,8 @@ pub fn init(
     };
 }
 
-pub fn sep(self: *Parser, parse: anytype, args: anytype) Error![]ParseRes(parse) {
-    var vec = std.ArrayList(ParseRes(parse)).empty;
+pub fn sep(self: *Parser, parse: anytype, args: anytype) main.Error![]ParseRes(parse) {
+    var vec = ArrayList(ParseRes(parse)).empty;
     defer vec.deinit(self.gpa);
     if (try self.maybe(parse, args)) |first| {
         try vec.append(self.gpa, first);
@@ -84,7 +88,7 @@ pub fn either(self: *Parser, comptime parses: anytype) Error!ParseRes(parses[0])
 }
 
 pub fn many(self: *Parser, parse: anytype, args: anytype) Error![]ParseRes(parse) {
-    var vec = std.ArrayList(ParseRes(parse)).empty;
+    var vec = ArrayList(ParseRes(parse)).empty;
     defer vec.deinit(self.gpa);
     return self.manyTo(&vec, parse, args);
 }
@@ -101,7 +105,7 @@ fn ParseRes(fun: anytype) type {
     return @typeInfo(@typeInfo(@TypeOf(fun)).@"fn".return_type.?).error_union.payload;
 }
 
-pub fn maybe(self: *Parser, parse: anytype, args: anytype) MaybeError!?ParseRes(parse) {
+pub fn maybe(self: *Parser, parse: anytype, args: anytype) main.Error!?ParseRes(parse) {
     const cursor_before = self.cursor;
     const res = @call(.auto, parse, .{self} ++ args) catch |err| switch (err) {
         error.ParseFailed => {
@@ -109,6 +113,7 @@ pub fn maybe(self: *Parser, parse: anytype, args: anytype) MaybeError!?ParseRes(
             return null;
         },
         error.OutOfMemory => return error.OutOfMemory,
+        error.Handled => return error.Handled,
     };
     return res;
 }
@@ -154,8 +159,8 @@ pub fn expect(self: *Parser, lexeme: @typeInfo(Lexeme).@"union".tag_type.?, mode
     }
 }
 
-pub fn fail(self: *Parser, msg: []const u8) Error!void {
-    switch (std.math.order(self.cursor, self.err_cursor)) {
+pub fn fail(self: *Parser, msg: []const u8) main.Error!void {
+    switch (math.order(self.cursor, self.err_cursor)) {
         .lt => {},
         .eq => {
             try self.err_msgs.append(self.gpa, msg);

@@ -6,12 +6,12 @@ const Expr = @import("../Expr.zig");
 const Item = @import("../Item.zig");
 const Layout = @import("../Layout.zig");
 const Location = @import("../Location.zig");
+const main = @import("../main.zig");
 const Module = @import("../Module.zig");
 const Parser = @import("../Parser.zig");
 const Scope = @import("../Scope.zig");
 const Stmt = @import("../Stmt.zig");
 const Typ = @import("../typ.zig").Typ;
-
 pub const GenInfo = @import("TypDecl/GenInfo.zig");
 pub const Info = @import("TypDecl/Info.zig");
 pub const Variant = @import("TypDecl/Variant.zig");
@@ -22,7 +22,7 @@ variants: []const Variant,
 
 const TypDecl = @This();
 
-pub fn checkTyped(typ: Typ.Name.Located, ctx: Check) Check.Error!?Typ {
+pub fn checkTyped(typ: Typ.Name.Located, ctx: Check) main.Error!?Typ {
     std.log.debug("TypDecl.checkTyped {f}", .{typ.bare});
     const name = if (std.mem.eql(u8, typ.bare.name, "Self"))
         Module.getName(ctx)
@@ -106,7 +106,7 @@ pub fn genSlice(ctx: *Codegen) Codegen.Error!void {
     try ctx.writer.interface.writeAll("\n%\"[]\" = type { ptr, i64 }");
 }
 
-pub fn genNamed(name_typ: Typ.Name, ctx: *Codegen) error{ OutOfMemory, WriteFailed }!void {
+pub fn genNamed(name_typ: Typ.Name, ctx: *Codegen) Codegen.Error!void {
     std.log.debug("gen typ decl `{f}` in mod `{s}`", .{ name_typ, ctx.module.name });
     const item = ctx.module.items.get(name_typ.name).?;
     switch (item) {
@@ -180,7 +180,7 @@ pub fn gen(self: TypDecl, name: Typ.Name, ctx: *Codegen) Codegen.Error!void {
     });
 }
 
-pub fn makeInfo(self: TypDecl, public: bool, ctx: Check) Check.Error!Info {
+pub fn makeInfo(self: TypDecl, public: bool, ctx: Check) main.Error!Info {
     var scope = Scope.init(ctx.gpa, ctx.scope);
     defer scope.deinit(ctx);
     try Item.regGenerics(self.generics, null, ctx.inScope(&scope));

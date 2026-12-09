@@ -4,6 +4,7 @@ const Check = @import("../../Check.zig");
 const Expr = @import("../../Expr.zig");
 const Item = @import("../../Item.zig");
 const Location = @import("../../Location.zig");
+const main = @import("../../main.zig");
 const Module = @import("../../Module.zig");
 const Typ = @import("../../typ.zig").Typ;
 
@@ -16,7 +17,7 @@ pub fn check(
     self: Typed,
     location: Location,
     ctx: Check,
-) Check.Error!Expr.Info {
+) main.Error!Expr.Info {
     std.log.debug("check struct expr of `{f}`", .{self.typ});
     const err = Expr.Info{
         .typ = .err,

@@ -3,6 +3,7 @@ const std = @import("std");
 const Check = @import("../Check.zig");
 const Expr = @import("../Expr.zig");
 const Location = @import("../Location.zig");
+const main = @import("../main.zig");
 const Parser = @import("../Parser.zig");
 const Stmt = @import("../Stmt.zig");
 
@@ -22,7 +23,7 @@ pub fn parseStmt(ctx: *Parser) Parser.Error!Stmt {
     };
 }
 
-pub fn check(self: *@This(), location: Location, ctx: Check) Check.Error!Stmt.ControlFlow {
+pub fn check(self: *@This(), location: Location, ctx: Check) main.Error!Stmt.ControlFlow {
     const info = try self.expr.check(.{}, ctx);
     if (info.typ.isVoid()) {
         ctx.s.failer.fail(location, "redundant ignore", .{});

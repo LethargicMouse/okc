@@ -1,12 +1,13 @@
 const std = @import("std");
 
 const Location = @import("Location.zig");
+const main = @import("main.zig");
 
 code: []const u8,
 name: []const u8,
 lines: []const []const u8,
 
-pub const ReadError = error{ OutOfMemory, Handled };
+const Source = @This();
 
 pub fn read(
     io: std.Io,
@@ -14,7 +15,7 @@ pub fn read(
     arena: *std.heap.ArenaAllocator,
     path: []const u8,
     maybe_location: ?Location,
-) ReadError!@This() {
+) main.Error!Source {
     const code = std.Io.Dir.cwd().readFileAlloc(io, path, arena.allocator(), .unlimited) catch {
         if (maybe_location) |location| {
             std.log.err("{f}\n     failed to read `{s}`", .{ location, path });

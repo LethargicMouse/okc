@@ -1,7 +1,8 @@
-const Check = @import("Check.zig");
 const Block = @import("Block.zig");
+const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
 const Expr = @import("Expr.zig");
+const main = @import("main.zig");
 const Parser = @import("Parser.zig");
 const Stmt = @import("Stmt.zig");
 const Val = @import("val.zig").Val;
@@ -40,7 +41,7 @@ pub fn gen(self: CondBlock, end_label: u32, kind: Kind, ctx: *Codegen) Codegen.E
     }
 }
 
-pub fn check(self: *CondBlock, kind: Kind, ctx: Check) Check.Error!Stmt.ControlFlow {
+pub fn check(self: *CondBlock, kind: Kind, ctx: Check) main.Error!Stmt.ControlFlow {
     const info = try self.condition.check(.{}, ctx);
     _ = info.typ.unify(.{ .prime = .bool }, self.condition.location, &ctx.s.failer);
     if (kind == .loop) {

@@ -6,6 +6,7 @@ const Location = @import("../Location.zig");
 const Parser = @import("../Parser.zig");
 const Subscript = @import("../Subscript.zig");
 const Val = @import("../val.zig").Val;
+const main = @import("../main.zig");
 
 expr: Expr,
 start: Expr,
@@ -50,7 +51,7 @@ pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!Val.Typed {
     return res;
 }
 
-pub fn check(self: *@This(), location: Location, ctx: Check) Check.Error!Expr.Info {
+pub fn check(self: *@This(), location: Location, ctx: Check) main.Error!Expr.Info {
     const info = try self.expr.check(.{}, ctx);
     const start = try self.start.check(.{}, ctx);
     _ = start.typ.unify(.{ .prime = .u64 }, self.start.location, &ctx.s.failer);

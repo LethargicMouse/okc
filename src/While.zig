@@ -1,7 +1,8 @@
-const CondBlock = @import("CondBlock.zig");
 const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
+const CondBlock = @import("CondBlock.zig");
 const Location = @import("Location.zig");
+const main = @import("main.zig");
 const Parser = @import("Parser.zig");
 const Stmt = @import("Stmt.zig");
 
@@ -22,6 +23,6 @@ pub fn gen(self: While, ctx: *Codegen) Codegen.Error!void {
     try self.body.gen(condition_label, .loop, ctx);
 }
 
-pub fn check(self: *While, ctx: Check) Check.Error!Stmt.ControlFlow {
+pub fn check(self: *While, ctx: Check) main.Error!Stmt.ControlFlow {
     return try self.body.check(.loop, ctx);
 }

@@ -1,10 +1,11 @@
 const Binary = @import("../Binary.zig");
 const Block = @import("../Block.zig");
-const CondBlock = @import("../CondBlock.zig");
 const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
+const CondBlock = @import("../CondBlock.zig");
 const Expr = @import("../Expr.zig");
 const Location = @import("../Location.zig");
+const main = @import("../main.zig");
 const Scope = @import("../Scope.zig");
 const Stmt = @import("../Stmt.zig");
 const Val = @import("../val.zig").Val;
@@ -59,7 +60,7 @@ pub fn gen(self: ForRange, ctx: *Codegen) Codegen.Error!void {
     try ctx.uncond(start_label, end_label);
 }
 
-pub fn check(self: *ForRange, ctx: Check) Check.Error!Stmt.ControlFlow {
+pub fn check(self: *ForRange, ctx: Check) main.Error!Stmt.ControlFlow {
     var start = try self.start.check(.{}, ctx);
     if (!start.typ.isNumber()) {
         ctx.s.failer.wrongTyp(self.start.location, .int, start.typ);

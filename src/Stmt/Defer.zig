@@ -1,11 +1,12 @@
 const Check = @import("../Check.zig");
 const Location = @import("../Location.zig");
+const main = @import("../main.zig");
 const Parser = @import("../Parser.zig");
 const Stmt = @import("../Stmt.zig");
 
 inner: *Stmt,
 
-pub fn check(self: @This(), ctx: Check) Check.Error!Stmt.ControlFlow {
+pub fn check(self: @This(), ctx: Check) main.Error!Stmt.ControlFlow {
     const cflow = try self.inner.check(ctx);
     switch (cflow) {
         .cont => {},

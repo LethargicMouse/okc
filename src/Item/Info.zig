@@ -1,6 +1,7 @@
 const std = @import("std");
 const log = std.log;
 
+const main = @import("../main.zig");
 const Check = @import("../Check.zig");
 const fail = @import("../fail.zig");
 const Item = @import("../Item.zig");
@@ -35,7 +36,7 @@ pub const Kind = union(enum) {
 
 const Info = @This();
 
-pub fn reg(self: Info, ctx: Check) Check.Error!void {
+pub fn reg(self: Info, ctx: Check) main.Error!void {
     if (try Item.Info.getNamed(self.name, ctx)) |prev| {
         ctx.s.failer.alreadyDeclared(self.location, self.name, prev.location);
     } else if (ctx.scope) |scope| {
@@ -44,7 +45,7 @@ pub fn reg(self: Info, ctx: Check) Check.Error!void {
     } else fail.bug("Declare.Info.reg out of scope", .{});
 }
 
-pub fn getNamed(name: []const u8, ctx: Check) error{ OutOfMemory, Handled }!?*Info {
+pub fn getNamed(name: []const u8, ctx: Check) main.Error!?*Info {
     log.debug(
         "Item.getNamed `{s}` scope {x} mod {s}",
         .{ name, Scope.debugId(ctx.scope), Module.getName(ctx) },
@@ -57,7 +58,7 @@ pub fn getTypDecl(
     self: Info,
     typ: Typ.Name,
     ctx: Check,
-) Check.Error!?Item.TypDecl.Info {
+) main.Error!?Item.TypDecl.Info {
     log.debug(
         "getTypDecl {f} scope {x} mod {s}",
         .{ typ, Scope.debugId(ctx.scope), Module.getName(ctx) },

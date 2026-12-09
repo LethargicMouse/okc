@@ -5,6 +5,7 @@ const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
 const Expr = @import("Expr.zig");
 const Lexeme = @import("lexeme.zig").Lexeme;
+const main = @import("main.zig");
 const Parser = @import("Parser.zig");
 const Typ = @import("typ.zig").Typ;
 const Val = @import("val.zig").Val;
@@ -22,26 +23,16 @@ pub const Postfix = struct {
     kind: Kind,
     expr: Expr,
 
-    pub fn parse(ctx: *Parser, prior: u8) Parser.Error!?Postfix {
-        const cursor_before = ctx.cursor;
-        const kind = Kind.parse(ctx, prior) orelse return null;
-        const expr = Expr.parsePrior(ctx, kind.getPrior() + 1, .loud) catch |err| switch (err) {
-            error.ParseFailed => {
-                ctx.cursor = cursor_before;
-                return null;
-            },
-            error.OutOfMemory => return error.OutOfMemory,
-        };
-        return .{
-            .kind = kind,
-            .expr = expr,
-        };
+    pub fn parse(ctx: *Parser, prior: u8) Parser.Error!Postfix {
+        const kind = try Kind.parse(ctx, prior);
+        const expr = try Expr.parsePrior(ctx, kind.getPrior() + 1, .loud);
+        return .{ .kind = kind, .expr = expr };
     }
 };
 
 const Binary = @This();
 
-pub fn check(self: *Binary, ctx: Check) Check.Error!Expr.Info {
+pub fn check(self: *Binary, ctx: Check) main.Error!Expr.Info {
     var left = try self.left.check(.{}, ctx);
     if (self.kind.getClass() == .arith and !left.typ.isNumber()) {
         ctx.s.failer.wrongTyp(self.left.location, .int, left.typ);
@@ -118,12 +109,10 @@ pub const Kind = enum {
         return res;
     }
 
-    pub fn parse(ctx: *Parser, prior: u8) ?Kind {
+    pub fn parse(ctx: *Parser, prior: u8) Parser.Error!Kind {
         const res = Binary.Kind.fromLexeme(ctx.tokens[ctx.cursor].lexeme) orelse
-            return null;
-        if (res.getPrior() < prior) {
-            return null;
-        }
+            return error.ParseFailed;
+        if (res.getPrior() < prior) return error.ParseFailed;
         ctx.cursor += 1;
         return res;
     }

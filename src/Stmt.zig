@@ -1,19 +1,16 @@
+const Block = @import("Block.zig");
 const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
-const Location = @import("Location.zig");
-const Parser = @import("Parser.zig");
-
-location: Location,
-kind: Kind,
-
-pub const Assign = @import("Stmt/Assign.zig");
-const Block = @import("Block.zig");
 const CondBlock = @import("CondBlock.zig");
+const For = @import("For.zig");
+const Location = @import("Location.zig");
+const main = @import("main.zig");
+const Parser = @import("Parser.zig");
+pub const Assign = @import("Stmt/Assign.zig");
 pub const brek = @import("Stmt/brek.zig");
 pub const Declare = @import("Stmt/Declare.zig");
 pub const Defer = @import("Stmt/Defer.zig");
 pub const Expr = @import("Stmt/Expr.zig");
-const For = @import("For.zig");
 pub const ForRange = @import("Stmt/ForRange.zig");
 pub const Iff = @import("Stmt/Iff.zig");
 pub const Ignore = @import("Stmt/Ignore.zig");
@@ -23,6 +20,9 @@ pub const Switch = @import("Stmt/Switch.zig");
 pub const unre = @import("Stmt/unre.zig");
 const While = @import("While.zig");
 
+location: Location,
+kind: Kind,
+
 // numbered to enable `<`
 pub const ControlFlow = enum(u2) {
     cont = 0,
@@ -31,7 +31,9 @@ pub const ControlFlow = enum(u2) {
     never = 3,
 };
 
-pub fn gen(self: @This(), ctx: *Codegen) error{ WriteFailed, OutOfMemory }!void {
+const Stmt = @This();
+
+pub fn gen(self: Stmt, ctx: *Codegen) Codegen.Error!void {
     switch (self.kind) {
         .deferr => |deferr| try ctx.defers.append(ctx.gpa, deferr.inner),
         .swi => |swi| try swi.gen(ctx),
@@ -50,7 +52,7 @@ pub fn gen(self: @This(), ctx: *Codegen) error{ WriteFailed, OutOfMemory }!void 
     }
 }
 
-pub fn parse(ctx: *Parser) error{ OutOfMemory, ParseFailed }!@This() {
+pub fn parse(ctx: *Parser) Parser.Error!Stmt {
     return ctx.either(.{
         Defer.parseStmt,
         Switch.parseStmt,
@@ -69,7 +71,7 @@ pub fn parse(ctx: *Parser) error{ OutOfMemory, ParseFailed }!@This() {
     };
 }
 
-pub fn check(self: *@This(), ctx: Check) Check.Error!ControlFlow {
+pub fn check(self: *Stmt, ctx: Check) main.Error!ControlFlow {
     return switch (self.kind) {
         .deferr => |deferr| try deferr.check(ctx),
         .swi => |*swi| swi.check(ctx),

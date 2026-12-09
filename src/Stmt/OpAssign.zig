@@ -1,5 +1,6 @@
 const std = @import("std");
 
+const main = @import("../main.zig");
 const Binary = @import("../Binary.zig");
 const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
@@ -31,7 +32,7 @@ pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!void {
     try typ_val.store(vari.val, ctx);
 }
 
-pub fn check(self: *@This(), ctx: Check) Check.Error!Stmt.ControlFlow {
+pub fn check(self: *@This(), ctx: Check) main.Error!Stmt.ControlFlow {
     var left = try self.left.check(.{ .mutable = true }, ctx);
     if (!left.mutable) {
         ctx.s.failer.notMut(self.left.location);

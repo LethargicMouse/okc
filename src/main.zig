@@ -63,9 +63,7 @@ const build_dir_path = "build";
 const out_ll_path = build_dir_path ++ "/out.ll";
 pub const out_path = build_dir_path ++ "/out";
 
-const CompileError = error{ OutOfMemory, Handled };
-
-pub fn compile(io: Io, gpa: Allocator, path: []const u8) CompileError!void {
+pub fn compile(io: Io, gpa: Allocator, path: []const u8) Error!void {
     var arena: ArenaAllocator = .init(gpa);
     defer arena.deinit();
 
@@ -129,13 +127,14 @@ pub fn compile(io: Io, gpa: Allocator, path: []const u8) CompileError!void {
             return error.Handled;
         },
         error.OutOfMemory => return error.OutOfMemory,
+        error.Handled => return error.Handled,
     };
     const code = try runCmd(io, &.{ "clang", "-o", out_path, out_ll_path });
     // `Checker` should prevent incorrect IR
     assert(code == 0);
 }
 
-const Error = error{ OutOfMemory, Handled };
+pub const Error = error{ OutOfMemory, Handled };
 
 fn runCmd(io: Io, argv: []const []const u8) Error!u8 {
     var child = process.spawn(io, .{ .argv = argv }) catch {

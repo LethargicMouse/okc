@@ -6,6 +6,7 @@ const Expr = @import("Expr.zig");
 const Failer = @import("Failer.zig");
 const Item = @import("Item.zig");
 const Location = @import("Location.zig");
+const main = @import("main.zig");
 const Parser = @import("Parser.zig");
 const Typ = @import("typ.zig").Typ;
 const Val = @import("val.zig").Val;
@@ -62,7 +63,7 @@ pub fn check(
     location: Location,
     hint_mutable: bool,
     ctx: Check,
-) Check.Error!Expr.Info {
+) main.Error!Expr.Info {
     var info = try self.expr.check(.{ .mutable = hint_mutable }, ctx);
     const err = Expr.Info{
         .typ = .err,
