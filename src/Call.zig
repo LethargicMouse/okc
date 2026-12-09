@@ -12,6 +12,21 @@ const Val = @import("val.zig").Val;
 args: []Expr,
 context: Context,
 
+pub const Simple = struct {
+    expr: Expr,
+    call: Call,
+
+    pub fn check(self: *Simple, hint: Typ, ctx: Check) Check.Error!Expr.Info {
+        const callee = try self.expr.check(.{}, ctx);
+        return self.call.apply(null, callee.typ).check(hint, self.expr.location, ctx);
+    }
+
+    pub fn gen(self: Simple, ctx: *Codegen) Codegen.Error!Val.Typed {
+        const callee = try self.expr.gen(ctx);
+        return self.call.gen(callee, null, ctx);
+    }
+};
+
 pub const Context = struct {
     fields: []Field,
 
@@ -179,7 +194,7 @@ pub fn gen(
         target.* = try arg.gen(ctx);
         if (param == .slice and target.typ == .ptr) {
             std.log.debug("cast array ptr {f} to slice", .{target.typ});
-            target.* = try Expr.Array.castToSlice(target.typ.ptr.typ.array, target.bare, ctx);
+            target.* = try target.bare.castArrayToSlice(target.typ.ptr.typ.array, ctx);
         }
     }
     for (

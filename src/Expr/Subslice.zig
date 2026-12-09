@@ -1,9 +1,10 @@
-const Check = @import("../Check.zig");
 const Binary = @import("../Binary.zig");
+const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
 const Expr = @import("../Expr.zig");
 const Location = @import("../Location.zig");
 const Parser = @import("../Parser.zig");
+const Subscript = @import("../Subscript.zig");
 const Val = @import("../val.zig").Val;
 
 expr: Expr,
@@ -30,7 +31,7 @@ pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!Val.Typed {
     const ref = try self.expr.genRef(ctx);
     const start = try self.start.gen(ctx);
     const end = try self.end.gen(ctx);
-    const ptr_ref = try Expr.Elem.genOnVals(ref, start, ctx);
+    const ptr_ref = try Subscript.Llvm.gen(.{ .ref = ref, .index = start }, ctx);
     const ptr = try ptr_ref.toPtrTypVal(ctx);
     const len = try Binary.genOnVals(.sub, start.typ, end.bare, start.bare, ctx);
     var res = Val.Typed{

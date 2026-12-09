@@ -6,6 +6,7 @@ const Location = @import("../Location.zig");
 const Parser = @import("../Parser.zig");
 const Scope = @import("../Scope.zig");
 const Stmt = @import("../Stmt.zig");
+const Subscript = @import("../Subscript.zig");
 const Val = @import("../val.zig").Val;
 
 vari: []const u8,
@@ -87,7 +88,7 @@ pub fn gen(self: For, ctx: *Codegen) Codegen.Error!void {
     const end_label = ctx.counter.next();
     try Stmt.Branch.cond(.{ .tmp = less }, body_label, end_label, ctx);
     // var = slice[i]
-    const elem = try Expr.Elem.genOnVals(slice, ival_, ctx);
+    const elem = try Subscript.Llvm.gen(.{ .ref = slice, .index = ival_ }, ctx);
     try ctx.vars.put(self.vari, elem);
     // <body>
     try self.body.gen(ctx);

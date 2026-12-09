@@ -1,40 +1,19 @@
 const std = @import("std");
 
-const Check = @import("../Check.zig");
-const Codegen = @import("../Codegen.zig");
-const Expr = @import("../Expr.zig");
-const Item = @import("../Item.zig");
-const Location = @import("../Location.zig");
-const Parser = @import("../Parser.zig");
-const Typ = @import("../typ.zig").Typ;
-const Val = @import("../val.zig").Val;
+const Check = @import("Check.zig");
+const Codegen = @import("Codegen.zig");
+const Expr = @import("Expr.zig");
+const Item = @import("Item.zig");
+const Location = @import("Location.zig");
+const Parser = @import("Parser.zig");
+const Typ = @import("typ.zig").Typ;
+const Val = @import("val.zig").Val;
 
 typ_hint: ?Typ,
 exprs: []Expr,
 typ: Typ = .any,
 
-const Array = @This();
-
-pub fn castToSlice(typ: Typ.Array, val: Val, ctx: *Codegen) Codegen.Error!Val.Typed {
-    std.log.debug("cast array ptr {f} to slice", .{typ});
-    var res = Val.Typed{
-        .typ = .{ .slice = .{
-            .typ = typ.typ,
-            .sized = true,
-            .mutable = false,
-        } },
-        .bare = .undef,
-    };
-    const len = try typ.getLen(ctx);
-    const ptr_typ = Typ{ .slice = .{ .typ = typ.typ, .mutable = false, .sized = false } };
-    if (len == 0) {
-        try res.genIV(.{ .typ = ptr_typ, .bare = .nullptr }, 0, ctx);
-    } else {
-        try res.genIV(.{ .typ = ptr_typ, .bare = val }, 0, ctx);
-    }
-    try res.genIV(.{ .typ = .{ .prime = .u64 }, .bare = .{ .int = len } }, 1, ctx);
-    return res;
-}
+const ArrayExpr = @This();
 
 pub fn parseExpr(ctx: *Parser) Parser.Error!Expr {
     const start = Location.get(ctx);
@@ -62,7 +41,7 @@ fn parseTypHint(ctx: *Parser) !Typ {
     return typ;
 }
 
-pub fn gen(self: Array, ctx: *Codegen) Codegen.Error!Val.Typed {
+pub fn gen(self: ArrayExpr, ctx: *Codegen) Codegen.Error!Val.Typed {
     var inner_typ = try self.typ.solve(ctx.typUpdate());
     inner_typ = try inner_typ.resolve(ctx.typResolve(ctx.resolve_map));
     var res = Val.Typed{
@@ -79,7 +58,7 @@ pub fn gen(self: Array, ctx: *Codegen) Codegen.Error!Val.Typed {
     return res;
 }
 
-pub fn genConst(self: Array, ctx: *Codegen) Codegen.Error!Typ {
+pub fn genConst(self: ArrayExpr, ctx: *Codegen) Codegen.Error!Typ {
     const typ = Typ{ .array = .{
         .typ = try ctx.typ_memo.box(self.typ, ctx.gpa, ctx.arena),
         .index = .{ .len = self.exprs.len },
@@ -97,7 +76,7 @@ pub fn genConst(self: Array, ctx: *Codegen) Codegen.Error!Typ {
     return typ;
 }
 
-pub fn check(self: *Array, hint: Typ, ctx: Check) Check.Error!Expr.Info {
+pub fn check(self: *ArrayExpr, hint: Typ, ctx: Check) Check.Error!Expr.Info {
     var inner_hint: Typ = .any;
     if (self.typ_hint) |typ| {
         const checked = try typ.check(ctx);

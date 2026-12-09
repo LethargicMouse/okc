@@ -50,11 +50,7 @@ pub fn gen(self: Struct, ctx: *Codegen) Codegen.Error!Val.Typed {
         for (ctx.typ_decls.get(typ.name).?.default_fields) |field| {
             var typ_val = try field.expr.gen(ctx);
             if (field.typ == .slice and typ_val.typ == .ptr) {
-                typ_val = try Expr.Array.castToSlice(
-                    typ_val.typ.ptr.typ.array,
-                    typ_val.bare,
-                    ctx,
-                );
+                typ_val = try typ_val.bare.castArrayToSlice(typ_val.typ.ptr.typ.array, ctx);
             }
             try res.genIV(typ_val, field.index, ctx);
         }
@@ -63,11 +59,7 @@ pub fn gen(self: Struct, ctx: *Codegen) Codegen.Error!Val.Typed {
         var typ_val = try field.expr.gen(ctx);
         const info = try Item.TypDecl.Field.GenInfo.get(typ, field.name, ctx);
         if (info.typ == .slice and typ_val.typ == .ptr) {
-            typ_val = try Expr.Array.castToSlice(
-                typ_val.typ.ptr.typ.array,
-                typ_val.bare,
-                ctx,
-            );
+            typ_val = try typ_val.bare.castArrayToSlice(typ_val.typ.ptr.typ.array, ctx);
         }
         try res.genIV(typ_val, info.index, ctx);
     }
