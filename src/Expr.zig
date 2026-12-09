@@ -2,13 +2,12 @@ const std = @import("std");
 const Allocator = std.mem.Allocator;
 const ArenaAllocator = std.heap.ArenaAllocator;
 
-const Subscript = @import("Subscript.zig");
+const ArrayExpr = @import("ArrayExpr.zig");
 const Binary = @import("Binary.zig");
+const Call = @import("Call.zig");
 const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
-const ArrayExpr = @import("ArrayExpr.zig");
-pub const Field = @import("Expr/Field.zig");
-pub const Info = @import("Expr/Info.zig");
+const Deref = @import("Deref.zig");
 pub const Int = @import("Expr/Int.zig");
 pub const Member = @import("Expr/Member.zig");
 pub const Method = @import("Expr/Method.zig");
@@ -23,16 +22,21 @@ pub const Subslice = @import("Expr/Subslice.zig");
 pub const Unary = @import("Expr/unary.zig").Unary;
 pub const Undef = @import("Expr/Undef.zig");
 const Failer = @import("Failer.zig");
+const FieldExpr = @import("FieldExpr.zig");
 const Location = @import("Location.zig");
 const Parser = @import("Parser.zig");
+const Subscript = @import("Subscript.zig");
 const Typ = @import("typ.zig").Typ;
 const Val = @import("val.zig").Val;
-const Deref = @import("Deref.zig");
 const Var = @import("Var.zig");
-const Call = @import("Call.zig");
 
 location: Location,
 kind: Kind,
+
+pub const Info = struct {
+    typ: Typ,
+    mutable: bool,
+};
 
 pub const Postfix = struct {
     kind: Postfix.Kind,
@@ -42,50 +46,50 @@ pub const Postfix = struct {
         call: Call,
         elem: Expr,
         field: Var,
-        method: Expr.Method.Postfix,
-        subslice: Expr.Subslice.Postfix,
+        method: Method.Postfix,
+        subslice: Subslice.Postfix,
     };
 
     pub fn parse(ctx: *Parser) Parser.Error!Postfix {
         return ctx.either(.{
-            Expr.Method.parsePostfix,
+            Method.parsePostfix,
             Call.parsePostfix,
-            Expr.Field.parsePostfix,
-            Expr.Subslice.parsePostfix,
+            FieldExpr.parsePostfix,
+            Subslice.parsePostfix,
             Subscript.parsePostfix,
         });
     }
 };
 pub const Kind = union(enum) {
-    array: Expr.ArrayExpr,
+    array: ArrayExpr,
     binary: *Binary,
     bool: bool,
     call: *Call.Simple,
     char: u8,
     deref: *Deref,
     elem: *Subscript,
-    field: *Expr.Field,
-    i_array: Expr.ArrayExpr.Indexed,
-    int: Expr.Int,
-    member: Expr.Member,
-    method: *Expr.Method,
-    named_struc: Expr.Struct.Named,
-    neg: *Expr.Neg,
-    notb: *Expr.Notb,
-    nulll: Expr.Null,
-    ptr: *Expr.Ptr,
-    sizeof: Expr.Sizeof,
-    str: Expr.Str,
-    struc: Expr.Struct,
-    subslice: *Expr.Subslice,
-    undef: Expr.Undef,
+    field: *FieldExpr,
+    i_array: ArrayExpr.Indexed,
+    int: Int,
+    member: Member,
+    method: *Method,
+    named_struc: Struct.Named,
+    neg: *Neg,
+    notb: *Notb,
+    nulll: Null,
+    ptr: *Ptr,
+    sizeof: Sizeof,
+    str: Str,
+    struc: Struct,
+    subslice: *Subslice,
+    undef: Undef,
     vari: Var,
 
     pub fn makeUnary(
-        unary: Expr.Unary,
+        unary: Unary,
         expr: Expr,
         arena: *ArenaAllocator,
-    ) Allocator.Error!@This() {
+    ) Allocator.Error!Kind {
         switch (unary) {
             .deref => {
                 const deref = try arena.allocator().create(Deref);
@@ -93,17 +97,17 @@ pub const Kind = union(enum) {
                 return .{ .deref = deref };
             },
             .neg => {
-                const neg = try arena.allocator().create(Expr.Neg);
+                const neg = try arena.allocator().create(Neg);
                 neg.* = .{ .expr = expr };
                 return .{ .neg = neg };
             },
             .ptr => {
-                const ptr = try arena.allocator().create(Expr.Ptr);
+                const ptr = try arena.allocator().create(Ptr);
                 ptr.* = .{ .expr = expr };
                 return .{ .ptr = ptr };
             },
             .notb => {
-                const notb = try arena.allocator().create(Expr.Notb);
+                const notb = try arena.allocator().create(Notb);
                 notb.* = .{ .expr = expr };
                 return .{ .notb = notb };
             },
@@ -142,7 +146,7 @@ pub fn parsePosted(ctx: *Parser, mode: Parser.Mode) error{ OutOfMemory, ParseFai
                 };
             },
             .field => |name| {
-                const field = try ctx.arena.allocator().create(Field);
+                const field = try ctx.arena.allocator().create(FieldExpr);
                 field.* = .{
                     .expr = res,
                     .vari = name,
@@ -186,7 +190,7 @@ pub fn parsePrior(ctx: *Parser, prior: u8, mode: Parser.Mode) error{
 }!Expr {
     var res = try parsePosted(ctx, mode);
     while (try Binary.Postfix.parse(ctx, prior)) |bin_postfix| {
-        const binary = try ctx.arena.allocator().create(Expr.Binary);
+        const binary = try ctx.arena.allocator().create(Binary);
         binary.* = .{
             .left = res,
             .kind = bin_postfix.kind,

@@ -1,13 +1,14 @@
-const Binary = @import("../Binary.zig");
-const Check = @import("../Check.zig");
-const Codegen = @import("../Codegen.zig");
-const Expr = @import("../Expr.zig");
-const Location = @import("../Location.zig");
-const Parser = @import("../Parser.zig");
-const Scope = @import("../Scope.zig");
-const Stmt = @import("../Stmt.zig");
-const Subscript = @import("../Subscript.zig");
-const Val = @import("../val.zig").Val;
+const Binary = @import("Binary.zig");
+const Check = @import("Check.zig");
+const Codegen = @import("Codegen.zig");
+const Expr = @import("Expr.zig");
+const FieldExpr = @import("FieldExpr.zig");
+const Location = @import("Location.zig");
+const Parser = @import("Parser.zig");
+const Scope = @import("Scope.zig");
+const Stmt = @import("Stmt.zig");
+const Subscript = @import("Subscript.zig");
+const Val = @import("val.zig").Val;
 
 vari: []const u8,
 expr: Expr,
@@ -76,7 +77,7 @@ pub fn gen(self: For, ctx: *Codegen) Codegen.Error!void {
     try Stmt.Branch.uncond(cond_label, cond_label, ctx);
     // cond = i < .len
     const ival_ = try iref.loadTypVal(ctx);
-    const len_field: Expr.Field = .{
+    const len_field = FieldExpr{
         .expr = self.expr,
         .vari = .{ .name = "len" },
     };
@@ -99,10 +100,7 @@ pub fn gen(self: For, ctx: *Codegen) Codegen.Error!void {
 
 pub fn check(self: *For, ctx: Check) Check.Error!Stmt.ControlFlow {
     const info = try self.expr.check(.{}, ctx);
-    const elem_info = info.getElem(self.expr.location, &ctx.s.failer) orelse Expr.Info{
-        .typ = .err,
-        .mutable = true,
-    };
+    const elem_info = Subscript.makeInfo(info, self.expr.location, &ctx.s.failer);
     try Stmt.Declare.Info.reg(.{
         .typ = elem_info.typ,
         .mutable = false,

@@ -3,6 +3,7 @@ const std = @import("std");
 const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
 const Expr = @import("Expr.zig");
+const Failer = @import("Failer.zig");
 const Location = @import("Location.zig");
 const Parser = @import("Parser.zig");
 const Typ = @import("typ.zig").Typ;
@@ -56,6 +57,8 @@ pub const Llvm = struct {
     }
 };
 
+const Subscript = @This();
+
 pub fn parsePostfix(ctx: *Parser) Parser.Error!Expr.Postfix {
     try ctx.expect(.bral, .quiet);
     const index: Expr = try .parse(ctx, .loud);
@@ -67,7 +70,7 @@ pub fn parsePostfix(ctx: *Parser) Parser.Error!Expr.Postfix {
     };
 }
 
-fn pregen(self: @This(), ctx: *Codegen) Codegen.Error!Llvm {
+fn pregen(self: Subscript, ctx: *Codegen) Codegen.Error!Llvm {
     const ref = try self.expr.genRef(ctx);
     var index_ref = try self.index.genRef(ctx);
     var index: Val.Typed = undefined;
@@ -82,17 +85,17 @@ fn pregen(self: @This(), ctx: *Codegen) Codegen.Error!Llvm {
     return .{ .ref = ref, .index = index };
 }
 
-pub fn genRef(self: @This(), ctx: *Codegen) Codegen.Error!Val.Ref {
+pub fn genRef(self: Subscript, ctx: *Codegen) Codegen.Error!Val.Ref {
     const llvm = try self.pregen(ctx);
     return llvm.gen(ctx);
 }
 
-pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!Val.Typed {
+pub fn gen(self: Subscript, ctx: *Codegen) Codegen.Error!Val.Typed {
     const ref = try self.genRef(ctx);
     return ref.loadTypVal(ctx);
 }
 
-pub fn check(self: *@This(), location: Location, ctx: Check) Check.Error!Expr.Info {
+pub fn check(self: *Subscript, location: Location, ctx: Check) Check.Error!Expr.Info {
     const info = try self.expr.check(.{}, ctx);
     const index = try self.index.check(.{}, ctx);
     const expected: Typ = switch (info.typ.normalise()) {
@@ -100,8 +103,24 @@ pub fn check(self: *@This(), location: Location, ctx: Check) Check.Error!Expr.In
         else => .{ .prime = .u64 },
     };
     _ = index.typ.unify(expected, self.index.location, &ctx.s.failer);
-    return info.getElem(location, &ctx.s.failer) orelse .{
-        .typ = .err,
-        .mutable = true,
-    };
+    return makeInfo(info, location, &ctx.s.failer);
+}
+
+pub fn makeInfo(info: Expr.Info, location: Location, failer: *Failer) Expr.Info {
+    switch (info.typ.normalise()) {
+        .array => |array| return .{
+            .typ = array.typ.*,
+            .mutable = info.mutable,
+        },
+        .slice => |slice| return .{
+            .typ = slice.typ.*,
+            .mutable = slice.mutable,
+        },
+        .err => return .{ .typ = .err, .mutable = true },
+        .lazy => unreachable,
+        else => {
+            failer.fail(location, "type `{f}` does not support indexing", .{info.typ});
+            return .{ .typ = .err, .mutable = true };
+        },
+    }
 }
