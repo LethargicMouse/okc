@@ -96,7 +96,7 @@ pub const Typ = union(enum) {
             Array.parseTyp,
             Slice.parseTyp,
         }, ctx) catch |err| {
-            try ctx.fail("<type>");
+            try Parse.fail("<type>", ctx);
             return err;
         };
     }

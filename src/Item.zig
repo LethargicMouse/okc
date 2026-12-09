@@ -60,7 +60,7 @@ pub fn parse(ctx: Parse) Parse.Error!Item {
         TypAlias.parseItem,
         parseUse,
     }, ctx) catch |err| {
-        try ctx.fail("<item>");
+        try Parse.fail("<item>", ctx);
         return err;
     };
 }

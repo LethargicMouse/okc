@@ -66,7 +66,7 @@ pub fn parse(ctx: Parse) Parse.Error!Stmt {
         Ignore.parseStmt,
         Expr.parseStmt,
     }, ctx) catch |err| {
-        try ctx.fail("<statement>");
+        try Parse.fail("<statement>", ctx);
         return err;
     };
 }

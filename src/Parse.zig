@@ -140,7 +140,7 @@ fn parseLexeme(
         return @field(next, @tagName(tag));
     }
     if (fail_msg) |msg| {
-        try ctx.fail(msg);
+        try Parse.fail(msg, ctx);
     }
     return error.ParseFailed;
 }
@@ -150,22 +150,22 @@ pub fn expect(lexeme: @typeInfo(Lexeme).@"union".tag_type.?, mode: Mode, ctx: Pa
         ctx.s.cursor += 1;
     } else {
         if (mode == .loud) {
-            try ctx.fail(Lexeme.describe(lexeme));
+            try Parse.fail(Lexeme.describe(lexeme), ctx);
         }
         return error.ParseFailed;
     }
 }
 
-pub fn fail(self: Parse, msg: []const u8) main.Error!void {
-    switch (math.order(self.s.cursor, self.s.err_cursor)) {
+pub fn fail(msg: []const u8, ctx: Parse) main.Error!void {
+    switch (math.order(ctx.s.cursor, ctx.s.err_cursor)) {
         .lt => {},
         .eq => {
-            try self.s.err_msgs.append(self.gpa, msg);
+            try ctx.s.err_msgs.append(ctx.gpa, msg);
         },
         .gt => {
-            self.s.err_msgs.clearRetainingCapacity();
-            try self.s.err_msgs.append(self.gpa, msg);
-            self.s.err_cursor = self.s.cursor;
+            ctx.s.err_msgs.clearRetainingCapacity();
+            try ctx.s.err_msgs.append(ctx.gpa, msg);
+            ctx.s.err_cursor = ctx.s.cursor;
         },
     }
 }

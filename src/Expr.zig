@@ -228,7 +228,7 @@ pub fn parseAtom(mode: Parse.Mode, ctx: Parse) Parse.Error!Expr {
         parseLiteral,
     }, ctx) catch |err| {
         if (mode == .loud) {
-            try ctx.fail("<expr>");
+            try Parse.fail("<expr>", ctx);
         }
         return err;
     };
