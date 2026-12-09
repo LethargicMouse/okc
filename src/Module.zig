@@ -6,6 +6,7 @@ const mem = std.mem;
 const log = std.log;
 const Allocator = std.mem.Allocator;
 
+const TypDecl = @import("TypDecl.zig");
 const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
 const Item = @import("Item.zig");
@@ -113,7 +114,7 @@ pub fn gen(self: Module, name: []const u8, ctx: *Codegen) Codegen.Error!void {
     try ctx.modules.put(name, info);
     ctx.module = info;
     try ctx.writer.interface.writeAll("target triple = \"x86_64-pc-linux-gnu\"");
-    try Item.TypDecl.genSlice(ctx);
+    try TypDecl.genSlice(ctx);
     try Item.Fun.GenReq.handle(.{
         .module = ctx.module,
         .name = .{ .name = "main" },

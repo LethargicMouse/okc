@@ -8,6 +8,7 @@ const Location = @import("Location.zig");
 const main = @import("main.zig");
 const Parser = @import("Parser.zig");
 const Typ = @import("typ.zig").Typ;
+const TypDecl = @import("TypDecl.zig");
 const Val = @import("val.zig").Val;
 
 typ_hint: ?Typ,
@@ -121,7 +122,7 @@ pub const Indexed = struct {
         switch (res.typ.array.index) {
             .len => {},
             .enumm => |name| {
-                try Item.TypDecl.genNamed(.{ .name = name }, ctx);
+                try TypDecl.genNamed(.{ .name = name }, ctx);
                 res.typ.array.index =
                     .{ .len = ctx.typ_decls.get(.{ .name = name }).?.variants.count() };
             },

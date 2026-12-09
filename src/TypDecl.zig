@@ -1,17 +1,17 @@
 const std = @import("std");
 
-const Check = @import("../Check.zig");
-const Codegen = @import("../Codegen.zig");
-const Expr = @import("../Expr.zig");
-const Item = @import("../Item.zig");
-const Layout = @import("../Layout.zig");
-const Location = @import("../Location.zig");
-const main = @import("../main.zig");
-const Module = @import("../Module.zig");
-const Parser = @import("../Parser.zig");
-const Scope = @import("../Scope.zig");
-const Stmt = @import("../Stmt.zig");
-const Typ = @import("../typ.zig").Typ;
+const Check = @import("Check.zig");
+const Codegen = @import("Codegen.zig");
+const Expr = @import("Expr.zig");
+const Item = @import("Item.zig");
+const Layout = @import("Layout.zig");
+const Location = @import("Location.zig");
+const main = @import("main.zig");
+const Module = @import("Module.zig");
+const Parser = @import("Parser.zig");
+const Scope = @import("Scope.zig");
+const Stmt = @import("Stmt.zig");
+const Typ = @import("typ.zig").Typ;
 pub const GenInfo = @import("TypDecl/GenInfo.zig");
 pub const Info = @import("TypDecl/Info.zig");
 pub const Variant = @import("TypDecl/Variant.zig");
@@ -258,7 +258,7 @@ pub const Field = struct {
         pub fn get(typ: Typ, name: []const u8, ctx: *Codegen) Codegen.Error!Field.GenInfo {
             std.log.debug("get field `{s}` of `{f}`", .{ name, typ });
             if (typ == .name) {
-                try Item.TypDecl.genNamed(typ.name, ctx);
+                try TypDecl.genNamed(typ.name, ctx);
                 return ctx.typ_decls.get(typ.name).?.fields.get(name).?;
             } else if (std.mem.eql(u8, name, "ptr")) {
                 return .{

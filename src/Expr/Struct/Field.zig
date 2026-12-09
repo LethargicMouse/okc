@@ -6,6 +6,7 @@ const Item = @import("../../Item.zig");
 const Location = @import("../../Location.zig");
 const main = @import("../../main.zig");
 const Parser = @import("../../Parser.zig");
+const TypDecl = @import("../../TypDecl.zig");
 const Typ = @import("../../typ.zig").Typ;
 
 name: []const u8,
@@ -29,7 +30,7 @@ pub fn parse(ctx: *Parser) Parser.Error!Field {
 pub fn check(
     self: *Field,
     struc_typ: Typ,
-    decl_fields: std.StringHashMap(Item.TypDecl.Field.Info),
+    decl_fields: std.StringHashMap(TypDecl.Field.Info),
     resolve_map: std.StringHashMap(Typ),
     ctx: Check,
 ) main.Error!void {

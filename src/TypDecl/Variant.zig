@@ -1,5 +1,5 @@
-const Location = @import("../../Location.zig");
-const Parser = @import("../../Parser.zig");
+const Location = @import("../Location.zig");
+const Parser = @import("../Parser.zig");
 
 name: []const u8,
 location: Location,

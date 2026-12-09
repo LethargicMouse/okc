@@ -2,9 +2,10 @@ const std = @import("std");
 const Writer = std.Io.Writer;
 
 const Codegen = @import("../Codegen.zig");
+const Item = @import("../Item.zig");
 const Parser = @import("../Parser.zig");
 const Typ = @import("../typ.zig").Typ;
-const Item = @import("../Item.zig");
+const TypDecl = @import("../TypDecl.zig");
 
 index: Index,
 typ: *const Typ,
@@ -15,7 +16,7 @@ pub fn getLen(self: Array, ctx: *Codegen) Codegen.Error!u64 {
     switch (self.index) {
         .len => |len| return len,
         .enumm => |name| {
-            try Item.TypDecl.genNamed(.{ .name = name }, ctx);
+            try TypDecl.genNamed(.{ .name = name }, ctx);
             return ctx.typ_decls.get(.{ .name = name }).?.variants.count();
         },
     }

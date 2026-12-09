@@ -16,6 +16,7 @@ const Stmt = @import("Stmt.zig");
 const Typ = @import("typ.zig").Typ;
 const util = @import("util.zig");
 const Val = @import("val.zig").Val;
+const TypDecl = @import("TypDecl.zig");
 
 io: Io,
 gpa: Allocator,
@@ -26,7 +27,7 @@ buffer: ArrayList(u8) = .empty,
 extra_buffer: ArrayList(u8) = .empty,
 module: *Module.GenInfo = undefined,
 consts: StringHashMap(Typ),
-typ_decls: HashMap(Typ.Name, Item.TypDecl.GenInfo),
+typ_decls: HashMap(Typ.Name, TypDecl.GenInfo),
 vars: StringHashMap(Val.Ref),
 loop_ends: ArrayList(u32) = .empty,
 fun_queue: ArrayList(Item.Fun.GenReq) = .empty,

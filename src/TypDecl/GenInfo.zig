@@ -1,11 +1,12 @@
 const std = @import("std");
 
-const Item = @import("../../Item.zig");
-const Layout = @import("../../Layout.zig");
+const Item = @import("../Item.zig");
+const Layout = @import("../Layout.zig");
+const TypDecl = @import("../TypDecl.zig");
 
-fields: std.StringHashMap(Item.TypDecl.Field.GenInfo),
+fields: std.StringHashMap(TypDecl.Field.GenInfo),
 variants: std.StringHashMap(usize),
-default_fields: []const Item.TypDecl.Field.DefaultedGenInfo,
+default_fields: []const TypDecl.Field.DefaultedGenInfo,
 layout: Layout,
 
 pub fn deinit(self: *@This(), gpa: std.mem.Allocator) void {

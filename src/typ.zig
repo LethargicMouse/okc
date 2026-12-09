@@ -18,6 +18,7 @@ const Location = @import("Location.zig");
 const main = @import("main.zig");
 const Memo = @import("memo.zig").Memo;
 const Parser = @import("Parser.zig");
+const TypDecl = @import("TypDecl.zig");
 
 pub const Typ = union(enum) {
     any,
@@ -72,11 +73,11 @@ pub const Typ = union(enum) {
             .fun, .ptr => return .new(8, 8),
             .slice => return .new(16, 8),
             .name => |name| {
-                try Item.TypDecl.genNamed(name, ctx);
+                try TypDecl.genNamed(name, ctx);
                 return ctx.typ_decls.get(name).?.layout;
             },
             .loc_name => |name| {
-                try Item.TypDecl.genNamed(name.bare, ctx);
+                try TypDecl.genNamed(name.bare, ctx);
                 return ctx.typ_decls.get(name.bare).?.layout;
             },
             else => unreachable,
@@ -129,7 +130,7 @@ pub const Typ = union(enum) {
         }
         if (self == .loc_name) {
             const res = try updateRec(.{ .name = self.loc_name.bare }, check, ctx);
-            if (try Item.TypDecl.checkTyped(.{
+            if (try TypDecl.checkTyped(.{
                 .bare = res.name,
                 .location = self.loc_name.location,
             }, ctx)) |resolved| {

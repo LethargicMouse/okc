@@ -8,6 +8,7 @@ const Location = @import("../Location.zig");
 const main = @import("../main.zig");
 const Parser = @import("../Parser.zig");
 const Typ = @import("../typ.zig").Typ;
+const TypDecl = @import("../TypDecl.zig");
 const Val = @import("../val.zig").Val;
 pub const Field = @import("Struct/Field.zig");
 pub const Named = @import("Struct/Named.zig");
@@ -40,7 +41,7 @@ pub fn gen(self: Struct, ctx: *Codegen) Codegen.Error!Val.Typed {
     var typ = try self.typ.solve(ctx.typUpdate());
     typ = try self.typ.resolve(ctx.typResolve(ctx.resolve_map));
     if (typ == .name) {
-        try Item.TypDecl.genNamed(typ.name, ctx);
+        try TypDecl.genNamed(typ.name, ctx);
     }
     var res = Val.Typed{
         .typ = typ,
@@ -57,7 +58,7 @@ pub fn gen(self: Struct, ctx: *Codegen) Codegen.Error!Val.Typed {
     }
     for (self.fields) |field| {
         var typ_val = try field.expr.gen(ctx);
-        const info = try Item.TypDecl.Field.GenInfo.get(typ, field.name, ctx);
+        const info = try TypDecl.Field.GenInfo.get(typ, field.name, ctx);
         if (info.typ == .slice and typ_val.typ == .ptr) {
             typ_val = try typ_val.bare.castArrayToSlice(typ_val.typ.ptr.typ.array, ctx);
         }
@@ -68,7 +69,7 @@ pub fn gen(self: Struct, ctx: *Codegen) Codegen.Error!Val.Typed {
 
 pub fn genConst(self: Struct, ctx: *Codegen) Codegen.Error!Typ {
     if (self.typ == .name) {
-        try Item.TypDecl.genNamed(self.typ.name, ctx);
+        try TypDecl.genNamed(self.typ.name, ctx);
     }
     try ctx.buffer.print(ctx.gpa, "{f} {{", .{Typ.LLPrinter{ .typ = self.typ }});
     if (self.fields.len != 0) {
@@ -80,7 +81,7 @@ pub fn genConst(self: Struct, ctx: *Codegen) Codegen.Error!Typ {
             }
         }
         for (self.fields) |field| {
-            const info = try Item.TypDecl.Field.GenInfo.get(self.typ, field.name, ctx);
+            const info = try TypDecl.Field.GenInfo.get(self.typ, field.name, ctx);
             fields[info.index] = field.expr;
         }
         try ctx.buffer.print(ctx.gpa, "\n  ", .{});

@@ -1,16 +1,17 @@
 const std = @import("std");
 
-const Typ = @import("../typ.zig").Typ;
-const Val = @import("../val.zig").Val;
 const Codegen = @import("../Codegen.zig");
 const Item = @import("../Item.zig");
+const Typ = @import("../typ.zig").Typ;
+const TypDecl = @import("../TypDecl.zig");
+const Val = @import("../val.zig").Val;
 
 bare: Val,
 typ: Typ,
 
 pub fn toStack(self: @This(), ctx: *Codegen) Codegen.Error!Val.Ref {
     if (self.typ == .name) {
-        try Item.TypDecl.genNamed(self.typ.name, ctx);
+        try TypDecl.genNamed(self.typ.name, ctx);
     }
     const tmp = ctx.counter.next();
     try ctx.extra_buffer.print(

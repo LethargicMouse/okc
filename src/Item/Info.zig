@@ -10,6 +10,7 @@ const Module = @import("../Module.zig");
 const Scope = @import("../Scope.zig");
 const Stmt = @import("../Stmt.zig");
 const Typ = @import("../typ.zig").Typ;
+const TypDecl = @import("../TypDecl.zig");
 
 name: []const u8,
 kind: Kind,
@@ -21,7 +22,7 @@ pub const Kind = union(enum) {
     alias: Item.TypAlias,
     fun: Item.Fun.Header.Info,
     module: void,
-    typ_decl: Item.TypDecl.Info,
+    typ_decl: TypDecl.Info,
     vari: Stmt.Declare.Info,
 
     pub fn deinit(self: *Kind, gpa: std.mem.Allocator) void {
@@ -58,7 +59,7 @@ pub fn getTypDecl(
     self: Info,
     typ: Typ.Name,
     ctx: Check,
-) main.Error!?Item.TypDecl.Info {
+) main.Error!?TypDecl.Info {
     log.debug(
         "getTypDecl {f} scope {x} mod {s}",
         .{ typ, Scope.debugId(ctx.scope), Module.getName(ctx) },

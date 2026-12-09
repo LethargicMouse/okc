@@ -9,6 +9,7 @@ const Location = @import("Location.zig");
 const main = @import("main.zig");
 const Parser = @import("Parser.zig");
 const Typ = @import("typ.zig").Typ;
+const TypDecl = @import("TypDecl.zig");
 const Val = @import("val.zig").Val;
 const Var = @import("Var.zig");
 
@@ -45,7 +46,7 @@ pub fn genRef(self: @This(), ctx: *Codegen) Codegen.Error!Val.Ref {
             .bare = .{ .int = try vari.inner_typ.array.getLen(ctx) },
         }, ctx);
     }
-    const info = try Item.TypDecl.Field.GenInfo.get(vari.inner_typ, self.vari.name, ctx);
+    const info = try TypDecl.Field.GenInfo.get(vari.inner_typ, self.vari.name, ctx);
     const tmp = try vari.genGEPIB(.int(info.index), ctx);
     return .{
         .inner_typ = info.typ,

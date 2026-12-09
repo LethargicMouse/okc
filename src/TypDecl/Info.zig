@@ -1,11 +1,12 @@
 const std = @import("std");
 
-const Check = @import("../../Check.zig");
-const Item = @import("../../Item.zig");
+const Check = @import("../Check.zig");
+const Item = @import("../Item.zig");
+const TypDecl = @import("../TypDecl.zig");
 
 generics: []const Item.Generic,
-fields: std.StringHashMap(Item.TypDecl.Field.Info),
-variants: std.StringHashMap(Item.TypDecl.Variant.Info),
+fields: std.StringHashMap(TypDecl.Field.Info),
+variants: std.StringHashMap(TypDecl.Variant.Info),
 
 pub fn checkUsage(self: @This(), ctx: Check) void {
     var iter = self.fields.iterator();
