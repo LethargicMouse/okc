@@ -3,7 +3,7 @@ const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
 const Expr = @import("Expr.zig");
 const main = @import("main.zig");
-const Parser = @import("Parser.zig");
+const Parse = @import("Parse.zig");
 const Stmt = @import("Stmt.zig");
 const Val = @import("val.zig").Val;
 
@@ -17,7 +17,7 @@ pub const Kind = enum {
 
 const CondBlock = @This();
 
-pub fn parse(ctx: *Parser) Parser.Error!CondBlock {
+pub fn parse(ctx: Parse) Parse.Error!CondBlock {
     const condition = try Expr.parse(ctx, .loud);
     const body = try Block.parse(ctx);
     return .{

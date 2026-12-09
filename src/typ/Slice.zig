@@ -1,22 +1,22 @@
 const std = @import("std");
 const Writer = std.Io.Writer;
 
-const Parser = @import("../Parser.zig");
+const Parse = @import("../Parse.zig");
 const Typ = @import("../typ.zig").Typ;
 
 typ: *const Typ,
 sized: bool,
 mutable: bool,
 
-pub fn parseTyp(ctx: *Parser) Parser.Error!Typ {
+pub fn parseTyp(ctx: Parse) Parse.Error!Typ {
     try ctx.expect(.bral, .quiet);
     var sized = false;
-    try ctx.maybe(Parser.expect, .{ .star, .quiet }) orelse {
+    try ctx.maybe(Parse.expect, .{ .star, .quiet }) orelse {
         sized = true;
     };
     try ctx.expect(.brar, .loud);
     var mutable = true;
-    try ctx.maybe(Parser.expect, .{ .mut, .quiet }) orelse {
+    try ctx.maybe(Parse.expect, .{ .mut, .quiet }) orelse {
         mutable = false;
     };
     const typ: Typ = try .parse(ctx);

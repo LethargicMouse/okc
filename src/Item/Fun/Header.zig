@@ -4,7 +4,7 @@ const Check = @import("../../Check.zig");
 const Item = @import("../../Item.zig");
 const Location = @import("../../Location.zig");
 const main = @import("../../main.zig");
-const Parser = @import("../../Parser.zig");
+const Parse = @import("../../Parse.zig");
 const Scope = @import("../../Scope.zig");
 const Typ = @import("../../typ.zig").Typ;
 
@@ -22,10 +22,10 @@ pub const empty = Header{
     .ret_typ = .any,
 };
 
-pub fn parse(ctx: *Parser, mode: Parser.Mode) Parser.Error!Item.Fun.Header {
+pub fn parse(ctx: Parse, mode: Parse.Mode) Parse.Error!Item.Fun.Header {
     try ctx.expect(.fun, mode);
-    ctx.tmp_location = Location.get(ctx);
-    ctx.tmp_name = try ctx.parseName(.loud);
+    ctx.s.tmp_location = Location.get(ctx);
+    ctx.s.tmp_name = try ctx.parseName(.loud);
     const generics = try ctx.maybe(Item.parseGenerics, .{}) orelse &.{};
     try ctx.expect(.parl, .loud);
     const params = try ctx.sep(Item.Fun.Param.parse, .{});
@@ -40,12 +40,12 @@ pub fn parse(ctx: *Parser, mode: Parser.Mode) Parser.Error!Item.Fun.Header {
     };
 }
 
-pub fn parseContext(ctx: *Parser) Parser.Error![]Item.Fun.Param {
+pub fn parseContext(ctx: Parse) Parse.Error![]Item.Fun.Param {
     try ctx.expect(.ctx, .quiet);
     try ctx.expect(.curl, .loud);
     const params = try ctx.sep(Item.Fun.Param.parse, .{});
-    const prev = ctx.tokens[ctx.cursor - 1].lexeme;
-    const endmode: Parser.Mode = if (prev == .comma or prev == .curl) .quiet else .loud;
+    const prev = ctx.tokens[ctx.s.cursor - 1].lexeme;
+    const endmode: Parse.Mode = if (prev == .comma or prev == .curl) .quiet else .loud;
     try ctx.expect(.curr, endmode);
     return params;
 }

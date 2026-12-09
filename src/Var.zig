@@ -8,7 +8,7 @@ const Item = @import("Item.zig");
 const Location = @import("Location.zig");
 const main = @import("main.zig");
 const Module = @import("Module.zig");
-const Parser = @import("Parser.zig");
+const Parse = @import("Parse.zig");
 const Scope = @import("Scope.zig");
 const Typ = @import("typ.zig").Typ;
 const Val = @import("val.zig").Val;
@@ -40,7 +40,7 @@ pub fn markMutable(self: Var, ctx: Check) main.Error!void {
     item.?.kind.vari.mutated = true;
 }
 
-pub fn parse(ctx: *Parser, mode: Parser.Mode) Parser.Error!Var {
+pub fn parse(ctx: Parse, mode: Parse.Mode) Parse.Error!Var {
     const name = try ctx.parseName(mode);
     return .{ .name = name };
 }

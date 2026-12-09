@@ -11,7 +11,7 @@ const TypDecl = @import("TypDecl.zig");
 const Location = @import("Location.zig");
 const main = @import("main.zig");
 const Module = @import("Module.zig");
-const Parser = @import("Parser.zig");
+const Parse = @import("Parse.zig");
 const Scope = @import("Scope.zig");
 
 name: []const u8,
@@ -21,22 +21,22 @@ location: Location,
 
 const Item = @This();
 
-pub fn parseGenerics(ctx: *Parser) Parser.Error![]const Item.Generic {
+pub fn parseGenerics(ctx: Parse) Parse.Error![]const Item.Generic {
     try ctx.expect(.les, .quiet);
     const res = try ctx.sep(Item.Generic.parse, .{});
     try ctx.expect(.mor, .loud);
     return res;
 }
 
-fn parseUsePath(ctx: *Parser) ![]const u8 {
+fn parseUsePath(ctx: Parse) ![]const u8 {
     const name = try ctx.parseName(.quiet);
     try ctx.expect(.dot, .quiet);
     return name;
 }
 
-fn parseUse(ctx: *Parser) !Item {
+fn parseUse(ctx: Parse) !Item {
     var public = false;
-    if (try ctx.maybe(Parser.expect, .{ .pubb, .quiet }) != null) public = true;
+    if (try ctx.maybe(Parse.expect, .{ .pubb, .quiet }) != null) public = true;
     try ctx.expect(.use, .quiet);
     const path = try ctx.many(parseUsePath, .{});
     const location = Location.get(ctx);
@@ -50,7 +50,7 @@ fn parseUse(ctx: *Parser) !Item {
     };
 }
 
-pub fn parse(ctx: *Parser) Parser.Error!Item {
+pub fn parse(ctx: Parse) Parse.Error!Item {
     return ctx.either(.{
         Fun.parseItem,
         TypDecl.parseItem,

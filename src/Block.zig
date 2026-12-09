@@ -1,16 +1,16 @@
 const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
-const Parser = @import("Parser.zig");
+const main = @import("main.zig");
+const Parse = @import("Parse.zig");
 const Scope = @import("Scope.zig");
 const Stmt = @import("Stmt.zig");
 
-const main = @import("main.zig");
 stmts: []Stmt,
 loop: bool,
 
 const Block = @This();
 
-pub fn parse(ctx: *Parser) Parser.Error!Block {
+pub fn parse(ctx: Parse) Parse.Error!Block {
     try ctx.expect(.curl, .loud);
     const stmts = try ctx.many(Stmt.parse, .{});
     try ctx.expect(.curr, .quiet);

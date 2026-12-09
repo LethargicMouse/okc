@@ -1,6 +1,6 @@
 const Expr = @import("../Expr.zig");
 const Location = @import("../Location.zig");
-const Parser = @import("../Parser.zig");
+const Parse = @import("../Parse.zig");
 const Lexeme = @import("../lexeme.zig").Lexeme;
 
 pub const Unary = enum {
@@ -9,7 +9,7 @@ pub const Unary = enum {
     notb,
     ptr,
 
-    pub fn parseExpr(ctx: *Parser) Parser.Error!Expr {
+    pub fn parseExpr(ctx: Parse) Parse.Error!Expr {
         const start = Location.get(ctx);
         const unary: Expr.Unary = try .parse(ctx);
         const expr: Expr = try .parsePosted(ctx, .loud);
@@ -19,9 +19,9 @@ pub const Unary = enum {
         };
     }
 
-    fn parse(ctx: *Parser) !@This() {
-        ctx.cursor += 1;
-        return fromLexeme(ctx.tokens[ctx.cursor - 1].lexeme) orelse error.ParseFailed;
+    fn parse(ctx: Parse) !@This() {
+        ctx.s.cursor += 1;
+        return fromLexeme(ctx.tokens[ctx.s.cursor - 1].lexeme) orelse error.ParseFailed;
     }
 
     fn fromLexeme(lexeme: Lexeme) ?@This() {

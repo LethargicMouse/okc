@@ -1,7 +1,7 @@
 const Check = @import("../Check.zig");
 const Location = @import("../Location.zig");
 const main = @import("../main.zig");
-const Parser = @import("../Parser.zig");
+const Parse = @import("../Parse.zig");
 const Stmt = @import("../Stmt.zig");
 
 inner: *Stmt,
@@ -21,7 +21,7 @@ pub fn check(self: @This(), ctx: Check) main.Error!Stmt.ControlFlow {
     return .cont;
 }
 
-pub fn parseStmt(ctx: *Parser) Parser.Error!Stmt {
+pub fn parseStmt(ctx: Parse) Parse.Error!Stmt {
     const location = Location.get(ctx);
     try ctx.expect(.deferr, .quiet);
     const inner = try Stmt.parse(ctx);

@@ -6,14 +6,14 @@ const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
 const Expr = @import("../Expr.zig");
 const Location = @import("../Location.zig");
-const Parser = @import("../Parser.zig");
+const Parse = @import("../Parse.zig");
 const Stmt = @import("../Stmt.zig");
 
 expr: ?Expr,
 
 const Return = @This();
 
-pub fn parseStmt(ctx: *Parser) Parser.Error!Stmt {
+pub fn parseStmt(ctx: Parse) Parse.Error!Stmt {
     const location = Location.get(ctx);
     try ctx.expect(.ret, .quiet);
     const expr = try ctx.maybe(Expr.parse, .{.loud});

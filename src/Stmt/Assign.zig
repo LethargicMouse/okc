@@ -2,18 +2,18 @@ const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
 const Expr = @import("../Expr.zig");
 const main = @import("../main.zig");
-const Parser = @import("../Parser.zig");
+const Parse = @import("../Parse.zig");
 const Stmt = @import("../Stmt.zig");
 
 left: Expr,
 expr: Expr,
 
-pub fn parseStmtPostfix(ctx: *Parser) Parser.Error!Stmt.Expr.Postfix {
+pub fn parseStmtPostfix(ctx: Parse) Parse.Error!Stmt.Expr.Postfix {
     const expr = try parsePostfix(ctx);
     return .{ .assign = expr };
 }
 
-pub fn parsePostfix(ctx: *Parser) Parser.Error!Expr {
+pub fn parsePostfix(ctx: Parse) Parse.Error!Expr {
     try ctx.expect(.equ, .quiet);
     return .parse(ctx, .loud);
 }

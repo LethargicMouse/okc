@@ -1,7 +1,7 @@
 const std = @import("std");
 const Writer = std.Io.Writer;
 
-const Parser = @import("../Parser.zig");
+const Parse = @import("../Parse.zig");
 const Typ = @import("../typ.zig").Typ;
 const Item = @import("../Item.zig");
 
@@ -11,7 +11,7 @@ ret_typ: *const Typ,
 
 const Fun = @This();
 
-pub fn parseTyp(ctx: *Parser) Parser.Error!Typ {
+pub fn parseTyp(ctx: Parse) Parse.Error!Typ {
     try ctx.expect(.fun, .quiet);
     try ctx.expect(.parl, .loud);
     const params = try ctx.sep(Typ.parse, .{});

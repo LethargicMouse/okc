@@ -5,7 +5,7 @@ const CondBlock = @import("CondBlock.zig");
 const For = @import("For.zig");
 const Location = @import("Location.zig");
 const main = @import("main.zig");
-const Parser = @import("Parser.zig");
+const Parse = @import("Parse.zig");
 pub const Assign = @import("Stmt/Assign.zig");
 pub const brek = @import("Stmt/brek.zig");
 pub const Declare = @import("Stmt/Declare.zig");
@@ -52,7 +52,7 @@ pub fn gen(self: Stmt, ctx: *Codegen) Codegen.Error!void {
     }
 }
 
-pub fn parse(ctx: *Parser) Parser.Error!Stmt {
+pub fn parse(ctx: Parse) Parse.Error!Stmt {
     return ctx.either(.{
         Defer.parseStmt,
         Switch.parseStmt,

@@ -6,7 +6,7 @@ const Expr = @import("../Expr.zig");
 const Item = @import("../Item.zig");
 const Location = @import("../Location.zig");
 const main = @import("../main.zig");
-const Parser = @import("../Parser.zig");
+const Parse = @import("../Parse.zig");
 const Typ = @import("../typ.zig").Typ;
 const TypDecl = @import("../TypDecl.zig");
 const Val = @import("../val.zig").Val;
@@ -19,7 +19,7 @@ typ: Typ = .any,
 
 const Struct = @This();
 
-pub fn parseExpr(ctx: *Parser) Parser.Error!Expr {
+pub fn parseExpr(ctx: Parse) Parse.Error!Expr {
     const location = Location.get(ctx);
     try ctx.expect(.dot, .quiet);
     const fields = try Expr.Struct.parseBody(ctx);
@@ -29,7 +29,7 @@ pub fn parseExpr(ctx: *Parser) Parser.Error!Expr {
     };
 }
 
-pub fn parseBody(ctx: *Parser) Parser.Error![]Field {
+pub fn parseBody(ctx: Parse) Parse.Error![]Field {
     try ctx.expect(.curl, .quiet);
     const fields = try ctx.sep(Expr.Struct.Field.parse, .{});
     try ctx.expect(.curr, .loud);

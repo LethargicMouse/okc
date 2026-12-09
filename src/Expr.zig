@@ -25,7 +25,7 @@ const Failer = @import("Failer.zig");
 const FieldExpr = @import("FieldExpr.zig");
 const Location = @import("Location.zig");
 const main = @import("main.zig");
-const Parser = @import("Parser.zig");
+const Parse = @import("Parse.zig");
 const Subscript = @import("Subscript.zig");
 const Typ = @import("typ.zig").Typ;
 const Val = @import("val.zig").Val;
@@ -51,7 +51,7 @@ pub const Postfix = struct {
         subslice: Subslice.Postfix,
     };
 
-    pub fn parse(ctx: *Parser) Parser.Error!Postfix {
+    pub fn parse(ctx: Parse) Parse.Error!Postfix {
         return ctx.either(.{
             Method.parsePostfix,
             Call.parsePostfix,
@@ -118,7 +118,7 @@ pub const Kind = union(enum) {
 
 const Expr = @This();
 
-pub fn parsePosted(ctx: *Parser, mode: Parser.Mode) Parser.Error!Expr {
+pub fn parsePosted(ctx: Parse, mode: Parse.Mode) Parse.Error!Expr {
     var res = try parseAtom(ctx, mode);
     while (try ctx.maybe(Postfix.parse, .{})) |postfix| {
         switch (postfix.kind) {
@@ -185,7 +185,7 @@ pub fn parsePosted(ctx: *Parser, mode: Parser.Mode) Parser.Error!Expr {
     return res;
 }
 
-pub fn parsePrior(ctx: *Parser, prior: u8, mode: Parser.Mode) Parser.Error!Expr {
+pub fn parsePrior(ctx: Parse, prior: u8, mode: Parse.Mode) Parse.Error!Expr {
     var res = try parsePosted(ctx, mode);
     while (try ctx.maybe(Binary.Postfix.parse, .{prior})) |bin_postfix| {
         const binary = try ctx.arena.allocator().create(Binary);
@@ -202,7 +202,7 @@ pub fn parsePrior(ctx: *Parser, prior: u8, mode: Parser.Mode) Parser.Error!Expr 
     return res;
 }
 
-fn parsePar(ctx: *Parser) Parser.Error!Expr {
+fn parsePar(ctx: Parse) Parse.Error!Expr {
     const start = Location.get(ctx);
     try ctx.expect(.parl, .quiet);
     var expr: Expr = try .parse(ctx, .loud);
@@ -212,11 +212,11 @@ fn parsePar(ctx: *Parser) Parser.Error!Expr {
     return expr;
 }
 
-pub fn parse(ctx: *Parser, mode: Parser.Mode) Parser.Error!Expr {
+pub fn parse(ctx: Parse, mode: Parse.Mode) Parse.Error!Expr {
     return parsePrior(ctx, 0, mode);
 }
 
-pub fn parseAtom(ctx: *Parser, mode: Parser.Mode) Parser.Error!Expr {
+pub fn parseAtom(ctx: Parse, mode: Parse.Mode) Parse.Error!Expr {
     return ctx.either(.{
         Sizeof.parseExpr,
         Member.parseExpr,
@@ -234,9 +234,9 @@ pub fn parseAtom(ctx: *Parser, mode: Parser.Mode) Parser.Error!Expr {
     };
 }
 
-fn parseLiteral(ctx: *Parser) Parser.Error!Expr {
+fn parseLiteral(ctx: Parse) Parse.Error!Expr {
     const location = Location.get(ctx);
-    const kind: Kind = switch (ctx.tokens[ctx.cursor].lexeme) {
+    const kind: Kind = switch (ctx.tokens[ctx.s.cursor].lexeme) {
         .name => |name| .{ .vari = .{ .name = name } },
         .str => |str| .{ .str = .{ .bare = str } },
         .int => |val| .{ .int = .{ .val = val } },
@@ -247,7 +247,7 @@ fn parseLiteral(ctx: *Parser) Parser.Error!Expr {
         .nulll => .{ .nulll = .{} },
         else => return error.ParseFailed,
     };
-    ctx.cursor += 1;
+    ctx.s.cursor += 1;
     return .{ .location = location, .kind = kind };
 }
 

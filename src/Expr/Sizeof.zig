@@ -3,13 +3,13 @@ const Codegen = @import("../Codegen.zig");
 const Expr = @import("../Expr.zig");
 const Location = @import("../Location.zig");
 const main = @import("../main.zig");
-const Parser = @import("../Parser.zig");
+const Parse = @import("../Parse.zig");
 const Typ = @import("../typ.zig").Typ;
 const Val = @import("../val.zig").Val;
 
 typ: Typ,
 
-pub fn parseExpr(ctx: *Parser) Parser.Error!Expr {
+pub fn parseExpr(ctx: Parse) Parse.Error!Expr {
     const start = Location.get(ctx);
     try ctx.expect(.sizeof, .quiet);
     try ctx.expect(.les, .loud);

@@ -6,7 +6,7 @@ const Expr = @import("Expr.zig");
 const Item = @import("Item.zig");
 const Location = @import("Location.zig");
 const main = @import("main.zig");
-const Parser = @import("Parser.zig");
+const Parse = @import("Parse.zig");
 const Typ = @import("typ.zig").Typ;
 const TypDecl = @import("TypDecl.zig");
 const Val = @import("val.zig").Val;
@@ -17,12 +17,12 @@ typ: Typ = .any,
 
 const ArrayExpr = @This();
 
-pub fn parseExpr(ctx: *Parser) Parser.Error!Expr {
+pub fn parseExpr(ctx: Parse) Parse.Error!Expr {
     const start = Location.get(ctx);
     const mtyp = try ctx.maybe(parseTypHint, .{});
     try ctx.expect(.bral, .quiet);
     const exprs = try ctx.sep(Expr.parse, .{.loud});
-    if (try ctx.maybe(Parser.expect, .{ .equ, .quiet }) != null) {
+    if (try ctx.maybe(Parse.expect, .{ .equ, .quiet }) != null) {
         return Indexed.parseExpr(ctx, start, exprs);
     }
     const end = Location.get(ctx);
@@ -36,7 +36,7 @@ pub fn parseExpr(ctx: *Parser) Parser.Error!Expr {
     };
 }
 
-fn parseTypHint(ctx: *Parser) !Typ {
+fn parseTypHint(ctx: Parse) !Typ {
     try ctx.expect(.les, .quiet);
     const typ: Typ = try .parse(ctx);
     try ctx.expect(.mor, .loud);
@@ -180,7 +180,7 @@ pub const Indexed = struct {
         };
     }
 
-    pub fn parseExpr(ctx: *Parser, start: Location, first_indices: []Expr) Parser.Error!Expr {
+    pub fn parseExpr(ctx: Parse, start: Location, first_indices: []Expr) Parse.Error!Expr {
         const first_expr: Expr = try .parse(ctx, .loud);
         var vec: std.ArrayList(Assoc) = .empty;
         defer vec.deinit(ctx.gpa);
@@ -189,7 +189,7 @@ pub const Indexed = struct {
             .expr = first_expr,
         });
         const assocs = try ctx.manyTo(&vec, Assoc.parse, .{});
-        _ = try ctx.maybe(Parser.expect, .{ .comma, .quiet });
+        _ = try ctx.maybe(Parse.expect, .{ .comma, .quiet });
         const end = Location.get(ctx);
         try ctx.expect(.brar, .loud);
         return .{
@@ -205,7 +205,7 @@ pub const Indexed = struct {
         indices: []Expr,
         expr: Expr,
 
-        pub fn parse(ctx: *Parser) Parser.Error!Assoc {
+        pub fn parse(ctx: Parse) Parse.Error!Assoc {
             try ctx.expect(.comma, .quiet);
             const indices = try ctx.sep(Expr.parse, .{.loud});
             if (indices.len == 0) {

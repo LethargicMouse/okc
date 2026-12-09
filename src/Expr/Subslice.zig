@@ -3,16 +3,16 @@ const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
 const Expr = @import("../Expr.zig");
 const Location = @import("../Location.zig");
-const Parser = @import("../Parser.zig");
+const main = @import("../main.zig");
+const Parse = @import("../Parse.zig");
 const Subscript = @import("../Subscript.zig");
 const Val = @import("../val.zig").Val;
-const main = @import("../main.zig");
 
 expr: Expr,
 start: Expr,
 end: Expr,
 
-pub fn parsePostfix(ctx: *Parser) Parser.Error!Expr.Postfix {
+pub fn parsePostfix(ctx: Parse) Parse.Error!Expr.Postfix {
     try ctx.expect(.bral, .quiet);
     const start: Expr = try .parse(ctx, .quiet);
     try ctx.expect(.dot2, .quiet);

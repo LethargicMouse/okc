@@ -3,12 +3,12 @@ const std = @import("std");
 const main = @import("../main.zig");
 const Check = @import("../Check.zig");
 const Expr = @import("../Expr.zig");
-const Parser = @import("../Parser.zig");
+const Parse = @import("../Parse.zig");
 const Stmt = @import("../Stmt.zig");
 
 expr: Expr,
 
-pub fn parseStmt(ctx: *Parser) Parser.Error!Stmt {
+pub fn parseStmt(ctx: Parse) Parse.Error!Stmt {
     const expr: Expr = try .parse(ctx, .quiet);
     const postfix: Stmt.Expr.Postfix = try .parse(ctx);
     try ctx.expect(.semi, .loud);
@@ -56,7 +56,7 @@ pub const Postfix = union(enum) {
     none,
     op_assign: Stmt.OpAssign.Postfix,
 
-    pub fn parse(ctx: *Parser) Parser.Error!Postfix {
+    pub fn parse(ctx: Parse) Parse.Error!Postfix {
         return ctx.either(.{
             Stmt.Assign.parseStmtPostfix,
             Stmt.OpAssign.parsePostfix,

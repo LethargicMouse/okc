@@ -6,7 +6,7 @@ const Expr = @import("Expr.zig");
 const Failer = @import("Failer.zig");
 const Location = @import("Location.zig");
 const main = @import("main.zig");
-const Parser = @import("Parser.zig");
+const Parse = @import("Parse.zig");
 const Typ = @import("typ.zig").Typ;
 const Val = @import("val.zig").Val;
 
@@ -60,7 +60,7 @@ pub const Llvm = struct {
 
 const Subscript = @This();
 
-pub fn parsePostfix(ctx: *Parser) Parser.Error!Expr.Postfix {
+pub fn parsePostfix(ctx: Parse) Parse.Error!Expr.Postfix {
     try ctx.expect(.bral, .quiet);
     const index: Expr = try .parse(ctx, .loud);
     const location = Location.get(ctx);

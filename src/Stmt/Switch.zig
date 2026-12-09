@@ -5,7 +5,7 @@ const CondBlock = @import("../CondBlock.zig");
 const Expr = @import("../Expr.zig");
 const Location = @import("../Location.zig");
 const main = @import("../main.zig");
-const Parser = @import("../Parser.zig");
+const Parse = @import("../Parse.zig");
 const Stmt = @import("../Stmt.zig");
 
 expr: Expr,
@@ -51,7 +51,7 @@ pub fn check(self: *@This(), ctx: Check) main.Error!Stmt.ControlFlow {
     return res;
 }
 
-pub fn parseStmt(ctx: *Parser) Parser.Error!Stmt {
+pub fn parseStmt(ctx: Parse) Parse.Error!Stmt {
     const location = Location.get(ctx);
     try ctx.expect(.swi, .quiet);
     try ctx.expect(.parl, .loud);
@@ -73,7 +73,7 @@ pub const Branch = struct {
     variants: []Expr,
     body: Block,
 
-    fn parse(ctx: *Parser) Parser.Error!@This() {
+    fn parse(ctx: Parse) Parse.Error!@This() {
         try ctx.expect(.case, .loud);
         const variants = try ctx.sep(Expr.parse, .{.loud});
         const body = try Block.parse(ctx);

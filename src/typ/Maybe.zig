@@ -1,14 +1,14 @@
 const std = @import("std");
 const Writer = std.Io.Writer;
 
-const Parser = @import("../Parser.zig");
+const Parse = @import("../Parse.zig");
 const Typ = @import("../typ.zig").Typ;
 
 typ: *const Typ,
 
 const Maybe = @This();
 
-pub fn parseTyp(ctx: *Parser) Parser.Error!Typ {
+pub fn parseTyp(ctx: Parse) Parse.Error!Typ {
     try ctx.expect(.quest, .quiet);
     const typ = try Typ.parse(ctx);
     return .{ .maybe = .{ .typ = try ctx.typ_memo.box(typ, ctx.gpa, ctx.arena) } };

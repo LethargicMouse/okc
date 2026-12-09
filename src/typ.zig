@@ -17,7 +17,7 @@ const Layout = @import("Layout.zig");
 const Location = @import("Location.zig");
 const main = @import("main.zig");
 const Memo = @import("memo.zig").Memo;
-const Parser = @import("Parser.zig");
+const Parse = @import("Parse.zig");
 const TypDecl = @import("TypDecl.zig");
 
 pub const Typ = union(enum) {
@@ -52,7 +52,7 @@ pub const Typ = union(enum) {
         typ_memo: *Memo(Typ),
     };
 
-    pub fn parseVerbal(ctx: *Parser) Parser.Error!Typ {
+    pub fn parseVerbal(ctx: Parse) Parse.Error!Typ {
         const location = Location.get(ctx);
         const name = try ctx.parseName(.quiet);
         return Typ.fromName(name, location);
@@ -84,7 +84,7 @@ pub const Typ = union(enum) {
         }
     }
 
-    pub fn parse(ctx: *Parser) Parser.Error!Typ {
+    pub fn parse(ctx: Parse) Parse.Error!Typ {
         return ctx.either(.{
             parseNever,
             Maybe.parseTyp,
@@ -100,7 +100,7 @@ pub const Typ = union(enum) {
         };
     }
 
-    fn parseNever(ctx: *Parser) Parser.Error!Typ {
+    fn parseNever(ctx: Parse) Parse.Error!Typ {
         try ctx.expect(.bang, .quiet);
         return .never;
     }

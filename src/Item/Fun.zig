@@ -8,7 +8,7 @@ const Item = @import("../Item.zig");
 const Location = @import("../Location.zig");
 const main = @import("../main.zig");
 const Module = @import("../Module.zig");
-const Parser = @import("../Parser.zig");
+const Parse = @import("../Parse.zig");
 const Scope = @import("../Scope.zig");
 const Stmt = @import("../Stmt.zig");
 const Typ = @import("../typ.zig").Typ;
@@ -22,12 +22,12 @@ body: Block,
 
 const Fun = @This();
 
-pub fn parseItem(ctx: *Parser) Parser.Error!Item {
+pub fn parseItem(ctx: Parse) Parse.Error!Item {
     var public = false;
-    if (try ctx.maybe(Parser.expect, .{ .pubb, .quiet }) != null) public = true;
+    if (try ctx.maybe(Parse.expect, .{ .pubb, .quiet }) != null) public = true;
     const header: Header = try .parse(ctx, .quiet);
-    const location = ctx.tmp_location;
-    const name = ctx.tmp_name;
+    const location = ctx.s.tmp_location;
+    const name = ctx.s.tmp_name;
     const body: Block = try .parse(ctx);
     return .{
         .name = name,

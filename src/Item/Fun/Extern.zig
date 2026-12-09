@@ -1,20 +1,20 @@
 const Codegen = @import("../../Codegen.zig");
-const Parser = @import("../../Parser.zig");
+const Parse = @import("../../Parse.zig");
 const Typ = @import("../../typ.zig").Typ;
 const Item = @import("../../Item.zig");
 
 header: Item.Fun.Header,
 
-pub fn parseItem(ctx: *Parser) Parser.Error!Item {
+pub fn parseItem(ctx: Parse) Parse.Error!Item {
     var public = false;
-    if (try ctx.maybe(Parser.expect, .{ .pubb, .quiet }) != null) public = true;
+    if (try ctx.maybe(Parse.expect, .{ .pubb, .quiet }) != null) public = true;
     try ctx.expect(.ext, .quiet);
     const header: Item.Fun.Header = try .parse(ctx, .loud);
     try ctx.expect(.semi, .loud);
     return .{
-        .name = ctx.tmp_name,
+        .name = ctx.s.tmp_name,
         .public = public,
-        .location = ctx.tmp_location,
+        .location = ctx.s.tmp_location,
         .kind = .{ .ext_fun = .{ .header = header } },
     };
 }

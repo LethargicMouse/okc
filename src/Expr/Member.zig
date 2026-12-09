@@ -3,7 +3,7 @@ const Codegen = @import("../Codegen.zig");
 const Expr = @import("../Expr.zig");
 const Location = @import("../Location.zig");
 const main = @import("../main.zig");
-const Parser = @import("../Parser.zig");
+const Parse = @import("../Parse.zig");
 const Typ = @import("../typ.zig").Typ;
 const Val = @import("../val.zig").Val;
 const Var = @import("../Var.zig");
@@ -35,7 +35,7 @@ pub fn check(
     return self.vari.checkIn(hint, location, mutability, ctx);
 }
 
-pub fn parseExpr(ctx: *Parser) Parser.Error!Expr {
+pub fn parseExpr(ctx: Parse) Parse.Error!Expr {
     try ctx.expect(.dot, .quiet);
     const location = Location.get(ctx);
     const vari: Var = try .parse(ctx, .quiet);

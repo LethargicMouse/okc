@@ -4,12 +4,12 @@ const Check = @import("../Check.zig");
 const Expr = @import("../Expr.zig");
 const Location = @import("../Location.zig");
 const main = @import("../main.zig");
-const Parser = @import("../Parser.zig");
+const Parse = @import("../Parse.zig");
 const Stmt = @import("../Stmt.zig");
 
 expr: Expr,
 
-pub fn parseStmt(ctx: *Parser) Parser.Error!Stmt {
+pub fn parseStmt(ctx: Parse) Parse.Error!Stmt {
     const location = Location.get(ctx);
     try ctx.expect(.wild, .quiet);
     try ctx.expect(.equ, .loud);

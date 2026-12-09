@@ -18,7 +18,7 @@ const Memo = @import("memo.zig").Memo;
 const Module = @import("Module.zig");
 pub const GenInfo = @import("Module/GenInfo.zig");
 pub const Info = @import("Module/Info.zig");
-const Parser = @import("Parser.zig");
+const Parse = @import("Parse.zig");
 const Source = @import("Source.zig");
 const Typ = @import("typ.zig").Typ;
 
@@ -77,17 +77,17 @@ pub fn load(
     try module.makeInfo(ctx.inMod(new_id));
 }
 
-fn parseOrDie(name: []const u8, ctx: *Parser) main.Error!Module {
+fn parseOrDie(name: []const u8, ctx: Parse) main.Error!Module {
     const module = try ctx.maybe(Module.parse, .{name}) orelse {
         log.err("failed to parse {f}\n{f}", .{
-            ctx.tokens[ctx.err_cursor].location,
-            Parser.ErrMsgsPrinter{
-                .msgs = ctx.err_msgs.items,
-                .found = Lexeme.describe(ctx.tokens[ctx.err_cursor].lexeme),
+            ctx.tokens[ctx.s.err_cursor].location,
+            Parse.ErrMsgsPrinter{
+                .msgs = ctx.s.err_msgs.items,
+                .found = Lexeme.describe(ctx.tokens[ctx.s.err_cursor].lexeme),
             },
         });
-        if (ctx.err_cursor != 0) {
-            const before = ctx.tokens[ctx.err_cursor - 1];
+        if (ctx.s.err_cursor != 0) {
+            const before = ctx.tokens[ctx.s.err_cursor - 1];
             if (before.lexeme == .name and mem.eql(u8, before.lexeme.name, "while")) {
                 log.info("try `for` instead of `while`", .{});
             }
@@ -97,7 +97,7 @@ fn parseOrDie(name: []const u8, ctx: *Parser) main.Error!Module {
     return module;
 }
 
-fn parse(ctx: *Parser, name: []const u8) Parser.Error!Module {
+fn parse(ctx: Parse, name: []const u8) Parse.Error!Module {
     const items = try ctx.many(Item.parse, .{});
     const location = Location.get(ctx);
     assert(location.start.line == location.end.line);
@@ -175,9 +175,17 @@ pub fn read(
     const source: Source = try .read(ctx.io, ctx.gpa, ctx.arena, path, location);
     var lexer: Lexer = try .init(ctx.gpa, source);
     const tokens = try lexer.lex(ctx.gpa);
-    var parser: Parser = .init(ctx.gpa, ctx.arena, ctx.typ_memo, tokens);
-    defer parser.deinit();
-    return .parseOrDie(name, &parser);
+    defer ctx.gpa.free(tokens);
+    var parse_state = Parse.State{};
+    defer parse_state.deinit(ctx.gpa);
+    const parse_ctx = Parse{
+        .s = &parse_state,
+        .arena = ctx.arena,
+        .gpa = ctx.gpa,
+        .tokens = tokens,
+        .typ_memo = ctx.typ_memo,
+    };
+    return .parseOrDie(name, parse_ctx);
 }
 
 pub fn check(self: Module, kind: Kind, ctx: Check) main.Error!void {

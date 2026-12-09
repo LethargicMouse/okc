@@ -9,7 +9,9 @@ const Val = @import("../val.zig").Val;
 bare: Val,
 typ: Typ,
 
-pub fn toStack(self: @This(), ctx: *Codegen) Codegen.Error!Val.Ref {
+const Typed = @This();
+
+pub fn toStack(self: Typed, ctx: *Codegen) Codegen.Error!Val.Ref {
     if (self.typ == .name) {
         try TypDecl.genNamed(self.typ.name, ctx);
     }
@@ -26,11 +28,11 @@ pub fn toStack(self: @This(), ctx: *Codegen) Codegen.Error!Val.Ref {
     };
 }
 
-pub fn store(self: @This(), val: Val, ctx: *Codegen) Codegen.Error!void {
+pub fn store(self: Typed, val: Val, ctx: *Codegen) Codegen.Error!void {
     try ctx.buffer.print(ctx.gpa, "\n  store {f}, ptr {f}", .{ self, val });
 }
 
-pub fn genIV(self: *@This(), val: @This(), index: u64, ctx: *Codegen) Codegen.Error!void {
+pub fn genIV(self: *Typed, val: Typed, index: u64, ctx: *Codegen) Codegen.Error!void {
     const tmp = ctx.counter.next();
     try ctx.buffer.print(
         ctx.gpa,
@@ -41,7 +43,7 @@ pub fn genIV(self: *@This(), val: @This(), index: u64, ctx: *Codegen) Codegen.Er
 }
 
 pub fn format(
-    self: @This(),
+    self: Typed,
     writer: *std.Io.Writer,
 ) std.Io.Writer.Error!void {
     try writer.print("{f} {f}", .{ Typ.LLPrinter{ .typ = self.typ }, self.bare });

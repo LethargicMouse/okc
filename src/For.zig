@@ -7,7 +7,7 @@ const Expr = @import("Expr.zig");
 const FieldExpr = @import("FieldExpr.zig");
 const Location = @import("Location.zig");
 const main = @import("main.zig");
-const Parser = @import("Parser.zig");
+const Parse = @import("Parse.zig");
 const Scope = @import("Scope.zig");
 const Stmt = @import("Stmt.zig");
 const Subscript = @import("Subscript.zig");
@@ -20,7 +20,7 @@ vari_location: Location,
 
 const For = @This();
 
-pub fn parseStmt(ctx: *Parser) Parser.Error!Stmt {
+pub fn parseStmt(ctx: Parse) Parse.Error!Stmt {
     const location = Location.get(ctx);
     try ctx.expect(.forr, .quiet);
     const vari_location = Location.get(ctx);
@@ -52,7 +52,7 @@ pub fn parseStmt(ctx: *Parser) Parser.Error!Stmt {
     };
 }
 
-fn parseRangeEnd(ctx: *Parser) !Expr {
+fn parseRangeEnd(ctx: Parse) !Expr {
     try ctx.expect(.dot2, .quiet);
     return .parse(ctx, .loud);
 }

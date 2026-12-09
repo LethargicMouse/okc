@@ -2,7 +2,7 @@ const std = @import("std");
 const Writer = std.Io.Writer;
 
 const Location = @import("../Location.zig");
-const Parser = @import("../Parser.zig");
+const Parse = @import("../Parse.zig");
 const Typ = @import("../typ.zig").Typ;
 
 name: []const u8,
@@ -15,7 +15,7 @@ pub const Located = struct {
 
 const Name = @This();
 
-pub fn parseGenericTyp(ctx: *Parser) Parser.Error!Typ {
+pub fn parseGenericTyp(ctx: Parse) Parse.Error!Typ {
     const location = Location.get(ctx);
     const name = try ctx.parseName(.quiet);
     try ctx.expect(.les, .quiet);

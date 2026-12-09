@@ -5,7 +5,7 @@ const Expr = @import("../../Expr.zig");
 const Item = @import("../../Item.zig");
 const Location = @import("../../Location.zig");
 const main = @import("../../main.zig");
-const Parser = @import("../../Parser.zig");
+const Parse = @import("../../Parse.zig");
 const TypDecl = @import("../../TypDecl.zig");
 const Typ = @import("../../typ.zig").Typ;
 
@@ -15,7 +15,7 @@ location: Location,
 
 const Field = @This();
 
-pub fn parse(ctx: *Parser) Parser.Error!Field {
+pub fn parse(ctx: Parse) Parse.Error!Field {
     const location = Location.get(ctx);
     const name = try ctx.parseName(.loud);
     try ctx.expect(.equ, .loud);

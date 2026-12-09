@@ -3,7 +3,7 @@ const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
 const Expr = @import("../Expr.zig");
 const Location = @import("../Location.zig");
-const Parser = @import("../Parser.zig");
+const Parse = @import("../Parse.zig");
 const Typ = @import("../typ.zig").Typ;
 const Val = @import("../val.zig").Val;
 const Var = @import("../Var.zig");
@@ -23,13 +23,13 @@ pub const Postfix = struct {
 
 const Method = @This();
 
-pub fn parsePostfix(ctx: *Parser) Parser.Error!Expr.Postfix {
+pub fn parsePostfix(ctx: Parse) Parse.Error!Expr.Postfix {
     try ctx.expect(.dot, .quiet);
     const location = Location.get(ctx);
     const name = try ctx.parseName(.quiet);
     const call = try Call.parse(ctx);
     return .{
-        .location = ctx.tmp_location,
+        .location = ctx.s.tmp_location,
         .kind = .{ .method = .{
             .vari = .{ .name = name },
             .call = call,

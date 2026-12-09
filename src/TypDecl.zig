@@ -8,7 +8,7 @@ const Layout = @import("Layout.zig");
 const Location = @import("Location.zig");
 const main = @import("main.zig");
 const Module = @import("Module.zig");
-const Parser = @import("Parser.zig");
+const Parse = @import("Parse.zig");
 const Scope = @import("Scope.zig");
 const Stmt = @import("Stmt.zig");
 const Typ = @import("typ.zig").Typ;
@@ -75,9 +75,9 @@ pub fn checkTyped(typ: Typ.Name.Located, ctx: Check) main.Error!?Typ {
     }
 }
 
-pub fn parseItem(ctx: *Parser) Parser.Error!Item {
+pub fn parseItem(ctx: Parse) Parse.Error!Item {
     var public = false;
-    if (try ctx.maybe(Parser.expect, .{ .pubb, .quiet }) != null) public = true;
+    if (try ctx.maybe(Parse.expect, .{ .pubb, .quiet }) != null) public = true;
     try ctx.expect(.typ, .quiet);
     const location = Location.get(ctx);
     const name = try ctx.parseName(.loud);
@@ -85,7 +85,7 @@ pub fn parseItem(ctx: *Parser) Parser.Error!Item {
     try ctx.expect(.curl, .loud);
     const fields = try ctx.sep(Field.parse, .{});
     var variants: []const Variant = &.{};
-    const prev = ctx.tokens[ctx.cursor - 1].lexeme;
+    const prev = ctx.tokens[ctx.s.cursor - 1].lexeme;
     if (prev == .comma or prev == .curl) {
         variants = try ctx.sep(Variant.parse, .{});
     }
@@ -224,7 +224,7 @@ pub const Field = struct {
     default: ?Expr,
     location: Location,
 
-    pub fn parse(ctx: *Parser) Parser.Error!Field {
+    pub fn parse(ctx: Parse) Parse.Error!Field {
         const location = Location.get(ctx);
         const name = try ctx.parseName(.loud);
         try ctx.expect(.colon, .loud);

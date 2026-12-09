@@ -5,14 +5,14 @@ const Binary = @import("../Binary.zig");
 const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
 const Expr = @import("../Expr.zig");
-const Parser = @import("../Parser.zig");
+const Parse = @import("../Parse.zig");
 const Stmt = @import("../Stmt.zig");
 
 left: Expr,
 kind: Binary.Kind,
 right: Expr,
 
-pub fn parsePostfix(ctx: *Parser) Parser.Error!Stmt.Expr.Postfix {
+pub fn parsePostfix(ctx: Parse) Parse.Error!Stmt.Expr.Postfix {
     const kind: Binary.Kind = try .parseOpAssign(ctx);
     try ctx.expect(.equ, .quiet);
     const expr: Expr = try .parse(ctx, .loud);

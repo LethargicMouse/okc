@@ -1,5 +1,5 @@
 const Location = @import("../Location.zig");
-const Parser = @import("../Parser.zig");
+const Parse = @import("../Parse.zig");
 
 name: []const u8,
 location: Location,
@@ -11,7 +11,7 @@ pub const Info = struct {
 
 const Variant = @This();
 
-pub fn parse(ctx: *Parser) Parser.Error!Variant {
+pub fn parse(ctx: Parse) Parse.Error!Variant {
     const location = Location.get(ctx);
     const name = try ctx.parseName(.quiet);
     return .{

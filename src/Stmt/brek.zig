@@ -3,10 +3,10 @@ const Codegen = @import("../Codegen.zig");
 const CondBlock = @import("../CondBlock.zig");
 const Location = @import("../Location.zig");
 const main = @import("../main.zig");
-const Parser = @import("../Parser.zig");
+const Parse = @import("../Parse.zig");
 const Stmt = @import("../Stmt.zig");
 
-pub fn parseStmt(ctx: *Parser) Parser.Error!Stmt {
+pub fn parseStmt(ctx: Parse) Parse.Error!Stmt {
     const location = Location.get(ctx);
     try ctx.expect(.brek, .quiet);
     try ctx.expect(.semi, .loud);

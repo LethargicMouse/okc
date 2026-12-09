@@ -1,6 +1,6 @@
 const std = @import("std");
 
-const Parser = @import("Parser.zig");
+const Parse = @import("Parse.zig");
 const Pos = @import("Pos.zig");
 
 name: []const u8,
@@ -10,8 +10,8 @@ lines: []const []const u8,
 
 const Location = @This();
 
-pub fn get(ctx: *Parser) Location {
-    return ctx.tokens[ctx.cursor].location;
+pub fn get(ctx: Parse) Location {
+    return ctx.tokens[ctx.s.cursor].location;
 }
 
 pub fn format(self: Location, writer: *std.Io.Writer) std.Io.Writer.Error!void {

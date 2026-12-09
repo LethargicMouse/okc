@@ -7,7 +7,7 @@ const Failer = @import("Failer.zig");
 const Item = @import("Item.zig");
 const Location = @import("Location.zig");
 const main = @import("main.zig");
-const Parser = @import("Parser.zig");
+const Parse = @import("Parse.zig");
 const Typ = @import("typ.zig").Typ;
 const TypDecl = @import("TypDecl.zig");
 const Val = @import("val.zig").Val;
@@ -16,7 +16,7 @@ const Var = @import("Var.zig");
 expr: Expr,
 vari: Var,
 
-pub fn parsePostfix(ctx: *Parser) Parser.Error!Expr.Postfix {
+pub fn parsePostfix(ctx: Parse) Parse.Error!Expr.Postfix {
     try ctx.expect(.dot, .quiet);
     const location = Location.get(ctx);
     const vari: Var = try .parse(ctx, .loud);

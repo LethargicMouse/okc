@@ -4,19 +4,19 @@ const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
 const Item = @import("../Item.zig");
 const main = @import("../main.zig");
-const Parser = @import("../Parser.zig");
+const Parse = @import("../Parse.zig");
 const Stmt = @import("../Stmt.zig");
 
 declare: Stmt.Declare,
 
-pub fn parseItem(ctx: *Parser) Parser.Error!Item {
+pub fn parseItem(ctx: Parse) Parse.Error!Item {
     var public = false;
-    if (try ctx.maybe(Parser.expect, .{ .pubb, .quiet }) != null) public = true;
+    if (try ctx.maybe(Parse.expect, .{ .pubb, .quiet }) != null) public = true;
     const declare: Stmt.Declare.Named = try .parse(ctx);
     return .{
         .name = declare.name,
         .public = public,
-        .location = ctx.tmp_location,
+        .location = ctx.s.tmp_location,
         .kind = .{ .constant = .{ .declare = declare.bare } },
     };
 }

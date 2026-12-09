@@ -8,7 +8,7 @@ const Item = @import("../Item.zig");
 const Location = @import("../Location.zig");
 const main = @import("../main.zig");
 const Module = @import("../Module.zig");
-const Parser = @import("../Parser.zig");
+const Parse = @import("../Parse.zig");
 const Stmt = @import("../Stmt.zig");
 const Typ = @import("../typ.zig").Typ;
 
@@ -60,10 +60,10 @@ pub fn freeVar(item: Item.Info, ctx: Check) void {
     item.checkUsage(&ctx.s.failer);
 }
 
-pub fn parseStmt(ctx: *Parser) Parser.Error!Stmt {
+pub fn parseStmt(ctx: Parse) Parse.Error!Stmt {
     const declare: Named = try .parse(ctx);
     return .{
-        .location = ctx.tmp_location,
+        .location = ctx.s.tmp_location,
         .kind = .{ .declare = declare },
     };
 }
@@ -72,10 +72,10 @@ pub const Named = struct {
     name: []const u8,
     bare: Declare,
 
-    pub fn parse(ctx: *Parser) Parser.Error!@This() {
+    pub fn parse(ctx: Parse) Parse.Error!@This() {
         try ctx.expect(.let, .quiet);
         var mutable = true;
-        try ctx.maybe(Parser.expect, .{ .mut, .quiet }) orelse {
+        try ctx.maybe(Parse.expect, .{ .mut, .quiet }) orelse {
             mutable = false;
         };
         const location = Location.get(ctx);
@@ -84,7 +84,7 @@ pub const Named = struct {
         try ctx.expect(.equ, .loud);
         const expr: Expr = try .parse(ctx, .loud);
         try ctx.expect(.semi, .loud);
-        ctx.tmp_location = location;
+        ctx.s.tmp_location = location;
         return .{
             .name = name,
             .bare = .{
@@ -95,7 +95,7 @@ pub const Named = struct {
         };
     }
 
-    fn parseTypAnnot(ctx: *Parser) Parser.Error!Typ {
+    fn parseTypAnnot(ctx: Parse) Parse.Error!Typ {
         try ctx.expect(.colon, .loud);
         const typ: Typ = try .parse(ctx);
         return typ;

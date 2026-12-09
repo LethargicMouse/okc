@@ -1,12 +1,12 @@
 const std = @import("std");
 
-const main = @import("main.zig");
 const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
 const Expr = @import("Expr.zig");
 const Item = @import("Item.zig");
 const Location = @import("Location.zig");
-const Parser = @import("Parser.zig");
+const main = @import("main.zig");
+const Parse = @import("Parse.zig");
 const Typ = @import("typ.zig").Typ;
 const Val = @import("val.zig").Val;
 
@@ -31,12 +31,12 @@ pub const Simple = struct {
 pub const Context = struct {
     fields: []Field,
 
-    pub fn parse(ctx: *Parser) Parser.Error!Context {
+    pub fn parse(ctx: Parse) Parse.Error!Context {
         try ctx.expect(.ctx, .quiet);
         try ctx.expect(.curl, .loud);
         const fields = try ctx.sep(Field.parse, .{});
-        const prev = ctx.tokens[ctx.cursor - 1].lexeme;
-        const endmode: Parser.Mode = if (prev == .comma or prev == .curl) .quiet else .loud;
+        const prev = ctx.tokens[ctx.s.cursor - 1].lexeme;
+        const endmode: Parse.Mode = if (prev == .comma or prev == .curl) .quiet else .loud;
         try ctx.expect(.curr, endmode);
         return .{ .fields = fields };
     }
@@ -46,7 +46,7 @@ pub const Context = struct {
         expr: Expr,
         location: Location,
 
-        pub fn parse(ctx: *Parser) Parser.Error!Field {
+        pub fn parse(ctx: Parse) Parse.Error!Field {
             const location = Location.get(ctx);
             const name = try ctx.parseName(.quiet);
             try ctx.expect(.equ, .loud);
@@ -142,21 +142,21 @@ pub const Applied = struct {
 
 const Call = @This();
 
-pub fn parsePostfix(ctx: *Parser) Parser.Error!Expr.Postfix {
+pub fn parsePostfix(ctx: Parse) Parse.Error!Expr.Postfix {
     const call = try Call.parse(ctx);
-    return .{ .kind = .{ .call = call }, .location = ctx.tmp_location };
+    return .{ .kind = .{ .call = call }, .location = ctx.s.tmp_location };
 }
 
-pub fn parse(ctx: *Parser) Parser.Error!Call {
+pub fn parse(ctx: Parse) Parse.Error!Call {
     try ctx.expect(.parl, .quiet);
     const args = try ctx.sep(Expr.parse, .{.loud});
     const location = Location.get(ctx);
-    const prev = ctx.tokens[ctx.cursor - 1].lexeme;
-    const endmode: Parser.Mode = if (prev == .comma or prev == .parl) .quiet else .loud;
+    const prev = ctx.tokens[ctx.s.cursor - 1].lexeme;
+    const endmode: Parse.Mode = if (prev == .comma or prev == .parl) .quiet else .loud;
     try ctx.expect(.parr, endmode);
     const context = try ctx.maybe(Context.parse, .{}) orelse
         Context{ .fields = &.{} };
-    ctx.tmp_location = location;
+    ctx.s.tmp_location = location;
     return .{
         .args = args,
         .context = context,

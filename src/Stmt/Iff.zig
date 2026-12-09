@@ -4,14 +4,14 @@ const Codegen = @import("../Codegen.zig");
 const CondBlock = @import("../CondBlock.zig");
 const Location = @import("../Location.zig");
 const main = @import("../main.zig");
-const Parser = @import("../Parser.zig");
+const Parse = @import("../Parse.zig");
 const Stmt = @import("../Stmt.zig");
 
 branch: CondBlock,
 else_ifs: []CondBlock,
 else_block: Block,
 
-pub fn parseStmt(ctx: *Parser) Parser.Error!Stmt {
+pub fn parseStmt(ctx: Parse) Parse.Error!Stmt {
     const location = Location.get(ctx);
     try ctx.expect(.iff, .quiet);
     const branch: CondBlock = try .parse(ctx);
@@ -27,13 +27,13 @@ pub fn parseStmt(ctx: *Parser) Parser.Error!Stmt {
     };
 }
 
-fn parseElseIf(ctx: *Parser) Parser.Error!CondBlock {
+fn parseElseIf(ctx: Parse) Parse.Error!CondBlock {
     try ctx.expect(.els, .quiet);
     try ctx.expect(.iff, .quiet);
     return .parse(ctx);
 }
 
-fn parseElse(ctx: *Parser) Parser.Error!Block {
+fn parseElse(ctx: Parse) Parse.Error!Block {
     try ctx.expect(.els, .loud);
     return .parse(ctx);
 }

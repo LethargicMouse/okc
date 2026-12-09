@@ -16,13 +16,22 @@ gpa: Allocator,
 tokens: []const Lexer.Token,
 typ_memo: *Memo(Typ),
 arena: *ArenaAllocator,
-err_msgs: ArrayList([]const u8) = .empty,
-tmp_name: []const u8 = undefined,
-tmp_location: Location = undefined,
-cursor: usize = 0,
-err_cursor: usize = 0,
+s: *State,
 
 pub const Error = error{ParseFailed} || main.Error;
+
+pub const State = struct {
+    err_msgs: ArrayList([]const u8) = .empty,
+    tmp_name: []const u8 = undefined,
+    tmp_location: Location = undefined,
+    cursor: usize = 0,
+    err_cursor: usize = 0,
+
+    pub fn deinit(self: *State, gpa: Allocator) void {
+        self.err_msgs.deinit(gpa);
+        self.* = undefined;
+    }
+};
 
 pub const ErrMsgsPrinter = struct {
     msgs: []const []const u8,
@@ -46,23 +55,9 @@ pub const Mode = enum {
     quiet,
 };
 
-const Parser = @This();
+const Parse = @This();
 
-pub fn init(
-    gpa: Allocator,
-    arena: *ArenaAllocator,
-    typ_memo: *Memo(Typ),
-    tokens: []const Lexer.Token,
-) Parser {
-    return .{
-        .gpa = gpa,
-        .arena = arena,
-        .tokens = tokens,
-        .typ_memo = typ_memo,
-    };
-}
-
-pub fn sep(self: *Parser, parse: anytype, args: anytype) main.Error![]ParseRes(parse) {
+pub fn sep(self: Parse, parse: anytype, args: anytype) main.Error![]ParseRes(parse) {
     var vec = ArrayList(ParseRes(parse)).empty;
     defer vec.deinit(self.gpa);
     if (try self.maybe(parse, args)) |first| {
@@ -78,7 +73,7 @@ pub fn sep(self: *Parser, parse: anytype, args: anytype) main.Error![]ParseRes(p
     return slice;
 }
 
-pub fn either(self: *Parser, comptime parses: anytype) Error!ParseRes(parses[0]) {
+pub fn either(self: Parse, comptime parses: anytype) Error!ParseRes(parses[0]) {
     inline for (parses) |parse| {
         if (try self.maybe(parse, .{})) |res| {
             return res;
@@ -87,13 +82,13 @@ pub fn either(self: *Parser, comptime parses: anytype) Error!ParseRes(parses[0])
     return error.ParseFailed;
 }
 
-pub fn many(self: *Parser, parse: anytype, args: anytype) Error![]ParseRes(parse) {
+pub fn many(self: Parse, parse: anytype, args: anytype) Error![]ParseRes(parse) {
     var vec = ArrayList(ParseRes(parse)).empty;
     defer vec.deinit(self.gpa);
     return self.manyTo(&vec, parse, args);
 }
 
-pub fn manyTo(self: *Parser, vec: anytype, parse: anytype, args: anytype) Error![]ParseRes(parse) {
+pub fn manyTo(self: Parse, vec: anytype, parse: anytype, args: anytype) Error![]ParseRes(parse) {
     while (try self.maybe(parse, args)) |item| {
         try vec.append(self.gpa, item);
     }
@@ -105,11 +100,11 @@ fn ParseRes(fun: anytype) type {
     return @typeInfo(@typeInfo(@TypeOf(fun)).@"fn".return_type.?).error_union.payload;
 }
 
-pub fn maybe(self: *Parser, parse: anytype, args: anytype) main.Error!?ParseRes(parse) {
-    const cursor_before = self.cursor;
+pub fn maybe(self: Parse, parse: anytype, args: anytype) main.Error!?ParseRes(parse) {
+    const cursor_before = self.s.cursor;
     const res = @call(.auto, parse, .{self} ++ args) catch |err| switch (err) {
         error.ParseFailed => {
-            self.cursor = cursor_before;
+            self.s.cursor = cursor_before;
             return null;
         },
         error.OutOfMemory => return error.OutOfMemory,
@@ -118,22 +113,22 @@ pub fn maybe(self: *Parser, parse: anytype, args: anytype) main.Error!?ParseRes(
     return res;
 }
 
-pub fn parseName(self: *Parser, mode: Mode) Error![]const u8 {
+pub fn parseName(self: Parse, mode: Mode) Error![]const u8 {
     return self.parseLexeme(.name, if (mode == .loud) "<name>" else null);
 }
 
-pub fn parseInt(self: *Parser) Error!u64 {
+pub fn parseInt(self: Parse) Error!u64 {
     return self.parseLexeme(.int, null);
 }
 
 fn parseLexeme(
-    self: *Parser,
+    self: Parse,
     comptime tag: @typeInfo(Lexeme).@"union".tag_type.?,
     fail_msg: ?[]const u8,
 ) Error!@typeInfo(Lexeme).@"union".field_types[@backingInt(tag)] {
-    const next = self.tokens[self.cursor].lexeme;
+    const next = self.tokens[self.s.cursor].lexeme;
     if (next == tag) {
-        self.cursor += 1;
+        self.s.cursor += 1;
         return @field(next, @tagName(tag));
     }
     if (fail_msg) |msg| {
@@ -142,15 +137,9 @@ fn parseLexeme(
     return error.ParseFailed;
 }
 
-pub fn deinit(self: *Parser) void {
-    self.gpa.free(self.tokens);
-    self.err_msgs.deinit(self.gpa);
-    self.* = undefined;
-}
-
-pub fn expect(self: *Parser, lexeme: @typeInfo(Lexeme).@"union".tag_type.?, mode: Mode) Error!void {
-    if (self.tokens[self.cursor].lexeme == lexeme) {
-        self.cursor += 1;
+pub fn expect(self: Parse, lexeme: @typeInfo(Lexeme).@"union".tag_type.?, mode: Mode) Error!void {
+    if (self.tokens[self.s.cursor].lexeme == lexeme) {
+        self.s.cursor += 1;
     } else {
         if (mode == .loud) {
             try self.fail(Lexeme.describe(lexeme));
@@ -159,16 +148,16 @@ pub fn expect(self: *Parser, lexeme: @typeInfo(Lexeme).@"union".tag_type.?, mode
     }
 }
 
-pub fn fail(self: *Parser, msg: []const u8) main.Error!void {
-    switch (math.order(self.cursor, self.err_cursor)) {
+pub fn fail(self: Parse, msg: []const u8) main.Error!void {
+    switch (math.order(self.s.cursor, self.s.err_cursor)) {
         .lt => {},
         .eq => {
-            try self.err_msgs.append(self.gpa, msg);
+            try self.s.err_msgs.append(self.gpa, msg);
         },
         .gt => {
-            self.err_msgs.clearRetainingCapacity();
-            try self.err_msgs.append(self.gpa, msg);
-            self.err_cursor = self.cursor;
+            self.s.err_msgs.clearRetainingCapacity();
+            try self.s.err_msgs.append(self.gpa, msg);
+            self.s.err_cursor = self.s.cursor;
         },
     }
 }

@@ -3,7 +3,7 @@ const Writer = std.Io.Writer;
 
 const Codegen = @import("../Codegen.zig");
 const Item = @import("../Item.zig");
-const Parser = @import("../Parser.zig");
+const Parse = @import("../Parse.zig");
 const Typ = @import("../typ.zig").Typ;
 const TypDecl = @import("../TypDecl.zig");
 
@@ -22,7 +22,7 @@ pub fn getLen(self: Array, ctx: *Codegen) Codegen.Error!u64 {
     }
 }
 
-pub fn parseTyp(ctx: *Parser) Parser.Error!Typ {
+pub fn parseTyp(ctx: Parse) Parse.Error!Typ {
     try ctx.expect(.bral, .quiet);
     const index: Index = try .parse(ctx);
     try ctx.expect(.brar, .loud);
@@ -64,16 +64,16 @@ pub const Index = union(enum) {
         };
     }
 
-    pub fn parse(ctx: *Parser) Parser.Error!Index {
+    pub fn parse(ctx: Parse) Parse.Error!Index {
         return ctx.either(.{ parseLen, parseEnumm });
     }
 
-    fn parseLen(ctx: *Parser) Parser.Error!Index {
+    fn parseLen(ctx: Parse) Parse.Error!Index {
         const len = try ctx.parseInt();
         return .{ .len = len };
     }
 
-    fn parseEnumm(ctx: *Parser) Parser.Error!Index {
+    fn parseEnumm(ctx: Parse) Parse.Error!Index {
         const enumm = try ctx.parseName(.quiet);
         return .{ .enumm = enumm };
     }

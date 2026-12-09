@@ -1,6 +1,6 @@
 const Codegen = @import("../../Codegen.zig");
 const Location = @import("../../Location.zig");
-const Parser = @import("../../Parser.zig");
+const Parse = @import("../../Parse.zig");
 const Typ = @import("../../typ.zig").Typ;
 const Val = @import("../../val.zig").Val;
 
@@ -8,7 +8,7 @@ name: []const u8,
 typ: Typ,
 location: Location,
 
-pub fn parse(ctx: *Parser) Parser.Error!@This() {
+pub fn parse(ctx: Parse) Parse.Error!@This() {
     const location = Location.get(ctx);
     const name = try ctx.parseName(.loud);
     try ctx.expect(.colon, .loud);

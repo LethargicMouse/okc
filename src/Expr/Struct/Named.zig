@@ -2,14 +2,14 @@ const Check = @import("../../Check.zig");
 const Expr = @import("../../Expr.zig");
 const Location = @import("../../Location.zig");
 const main = @import("../../main.zig");
-const Parser = @import("../../Parser.zig");
+const Parse = @import("../../Parse.zig");
 
 bare: Expr.Struct,
 name: []const u8,
 
 const Named = @This();
 
-pub fn parseExpr(ctx: *Parser) Parser.Error!Expr {
+pub fn parseExpr(ctx: Parse) Parse.Error!Expr {
     const location = Location.get(ctx);
     const name = try ctx.parseName(.quiet);
     const fields = try Expr.Struct.parseBody(ctx);

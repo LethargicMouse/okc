@@ -1,7 +1,7 @@
 const std = @import("std");
 const Writer = std.Io.Writer;
 
-const Parser = @import("../Parser.zig");
+const Parse = @import("../Parse.zig");
 const Typ = @import("../typ.zig").Typ;
 
 typ: *const Typ,
@@ -9,10 +9,10 @@ mutable: bool,
 
 const Ptr = @This();
 
-pub fn parseTyp(ctx: *Parser) Parser.Error!Typ {
+pub fn parseTyp(ctx: Parse) Parse.Error!Typ {
     try ctx.expect(.amp, .quiet);
     var mutable = false;
-    if (try ctx.maybe(Parser.expect, .{ .mut, .quiet })) |_| {
+    if (try ctx.maybe(Parse.expect, .{ .mut, .quiet })) |_| {
         mutable = true;
     }
     const typ: Typ = try .parse(ctx);

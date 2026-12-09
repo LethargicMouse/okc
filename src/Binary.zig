@@ -6,7 +6,7 @@ const Codegen = @import("Codegen.zig");
 const Expr = @import("Expr.zig");
 const Lexeme = @import("lexeme.zig").Lexeme;
 const main = @import("main.zig");
-const Parser = @import("Parser.zig");
+const Parse = @import("Parse.zig");
 const Typ = @import("typ.zig").Typ;
 const Val = @import("val.zig").Val;
 
@@ -23,7 +23,7 @@ pub const Postfix = struct {
     kind: Kind,
     expr: Expr,
 
-    pub fn parse(ctx: *Parser, prior: u8) Parser.Error!Postfix {
+    pub fn parse(ctx: Parse, prior: u8) Parse.Error!Postfix {
         const kind = try Kind.parse(ctx, prior);
         const expr = try Expr.parsePrior(ctx, kind.getPrior() + 1, .loud);
         return .{ .kind = kind, .expr = expr };
@@ -99,21 +99,21 @@ pub const Kind = enum {
     rem,
     sub,
 
-    pub fn parseOpAssign(ctx: *Parser) Parser.Error!Kind {
-        const res = Binary.Kind.fromLexeme(ctx.tokens[ctx.cursor].lexeme) orelse
+    pub fn parseOpAssign(ctx: Parse) Parse.Error!Kind {
+        const res = Binary.Kind.fromLexeme(ctx.tokens[ctx.s.cursor].lexeme) orelse
             return error.ParseFailed;
         if (res.getClass() != .arith) {
             return error.ParseFailed;
         }
-        ctx.cursor += 1;
+        ctx.s.cursor += 1;
         return res;
     }
 
-    pub fn parse(ctx: *Parser, prior: u8) Parser.Error!Kind {
-        const res = Binary.Kind.fromLexeme(ctx.tokens[ctx.cursor].lexeme) orelse
+    pub fn parse(ctx: Parse, prior: u8) Parse.Error!Kind {
+        const res = Binary.Kind.fromLexeme(ctx.tokens[ctx.s.cursor].lexeme) orelse
             return error.ParseFailed;
         if (res.getPrior() < prior) return error.ParseFailed;
-        ctx.cursor += 1;
+        ctx.s.cursor += 1;
         return res;
     }
 
