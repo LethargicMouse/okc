@@ -80,7 +80,7 @@ pub fn compile(io: Io, gpa: Allocator, path: []const u8) Error!void {
         .typ_memo = &typ_memo,
     });
 
-    var program: Program = .init(gpa);
+    var program = Program.init(gpa);
     defer program.deinit(gpa);
 
     try program.ast_modules.append(gpa, module);
@@ -109,7 +109,6 @@ pub fn compile(io: Io, gpa: Allocator, path: []const u8) Error!void {
         return error.Handled;
     };
     var write_buf: [4096]u8 = undefined;
-
     var codegen_ctx = try Codegen.init(.{
         .io = io,
         .gpa = gpa,

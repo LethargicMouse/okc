@@ -185,7 +185,7 @@ pub fn read(
         .tokens = tokens,
         .typ_memo = ctx.typ_memo,
     };
-    return .parseOrDie(name, parse_ctx);
+    return parseOrDie(name, parse_ctx);
 }
 
 pub fn check(self: Module, kind: Kind, ctx: Check) main.Error!void {

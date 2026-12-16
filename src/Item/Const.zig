@@ -12,7 +12,7 @@ declare: Stmt.Declare,
 pub fn parseItem(ctx: Parse) Parse.Error!Item {
     var public = false;
     if (try Parse.maybe(Parse.expect, .{ .pubb, .quiet }, ctx) != null) public = true;
-    const declare: Stmt.Declare.Named = try .parse(ctx);
+    const declare = try Stmt.Declare.parse(ctx);
     return .{
         .name = declare.name,
         .public = public,

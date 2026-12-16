@@ -15,9 +15,7 @@ const Block = @This();
 
 pub fn parse(ctx: Parse) Parse.Error!Block {
     try Parse.expect(.curl, .loud, ctx);
-    var vec = ArrayList(Stmt).empty;
-    defer vec.deinit(ctx.gpa);
-    const stmts = try Parse.manyTo(&vec, Stmt.parse, .{}, ctx.withStmts(&vec));
+    const stmts = try Parse.many(Stmt.parse, .{}, ctx);
     try Parse.expect(.curr, .quiet, ctx);
     return .{ .stmts = stmts, .loop = false };
 }

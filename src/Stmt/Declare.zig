@@ -17,6 +17,34 @@ typ: ?Typ,
 expr: Expr,
 mutable: bool,
 
+pub const LocNamed = struct {
+    loc: Location,
+    bare: Named,
+};
+
+pub const Named = struct {
+    name: []const u8,
+    bare: Declare,
+
+    pub fn gen(self: Named, ctx: *Codegen) Codegen.Error!void {
+        const typ_val = try self.bare.expr.gen(ctx);
+        const vari = try typ_val.toStack(ctx);
+        try ctx.vars.put(self.name, vari);
+    }
+
+    pub fn check(self: *Named, location: Location, ctx: Check) main.Error!Stmt.ControlFlow {
+        const typ_decl = if (self.bare.typ) |typ| try typ.check(ctx) else .any;
+        const info = try self.bare.expr.check(.{ .typ = typ_decl }, ctx);
+        const typ = info.typ.unify(typ_decl, self.bare.expr.location, &ctx.s.failer);
+        try Info.reg(.{
+            .typ = typ,
+            .mutable = self.bare.mutable,
+            .can_be_mutable = true,
+        }, self.name, location, ctx);
+        return .cont;
+    }
+};
+
 pub const Info = struct {
     typ: Typ,
     can_be_mutable: bool,
@@ -48,75 +76,39 @@ pub const Info = struct {
 
 const Declare = @This();
 
-pub fn freeVars(rbp: usize, ctx: Check) void {
-    const module = Module.Info.getCurrent(ctx);
-    for (module.items.items[rbp..]) |item| {
-        freeVar(item, ctx);
-        std.debug.assert(module.map.remove(item.name));
-    }
-    module.items.shrinkRetainingCapacity(rbp);
-}
-
-pub fn freeVar(item: Item.Info, ctx: Check) void {
-    item.checkUsage(&ctx.s.failer);
-}
-
 pub fn parseStmt(ctx: Parse) Parse.Error!Stmt {
-    const declare: Named = try .parse(ctx);
+    const declare = try parse(ctx);
     return .{
         .location = ctx.s.tmp_location,
         .kind = .{ .declare = declare },
     };
 }
 
-pub const Named = struct {
-    name: []const u8,
-    bare: Declare,
-
-    pub fn parse(ctx: Parse) Parse.Error!@This() {
-        try Parse.expect(.let, .quiet, ctx);
-        var mutable = true;
-        try Parse.maybe(Parse.expect, .{ .mut, .quiet }, ctx) orelse {
-            mutable = false;
-        };
-        const location = Location.get(ctx);
-        const name = try parseName(.loud, ctx);
-        const typ = try Parse.maybe(parseTypAnnot, .{}, ctx);
-        try Parse.expect(.equ, .loud, ctx);
-        const expr = try Expr.parse(.loud, ctx);
-        try Parse.expect(.semi, .loud, ctx);
-        ctx.s.tmp_location = location;
-        return .{
-            .name = name,
-            .bare = .{
-                .typ = typ,
-                .expr = expr,
-                .mutable = mutable,
-            },
-        };
-    }
-
-    fn parseTypAnnot(ctx: Parse) Parse.Error!Typ {
-        try Parse.expect(.colon, .loud, ctx);
-        const typ: Typ = try .parse(ctx);
-        return typ;
-    }
-
-    pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!void {
-        const typ_val = try self.bare.expr.gen(ctx);
-        const vari = try typ_val.toStack(ctx);
-        try ctx.vars.put(self.name, vari);
-    }
-
-    pub fn check(self: *@This(), location: Location, ctx: Check) main.Error!Stmt.ControlFlow {
-        const typ_decl = if (self.bare.typ) |typ| try typ.check(ctx) else .any;
-        const info = try self.bare.expr.check(.{ .typ = typ_decl }, ctx);
-        const typ = info.typ.unify(typ_decl, self.bare.expr.location, &ctx.s.failer);
-        try Info.reg(.{
+pub fn parse(ctx: Parse) Parse.Error!Named {
+    try Parse.expect(.let, .quiet, ctx);
+    var mutable = true;
+    try Parse.maybe(Parse.expect, .{ .mut, .quiet }, ctx) orelse {
+        mutable = false;
+    };
+    const location = Location.get(ctx);
+    const name = try parseName(.loud, ctx);
+    const typ = try Parse.maybe(parseTypAnnot, .{}, ctx);
+    try Parse.expect(.equ, .loud, ctx);
+    const expr = try Expr.parse(.loud, ctx);
+    try Parse.expect(.semi, .loud, ctx);
+    ctx.s.tmp_location = location;
+    return .{
+        .name = name,
+        .bare = .{
             .typ = typ,
-            .mutable = self.bare.mutable,
-            .can_be_mutable = true,
-        }, self.name, location, ctx);
-        return .cont;
-    }
-};
+            .expr = expr,
+            .mutable = mutable,
+        },
+    };
+}
+
+fn parseTypAnnot(ctx: Parse) Parse.Error!Typ {
+    try Parse.expect(.colon, .loud, ctx);
+    const typ: Typ = try .parse(ctx);
+    return typ;
+}

@@ -15,7 +15,6 @@ const Typ = @import("typ.zig").Typ;
 
 gpa: Allocator,
 tokens: []const Lexer.Token,
-stmts: *ArrayList(Stmt) = undefined,
 typ_memo: *Memo(Typ),
 arena: *ArenaAllocator,
 s: *State,
@@ -58,12 +57,6 @@ pub const Mode = enum {
 };
 
 const Parse = @This();
-
-pub fn withStmts(self: Parse, stmts: *ArrayList(Stmt)) Parse {
-    var res = self;
-    res.stmts = stmts;
-    return res;
-}
 
 pub fn sep(parse: anytype, args: anytype, ctx: Parse) main.Error![]ParseRes(parse) {
     var vec = ArrayList(ParseRes(parse)).empty;
