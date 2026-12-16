@@ -4,6 +4,7 @@ const log = std.log;
 const Block = @import("../Block.zig");
 const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
+const Declare = @import("../Declare.zig");
 const Item = @import("../Item.zig");
 const Location = @import("../Location.zig");
 const main = @import("../main.zig");
@@ -120,14 +121,14 @@ pub fn check(
     defer scope.deinit(ctx);
     try Item.regGenerics(self.header.generics, generics_usage, ctx.inScope(&scope));
     for (self.header.params) |param| {
-        try Stmt.Declare.Info.reg(.{
+        try Declare.Info.reg(.{
             .typ = param.typ,
             .mutable = false,
             .can_be_mutable = false,
         }, param.name, param.location, ctx.inScope(&scope));
     }
     for (self.header.context) |param| {
-        try Stmt.Declare.Info.reg(.{
+        try Declare.Info.reg(.{
             .typ = param.typ,
             .mutable = false,
             .can_be_mutable = false,

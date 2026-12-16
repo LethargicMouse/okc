@@ -3,6 +3,7 @@ const Block = @import("../Block.zig");
 const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
 const CondBlock = @import("../CondBlock.zig");
+const Declare = @import("../Declare.zig");
 const Expr = @import("../Expr.zig");
 const Location = @import("../Location.zig");
 const main = @import("../main.zig");
@@ -20,7 +21,7 @@ const ForRange = @This();
 
 pub fn gen(self: ForRange, ctx: *Codegen) Codegen.Error!void {
     // int i = start
-    try Stmt.Declare.Named.gen(.{
+    try Declare.Named.gen(.{
         .name = self.vari,
         .bare = .{
             .expr = self.start,
@@ -37,11 +38,10 @@ pub fn gen(self: ForRange, ctx: *Codegen) Codegen.Error!void {
     // i++
     const ival = try ctx.vars.get(self.vari).?.loadTypVal(ctx);
     const inew = try Binary.genOnVals(.add, ival.typ, ival.bare, .{ .int = 1 }, ctx);
-    try Val.Typed.store(
-        .{ .typ = ival.typ, .bare = .{ .tmp = inew } },
-        ctx.vars.get(self.vari).?.val,
-        ctx,
-    );
+    try Val.Typed.store(.{
+        .typ = ival.typ,
+        .bare = .{ .tmp = inew },
+    }, ctx.vars.get(self.vari).?.val, ctx);
     // goto cond
     // cond:
     try ctx.uncond(cond_label, cond_label);
@@ -70,7 +70,7 @@ pub fn check(self: *ForRange, ctx: Check) main.Error!Stmt.ControlFlow {
     const typ = end.typ.unify(start.typ, self.end.location, &ctx.s.failer);
     var scope = Scope.init(ctx.gpa, ctx.scope);
     defer scope.deinit(ctx);
-    try Stmt.Declare.Info.reg(.{
+    try Declare.Info.reg(.{
         .typ = typ,
         .mutable = false,
         .can_be_mutable = false,

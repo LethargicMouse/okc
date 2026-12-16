@@ -2,17 +2,18 @@ const std = @import("std");
 
 const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
+const Declare = @import("../Declare.zig");
 const Item = @import("../Item.zig");
 const main = @import("../main.zig");
 const Parse = @import("../Parse.zig");
 const Stmt = @import("../Stmt.zig");
 
-declare: Stmt.Declare,
+declare: Declare,
 
 pub fn parseItem(ctx: Parse) Parse.Error!Item {
     var public = false;
     if (try Parse.maybe(Parse.expect, .{ .pubb, .quiet }, ctx) != null) public = true;
-    const declare = try Stmt.Declare.parse(ctx);
+    const declare = try Declare.parse(ctx);
     return .{
         .name = declare.name,
         .public = public,
@@ -40,7 +41,7 @@ pub fn genNamed(name: []const u8, ctx: *Codegen) Codegen.Error!void {
     try ctx.writer.interface.writeAll(ctx.buffer.items);
 }
 
-pub fn reg(self: *@This(), ctx: Check) main.Error!Stmt.Declare.Info {
+pub fn reg(self: *@This(), ctx: Check) main.Error!Declare.Info {
     const hint_typ = if (self.declare.typ) |typ| typ else .any;
     const typ = try self.declare.expr.checkConst(.{ .typ = hint_typ }, ctx);
     if (self.declare.typ) |typ_decl| {

@@ -1,11 +1,12 @@
 const std = @import("std");
 const log = std.log;
 
-const main = @import("../main.zig");
 const Check = @import("../Check.zig");
+const Declare = @import("../Declare.zig");
 const fail = @import("../fail.zig");
 const Item = @import("../Item.zig");
 const Location = @import("../Location.zig");
+const main = @import("../main.zig");
 const Module = @import("../Module.zig");
 const Scope = @import("../Scope.zig");
 const Stmt = @import("../Stmt.zig");
@@ -23,7 +24,7 @@ pub const Kind = union(enum) {
     fun: Item.Fun.Header.Info,
     module: void,
     typ_decl: TypDecl.Info,
-    vari: Stmt.Declare.Info,
+    vari: Declare.Info,
 
     pub fn deinit(self: *Kind, gpa: std.mem.Allocator) void {
         switch (self.*) {

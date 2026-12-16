@@ -1,17 +1,17 @@
 const std = @import("std");
 
 const parseName = Parse.parseName;
-const Check = @import("../Check.zig");
-const Codegen = @import("../Codegen.zig");
-const Expr = @import("../Expr.zig");
-const fail = @import("../fail.zig");
-const Item = @import("../Item.zig");
-const Location = @import("../Location.zig");
-const main = @import("../main.zig");
-const Module = @import("../Module.zig");
-const Parse = @import("../Parse.zig");
-const Stmt = @import("../Stmt.zig");
-const Typ = @import("../typ.zig").Typ;
+const Check = @import("Check.zig");
+const Codegen = @import("Codegen.zig");
+const Expr = @import("Expr.zig");
+const fail = @import("fail.zig");
+const Item = @import("Item.zig");
+const Location = @import("Location.zig");
+const main = @import("main.zig");
+const Module = @import("Module.zig");
+const Parse = @import("Parse.zig");
+const Stmt = @import("Stmt.zig");
+const Typ = @import("typ.zig").Typ;
 
 typ: ?Typ,
 expr: Expr,

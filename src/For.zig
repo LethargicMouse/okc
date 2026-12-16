@@ -3,17 +3,18 @@ const Block = @import("Block.zig");
 const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
 const CondBlock = @import("CondBlock.zig");
+const Declare = @import("Declare.zig");
 const Expr = @import("Expr.zig");
 const FieldExpr = @import("FieldExpr.zig");
 const Location = @import("Location.zig");
 const main = @import("main.zig");
 const Parse = @import("Parse.zig");
+const parseName = Parse.parseName;
 const Scope = @import("Scope.zig");
 const Stmt = @import("Stmt.zig");
 const Subscript = @import("Subscript.zig");
 const Val = @import("val.zig").Val;
 
-const parseName = Parse.parseName;
 vari: []const u8,
 expr: Expr,
 body: Block,
@@ -103,7 +104,7 @@ pub fn gen(self: For, ctx: *Codegen) Codegen.Error!void {
 pub fn check(self: *For, ctx: Check) main.Error!Stmt.ControlFlow {
     const info = try self.expr.check(.{}, ctx);
     const elem_info = Subscript.makeInfo(info, self.expr.location, &ctx.s.failer);
-    try Stmt.Declare.Info.reg(.{
+    try Declare.Info.reg(.{
         .typ = elem_info.typ,
         .mutable = false,
         .can_be_mutable = false,
