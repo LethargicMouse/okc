@@ -17,7 +17,6 @@ pub const OpAssign = @import("Stmt/OpAssign.zig");
 pub const Return = @import("Stmt/Return.zig");
 pub const Switch = @import("Stmt/Switch.zig");
 pub const unre = @import("Stmt/unre.zig");
-const While = @import("While.zig");
 
 location: Location,
 kind: Kind,
@@ -43,7 +42,6 @@ pub fn gen(self: Stmt, ctx: *Codegen) Codegen.Error!void {
         .declare => |declare| try declare.gen(ctx),
         .assign => |assign| try assign.gen(ctx),
         .iff => |iff| try iff.gen(ctx),
-        .whi => |whi| try whi.gen(ctx),
         .ignore => |ignore| _ = try ignore.expr.gen(ctx),
         .brek => try brek.gen(ctx),
     }
@@ -59,7 +57,6 @@ pub fn parse(ctx: Parse) Parse.Error!Stmt {
         Declare.parseStmt,
         Iff.parseStmt,
         For.parseStmt,
-        While.parseStmt,
         Ignore.parseStmt,
         Expr.parseStmt,
     }, ctx) catch |err| {
@@ -84,7 +81,6 @@ pub fn check(self: *Stmt, ctx: Check) main.Error!ControlFlow {
         .op_assign => |*op_assign| try op_assign.check(ctx),
         .assign => |*assign| try assign.check(ctx),
         .iff => |*iff| return iff.check(ctx),
-        .whi => |*whi| return whi.check(ctx),
         .ignore => |*ignore| try ignore.check(self.location, ctx),
     }
     return .cont;
@@ -103,5 +99,4 @@ pub const Kind = union(enum) {
     ret: Return,
     swi: Switch,
     unre,
-    whi: While,
 };
