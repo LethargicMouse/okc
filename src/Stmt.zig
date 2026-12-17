@@ -11,7 +11,6 @@ pub const brek = @import("Stmt/brek.zig");
 const Declare = @import("Declare.zig");
 pub const Defer = @import("Stmt/Defer.zig");
 pub const Expr = @import("Stmt/Expr.zig");
-pub const ForRange = @import("Stmt/ForRange.zig");
 pub const Iff = @import("Stmt/Iff.zig");
 pub const Ignore = @import("Stmt/Ignore.zig");
 pub const OpAssign = @import("Stmt/OpAssign.zig");
@@ -36,7 +35,6 @@ pub fn gen(self: Stmt, ctx: *Codegen) Codegen.Error!void {
     switch (self.kind) {
         .deferr => |deferr| try ctx.defers.append(ctx.gpa, deferr.inner),
         .swi => |swi| try swi.gen(ctx),
-        .for_range => |forr| try forr.gen(ctx),
         .forr => |forr| try forr.gen(ctx),
         .op_assign => |op_assign| try op_assign.gen(ctx),
         .unre => try unre.gen(ctx),
@@ -74,7 +72,6 @@ pub fn check(self: *Stmt, ctx: Check) main.Error!ControlFlow {
     switch (self.kind) {
         .deferr => |deferr| try deferr.check(ctx),
         .swi => |*swi| return swi.check(ctx),
-        .for_range => |*forr| return forr.check(ctx),
         .forr => |*forr| return forr.check(ctx),
         .unre => return .never,
         .brek => return brek.check(self.location, ctx),
@@ -99,7 +96,6 @@ pub const Kind = union(enum) {
     declare: Declare.Named,
     deferr: Defer,
     expr: Expr,
-    for_range: ForRange,
     forr: For,
     iff: Iff,
     ignore: Ignore,
