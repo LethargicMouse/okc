@@ -10,7 +10,7 @@ fn main() i32 {
     return 0;
 }
 
-let list = <Number>[
+val list = <Number>[
     .{ name = "six" },
     .{ name = "seven" }
 ];

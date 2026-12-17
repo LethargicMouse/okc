@@ -20,7 +20,7 @@ pub fn parseGenericTyp(ctx: Parse) Parse.Error!Typ {
     const location = Location.get(ctx);
     const name = try parseName(.quiet, ctx);
     try Parse.expect(.les, .quiet, ctx);
-    const generics = try Parse.sep(Typ.parse, .{}, ctx);
+    const generics = try Parse.sepCollect(Typ.parse, .{}, ctx);
     try Parse.expect(.mor, .loud, ctx);
     return .{ .loc_name = .{
         .bare = .{

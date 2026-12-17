@@ -13,7 +13,7 @@ const Int = @This();
 pub fn gen(self: Int) Val.Typed {
     return .{
         .typ = self.typ.normalise(),
-        .bare = .{ .int = self.val },
+        .b = .{ .int = self.val },
     };
 }
 

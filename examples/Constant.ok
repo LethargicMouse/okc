@@ -14,7 +14,7 @@ type Pair<A, B> {
     second: B,
 }
 
-let my_pair = Pair {
+val my_pair = Pair {
     first = "six",
     second = "seven",
 };

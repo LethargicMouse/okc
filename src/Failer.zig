@@ -1,7 +1,8 @@
 const std = @import("std");
 
-const main = @import("main.zig");
 const Location = @import("Location.zig");
+const main = @import("main.zig");
+const Name = @import("Name.zig");
 const Typ = @import("typ.zig").Typ;
 
 errors_cnt: u16 = 0,
@@ -32,20 +33,19 @@ pub fn fail(self: *Failer, location: Location, comptime msg: []const u8, args: a
     self.errors_cnt += 1;
 }
 
-pub fn unused(self: *Failer, location: Location, name: []const u8) void {
-    self.fail(location, "item `{s}` is never used", .{name});
+pub fn unused(self: *Failer, name: Name) void {
+    self.fail(name.loc, "item `{s}` is never used", .{name.b});
 }
 
 pub fn alreadyDeclared(
     self: *Failer,
-    location: Location,
-    name: []const u8,
+    name: Name,
     prev: Location,
 ) void {
     self.fail(
-        location,
+        name.loc,
         "item `{s}` is already declared in {f}",
-        .{ name, prev },
+        .{ name.b, prev },
     );
 }
 

@@ -34,19 +34,19 @@ pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!Val.Typed {
     const end = try self.end.gen(ctx);
     const ptr_ref = try Subscript.Llvm.gen(.{ .ref = ref, .index = start }, ctx);
     const ptr = try ptr_ref.toPtrTypVal(ctx);
-    const len = try Binary.genOnVals(.sub, start.typ, end.bare, start.bare, ctx);
+    const len = try Binary.genOnVals(.sub, start.typ, end.b, start.b, ctx);
     var res = Val.Typed{
         .typ = .{ .slice = .{
             .typ = try ctx.typ_memo.box(ptr_ref.inner_typ, ctx.gpa, ctx.arena),
             .sized = true,
             .mutable = false,
         } },
-        .bare = .undef,
+        .b = .undef,
     };
     try res.genIV(ptr, 0, ctx);
     try res.genIV(.{
         .typ = .{ .prime = .u64 },
-        .bare = .{ .tmp = len },
+        .b = .{ .tmp = len },
     }, 1, ctx);
     return res;
 }

@@ -6,7 +6,7 @@ const Typ = @import("../typ.zig").Typ;
 const TypDecl = @import("../TypDecl.zig");
 const Val = @import("../val.zig").Val;
 
-bare: Val,
+b: Val,
 typ: Typ,
 
 const Typed = @This();
@@ -39,19 +39,19 @@ pub fn genIV(self: *Typed, val: Typed, index: u64, ctx: *Codegen) Codegen.Error!
         "\n  %t{} = insertvalue {f}, {f}, {d}",
         .{ tmp, self, val, index },
     );
-    self.bare = .{ .tmp = tmp };
+    self.b = .{ .tmp = tmp };
 }
 
 pub fn format(
     self: Typed,
     writer: *std.Io.Writer,
 ) std.Io.Writer.Error!void {
-    try writer.print("{f} {f}", .{ Typ.LLPrinter{ .typ = self.typ }, self.bare });
+    try writer.print("{f} {f}", .{ Typ.LLPrinter{ .typ = self.typ }, self.b });
 }
 
 pub fn int(n: u64) Val.Typed {
     return .{
         .typ = .{ .prime = .i32 },
-        .bare = .{ .int = n },
+        .b = .{ .int = n },
     };
 }

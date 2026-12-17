@@ -61,17 +61,17 @@ pub fn gen(self: Binary, ctx: *Codegen) Codegen.Error!Val.Typed {
     } else {
         left = .{
             .typ = .{ .prime = .i32 },
-            .bare = .{ .tmp = try left_ref.loadTag(ctx) },
+            .b = .{ .tmp = try left_ref.loadTag(ctx) },
         };
         right = .{
             .typ = .{ .prime = .i32 },
-            .bare = .{ .tmp = try right_ref.loadTag(ctx) },
+            .b = .{ .tmp = try right_ref.loadTag(ctx) },
         };
     }
-    const tmp = try Binary.genOnVals(self.kind, left.typ, left.bare, right.bare, ctx);
+    const tmp = try Binary.genOnVals(self.kind, left.typ, left.b, right.b, ctx);
     return .{
         .typ = self.kind.getRetTyp(left.typ),
-        .bare = .{ .tmp = tmp },
+        .b = .{ .tmp = tmp },
     };
 }
 

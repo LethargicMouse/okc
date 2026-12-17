@@ -1,4 +1,7 @@
 const std = @import("std");
+const StringHashMap = std.StringHashMapUnmanaged;
+const log = std.log;
+const mem = std.mem;
 
 const Check = @import("../../Check.zig");
 const Expr = @import("../../Expr.zig");
@@ -18,7 +21,7 @@ pub fn check(
     location: Location,
     ctx: Check,
 ) main.Error!Expr.Info {
-    std.log.debug("check struct expr of `{f}`", .{self.typ});
+    log.debug("check struct expr of `{f}`", .{self.typ});
     const err = Expr.Info{
         .typ = .err,
         .mutable = false,
@@ -38,10 +41,10 @@ pub fn check(
     } else {
         @memcpy(generics, self.typ.generics);
     }
-    var resolve_map: std.StringHashMap(Typ) = .init(ctx.gpa);
-    defer resolve_map.deinit();
+    var resolve_map = StringHashMap(Typ).empty;
+    defer resolve_map.deinit(ctx.gpa);
     for (decl.generics, generics) |generic, *typ| {
-        try resolve_map.put(generic.name, .{ .lazy = .from(typ) });
+        try resolve_map.put(ctx.gpa, generic.b, .{ .lazy = .from(typ) });
     }
     for (self.bare.fields) |*field| {
         try field.check(.{ .name = self.typ }, decl.fields, resolve_map, ctx);
@@ -53,7 +56,7 @@ pub fn check(
         }
         var not_init = true;
         for (self.bare.fields) |field| {
-            if (std.mem.eql(u8, entry.key_ptr.*, field.name)) {
+            if (mem.eql(u8, entry.key_ptr.*, field.name)) {
                 not_init = false;
                 break;
             }

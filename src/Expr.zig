@@ -302,11 +302,11 @@ pub fn gen(self: Expr, ctx: *Codegen) Codegen.Error!Val.Typed {
         .vari => |vari| vari.gen(ctx),
         .char => |char| .{
             .typ = .{ .prime = .u8 },
-            .bare = .{ .int = char },
+            .b = .{ .int = char },
         },
         .bool => |boo| .{
             .typ = .{ .prime = .bool },
-            .bare = .{ .int = @intFromBool(boo) },
+            .b = .{ .int = @intFromBool(boo) },
         },
         .undef => |undef| undef.gen(),
         .call => |call| call.gen(ctx),

@@ -27,7 +27,7 @@ pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!Val.Typed {
     const layout = try resolved.getLayout(ctx);
     return .{
         .typ = .{ .prime = .u64 },
-        .bare = .{ .int = layout.size },
+        .b = .{ .int = layout.size },
     };
 }
 

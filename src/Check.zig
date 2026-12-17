@@ -1,4 +1,7 @@
 const std = @import("std");
+const Deque = std.Deque;
+const ArrayList = std.ArrayList;
+const StringHashMap = std.StringHashMapUnmanaged;
 const Io = std.Io;
 const Allocator = std.mem.Allocator;
 const ArenaAllocator = std.heap.ArenaAllocator;
@@ -25,18 +28,14 @@ header: *const Item.Fun.Header = undefined,
 
 pub const State = struct {
     failer: Failer = .{},
-    checked_mods: std.StringHashMap(void),
-    check_queue: std.Deque(usize) = .empty,
-    defers: std.ArrayList(Stmt) = .empty,
+    checked_mods: StringHashMap(void) = .empty,
+    check_queue: Deque(usize) = .empty,
+    defers: ArrayList(Stmt) = .empty,
 
-    pub fn init(gpa: std.mem.Allocator) State {
-        return .{ .checked_mods = .init(gpa) };
-    }
-
-    pub fn deinit(self: *State, gpa: std.mem.Allocator) void {
+    pub fn deinit(self: *State, gpa: Allocator) void {
         self.defers.deinit(gpa);
         self.check_queue.deinit(gpa);
-        self.checked_mods.deinit();
+        self.checked_mods.deinit(gpa);
         self.* = undefined;
     }
 };
@@ -55,7 +54,7 @@ pub fn inLoop(self: Check) Check {
     return res;
 }
 
-pub fn typResolve(self: Check, map: std.StringHashMap(Typ)) Typ.Resolve {
+pub fn typResolve(self: Check, map: StringHashMap(Typ)) Typ.Resolve {
     return .{ .gpa = self.gpa, .arena = self.arena, .typ_memo = self.typ_memo, .map = map };
 }
 

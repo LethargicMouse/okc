@@ -7,7 +7,7 @@ type Color {
 }
 
 fn main() i32 {
-    let color: Color = .green;
+    val color: Color = .green;
     switch (color) {
         case .red, .yellow {
             put_str("wait\n");

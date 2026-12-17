@@ -11,7 +11,7 @@ pub fn genRef(self: @This(), ctx: *Codegen) Codegen.Error!Val.Ref {
     const val = try self.expr.gen(ctx);
     return .{
         .inner_typ = val.typ.ptr.typ.*,
-        .val = val.bare,
+        .val = val.b,
     };
 }
 

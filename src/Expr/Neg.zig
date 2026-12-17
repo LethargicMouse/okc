@@ -13,11 +13,11 @@ pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!Val.Typed {
     try ctx.buffer.print(
         ctx.gpa,
         "\n  %t{d} = sub {f} 0, {f}",
-        .{ tmp, Typ.LLPrinter{ .typ = val.typ }, val.bare },
+        .{ tmp, Typ.LLPrinter{ .typ = val.typ }, val.b },
     );
     return .{
         .typ = val.typ,
-        .bare = .{ .tmp = tmp },
+        .b = .{ .tmp = tmp },
     };
 }
 

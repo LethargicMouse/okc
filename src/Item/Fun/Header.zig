@@ -1,20 +1,25 @@
 const std = @import("std");
 
-const parseName = Parse.parseName;
 const Check = @import("../../Check.zig");
 const Item = @import("../../Item.zig");
 const Location = @import("../../Location.zig");
 const main = @import("../../main.zig");
+const Name = @import("../../Name.zig");
 const Parse = @import("../../Parse.zig");
+const parseName = Parse.parseName;
 const Scope = @import("../../Scope.zig");
 const Typ = @import("../../typ.zig").Typ;
 
-generics: []const Item.Generic,
+const Header = @This();
+generics: []const Name,
 params: []Item.Fun.Param,
 context: []Item.Fun.Param,
 ret_typ: Typ,
 
-const Header = @This();
+const Named = struct {
+    name: Name,
+    b: Header,
+};
 
 pub const empty = Header{
     .generics = &.{},
@@ -23,28 +28,27 @@ pub const empty = Header{
     .ret_typ = .any,
 };
 
-pub fn parse(mode: Parse.Mode, ctx: Parse) Parse.Error!Item.Fun.Header {
+pub fn parse(mode: Parse.Mode, ctx: Parse) Parse.Error!Named {
     try Parse.expect(.fun, mode, ctx);
-    ctx.s.tmp_location = Location.get(ctx);
-    ctx.s.tmp_name = try parseName(.loud, ctx);
+    const name = try Name.parse(.loud, ctx);
     const generics = try Parse.maybe(Item.parseGenerics, .{}, ctx) orelse &.{};
     try Parse.expect(.parl, .loud, ctx);
-    const params = try Parse.sep(Item.Fun.Param.parse, .{}, ctx);
+    const params = try Parse.sepCollect(Item.Fun.Param.parse, .{}, ctx);
     try Parse.expect(.parr, .loud, ctx);
     const context = try Parse.maybe(parseContext, .{}, ctx) orelse @constCast(&.{});
     const ret_typ: Typ = try .parse(ctx);
-    return .{
+    return .{ .name = name, .b = .{
         .generics = generics,
         .params = params,
         .context = context,
         .ret_typ = ret_typ,
-    };
+    } };
 }
 
 pub fn parseContext(ctx: Parse) Parse.Error![]Item.Fun.Param {
     try Parse.expect(.ctx, .quiet, ctx);
     try Parse.expect(.curl, .loud, ctx);
-    const params = try Parse.sep(Item.Fun.Param.parse, .{}, ctx);
+    const params = try Parse.sepCollect(Item.Fun.Param.parse, .{}, ctx);
     const prev = ctx.tokens[ctx.s.cursor - 1].lexeme;
     const endmode: Parse.Mode = if (prev == .comma or prev == .curl) .quiet else .loud;
     try Parse.expect(.curr, endmode, ctx);
@@ -65,7 +69,7 @@ pub fn makeInfo(self: *Header, ctx: Check) main.Error!Info {
     self.ret_typ = try self.ret_typ.check(ctx.inScope(&scope));
     var generics_usage: std.bit_set.Dynamic = try .initEmpty(ctx.gpa, self.generics.len);
     for (self.generics, 0..) |generic, i| {
-        const item = try Item.Info.getNamed(generic.name, ctx.inScope(&scope));
+        const item = try Item.Info.getNamed(generic.b, ctx.inScope(&scope));
         generics_usage.setValue(i, item.?.used);
     }
     return .{

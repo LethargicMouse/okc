@@ -9,8 +9,8 @@ pub fn free<T>(ptr: [*]mut T) void {
 }
 
 pub fn puts(s: []u8) void {
-    let mut written = 0;
-    while (written < s.len) {
+    var written = 0;
+    for written < s.len {
         written += C.write(1, s.ptr, s.len);
     }
 }

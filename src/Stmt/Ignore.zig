@@ -4,9 +4,11 @@ const Check = @import("../Check.zig");
 const Expr = @import("../Expr.zig");
 const Location = @import("../Location.zig");
 const main = @import("../main.zig");
+const Error = main.Error;
 const Parse = @import("../Parse.zig");
 const Stmt = @import("../Stmt.zig");
 
+const Ignore = @This();
 expr: Expr,
 
 pub fn parseStmt(ctx: Parse) Parse.Error!Stmt {
@@ -23,11 +25,10 @@ pub fn parseStmt(ctx: Parse) Parse.Error!Stmt {
     };
 }
 
-pub fn check(self: *@This(), location: Location, ctx: Check) main.Error!Stmt.ControlFlow {
+pub fn check(self: *Ignore, location: Location, ctx: Check) Error!void {
     const info = try self.expr.check(.{}, ctx);
     if (info.typ.isVoid()) {
         ctx.s.failer.fail(location, "redundant ignore", .{});
         std.log.info("remove `_ =` before expr\n", .{});
     }
-    return .cont;
 }

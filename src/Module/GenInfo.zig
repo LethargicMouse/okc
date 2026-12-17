@@ -12,7 +12,7 @@ pub fn get(name: []const u8, ctx: *Codegen) Codegen.Error!*@This() {
     }
     std.log.debug("new gen mod `{s}`", .{name});
     const new = try ctx.ast_modules[ctx.mods_map.get(name).?].makeGenInfo(ctx.gpa, name);
-    try ctx.modules.put(name, new);
+    try ctx.modules.put(ctx.gpa, name, new);
     return new;
 }
 

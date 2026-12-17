@@ -40,7 +40,7 @@ pub fn loadTypVal(self: Ref, ctx: *Codegen) Codegen.Error!Val.Typed {
     const tmp = try self.load(ctx);
     return .{
         .typ = self.inner_typ,
-        .bare = .{ .tmp = tmp },
+        .b = .{ .tmp = tmp },
     };
 }
 
@@ -50,6 +50,6 @@ pub fn toPtrTypVal(self: Ref, ctx: *Codegen) Codegen.Error!Val.Typed {
             .typ = try ctx.typ_memo.box(self.inner_typ, ctx.gpa, ctx.arena),
             .mutable = false,
         } },
-        .bare = self.val,
+        .b = self.val,
     };
 }

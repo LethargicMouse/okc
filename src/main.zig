@@ -80,12 +80,12 @@ pub fn compile(io: Io, gpa: Allocator, path: []const u8) Error!void {
         .typ_memo = &typ_memo,
     });
 
-    var program = Program.init(gpa);
+    var program = Program{};
     defer program.deinit(gpa);
 
     try program.ast_modules.append(gpa, module);
 
-    var check = Check.State.init(gpa);
+    var check = Check.State{};
     defer check.deinit(gpa);
 
     const ctx = Check{

@@ -18,10 +18,10 @@ pub fn parseStmt(ctx: Parse) Parse.Error!Stmt {
 
 pub fn gen(ctx: *Codegen) Codegen.Error!void {
     const label = ctx.counter.next();
-    try ctx.uncond(ctx.loop_ends.getLast(), label);
+    try ctx.uncond(ctx.loop_ends.last().?, label);
 }
 
-pub fn check(location: Location, ctx: Check) main.Error!Stmt.ControlFlow {
+pub fn check(location: Location, ctx: Check) Stmt.ControlFlow {
     if (ctx.loops_nested == 0) {
         ctx.s.failer.fail(location, "`break` outside of loop", .{});
         return .cont;

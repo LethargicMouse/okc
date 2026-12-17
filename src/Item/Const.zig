@@ -17,8 +17,7 @@ pub fn parseItem(ctx: Parse) Parse.Error!Item {
     return .{
         .name = declare.name,
         .public = public,
-        .location = ctx.s.tmp_location,
-        .kind = .{ .constant = .{ .declare = declare.bare } },
+        .kind = .{ .constant = .{ .declare = declare.b } },
     };
 }
 
@@ -37,7 +36,7 @@ pub fn genNamed(name: []const u8, ctx: *Codegen) Codegen.Error!void {
     }
     try ctx.buffer.print(ctx.gpa, "\n@{s} = private unnamed_addr constant ", .{name});
     const typ = try expr.genConst(ctx);
-    try ctx.consts.put(name, typ);
+    try ctx.consts.put(ctx.gpa, name, typ);
     try ctx.writer.interface.writeAll(ctx.buffer.items);
 }
 

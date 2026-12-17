@@ -1,4 +1,6 @@
 const std = @import("std");
+const log = std.log;
+const mem = std.mem;
 
 const parseName = Parse.parseName;
 const Check = @import("Check.zig");
@@ -36,7 +38,7 @@ pub const Access = enum {
 const Var = @This();
 
 pub fn markMutable(self: Var, ctx: Check) main.Error!void {
-    std.log.debug("mark `{s}` as mutable", .{self.name});
+    log.debug("mark `{s}` as mutable", .{self.name});
     const item = try Item.Info.getNamed(self.name, ctx);
     item.?.kind.vari.mutated = true;
 }
@@ -55,11 +57,11 @@ pub fn genRefIn(self: Var, typ: Typ.Name, ctx: *Codegen) Codegen.Error!Val.Ref {
                 .variants.get(self.name).?;
             var res: Val.Typed = .{
                 .typ = .{ .name = typ },
-                .bare = .undef,
+                .b = .undef,
             };
             try res.genIV(.{
                 .typ = .{ .prime = .i32 },
-                .bare = .{ .int = index },
+                .b = .{ .int = index },
             }, 0, ctx);
             return res.toStack(ctx);
         },
@@ -84,7 +86,7 @@ pub fn genRef(self: Var, ctx: *Codegen) Codegen.Error!Val.Ref {
             .val = .undef,
         },
         .simple => {
-            std.log.debug("var ref `{s}`", .{self.name});
+            log.debug("var ref `{s}`", .{self.name});
             return ctx.vars.get(self.name) orelse {
                 try Item.Const.genNamed(self.name, ctx);
                 return .{
@@ -101,7 +103,7 @@ pub fn gen(self: Var, ctx: *Codegen) Codegen.Error!Val.Typed {
         .fun => |fun| return fun.gen(self.name, ctx),
         .typ => return .{
             .typ = .typ,
-            .bare = .undef,
+            .b = .undef,
         },
         .simple => {
             const ref = try self.genRef(ctx);
@@ -117,14 +119,14 @@ pub fn checkIn(
     mutability: Mutability,
     ctx: Check,
 ) main.Error!Expr.Info {
-    std.log.debug("check var `{s}` in type `{f}`", .{ self.name, typ });
+    log.debug("check var `{s}` in type `{f}`", .{ self.name, typ });
     const name_typ = if (typ == .name) typ.name else {
         ctx.s.failer.noMember(location, self.name, typ);
         return .{ .typ = .err, .mutable = true };
     };
     const mitem = try Item.Info.getNamed(name_typ.name, ctx);
     const item = mitem.?;
-    std.log.debug("item `{s}` used", .{name_typ.name});
+    log.debug("item `{s}` used", .{name_typ.name});
     item.used = true;
     if (try item.getTypDecl(name_typ, ctx)) |decl| {
         if (decl.variants.getPtr(self.name)) |variant| {
@@ -132,7 +134,7 @@ pub fn checkIn(
             return .{ .typ = typ, .mutable = false };
         }
     }
-    if (std.mem.eql(u8, name_typ.name, Module.getName(ctx))) {
+    if (mem.eql(u8, name_typ.name, Module.getName(ctx))) {
         return self.check(location, mutability, .local, ctx);
     }
     const inner = ctx.inModNamed(name_typ.name);
@@ -146,7 +148,7 @@ pub fn check(
     access: Access,
     ctx: Check,
 ) main.Error!Expr.Info {
-    std.log.debug(
+    log.debug(
         "check var `{s}` in scope {x} in mod `{s}`",
         .{ self.name, Scope.debugId(ctx.scope), Module.getName(ctx) },
     );
@@ -173,7 +175,7 @@ pub fn check(
                     vari_decl.mutated = true;
                 } else {
                     if (vari_decl.can_be_mutable) {
-                        std.log.info("add `mut` before name in {f}", .{item.location});
+                        log.info("add `mut` before name in {f}", .{item.name.loc});
                     }
                 }
             }

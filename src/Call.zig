@@ -1,13 +1,17 @@
 const std = @import("std");
+const mem = std.mem;
+const log = std.log;
+const StringHashMap = std.StringHashMapUnmanaged;
 
-const parseName = Parse.parseName;
 const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
 const Expr = @import("Expr.zig");
 const Item = @import("Item.zig");
 const Location = @import("Location.zig");
 const main = @import("main.zig");
+const Name = @import("Name.zig");
 const Parse = @import("Parse.zig");
+const parseName = Parse.parseName;
 const Typ = @import("typ.zig").Typ;
 const Val = @import("val.zig").Val;
 
@@ -35,7 +39,7 @@ pub const Context = struct {
     pub fn parse(ctx: Parse) Parse.Error!Context {
         try Parse.expect(.ctx, .quiet, ctx);
         try Parse.expect(.curl, .loud, ctx);
-        const fields = try Parse.sep(Field.parse, .{}, ctx);
+        const fields = try Parse.sepCollect(Field.parse, .{}, ctx);
         const prev = ctx.tokens[ctx.s.cursor - 1].lexeme;
         const endmode: Parse.Mode = if (prev == .comma or prev == .curl) .quiet else .loud;
         try Parse.expect(.curr, endmode, ctx);
@@ -43,20 +47,14 @@ pub const Context = struct {
     }
 
     pub const Field = struct {
-        name: []const u8,
+        name: Name,
         expr: Expr,
-        location: Location,
 
         pub fn parse(ctx: Parse) Parse.Error!Field {
-            const location = Location.get(ctx);
-            const name = try parseName(.quiet, ctx);
+            const name = try Name.parse(.quiet, ctx);
             try Parse.expect(.equ, .loud, ctx);
             const expr = try Expr.parse(.loud, ctx);
-            return .{
-                .name = name,
-                .expr = expr,
-                .location = location,
-            };
+            return .{ .name = name, .expr = expr };
         }
     };
 };
@@ -105,33 +103,33 @@ pub const Applied = struct {
             const info = try arg.check(.{ .typ = param }, ctx);
             _ = info.typ.unify(param, arg.location, &ctx.s.failer);
         }
-        var defined: std.StringHashMap(Location) = .init(ctx.gpa);
-        defer defined.deinit();
+        var defined = StringHashMap(Location).empty;
+        defer defined.deinit(ctx.gpa);
         for (self.b.context.fields) |*field| {
-            for (fun.context) |param| {
-                if (std.mem.eql(u8, field.name, param.name)) {
-                    const info = try field.expr.check(.{ .typ = param.typ }, ctx);
-                    _ = info.typ.unify(param.typ, field.expr.location, &ctx.s.failer);
-                    if (defined.get(param.name)) |prev| {
-                        ctx.s.failer.alreadyDeclared(field.location, param.name, prev);
-                    } else try defined.put(param.name, field.location);
+            for (fun.context) |expected| {
+                if (mem.eql(u8, field.name.b, expected.name.b)) {
+                    const info = try field.expr.check(.{ .typ = expected.typ }, ctx);
+                    _ = info.typ.unify(expected.typ, field.expr.location, &ctx.s.failer);
+                    if (defined.get(expected.name.b)) |prev| {
+                        ctx.s.failer.alreadyDeclared(field.name, prev);
+                    } else try defined.put(ctx.gpa, field.name.b, field.name.loc);
                     break;
                 }
             } else {
                 _ = try field.expr.check(.{}, ctx);
-                ctx.s.failer.fail(field.location, "unused context", .{});
+                ctx.s.failer.fail(field.name.loc, "unused context", .{});
             }
         }
         for (fun.context) |param| {
-            if (!defined.contains(param.name)) {
+            if (!defined.contains(param.name.b)) {
                 for (ctx.header.context) |outer| {
-                    if (std.mem.eql(u8, outer.name, param.name)) {
+                    if (mem.eql(u8, outer.name.b, param.name.b)) {
                         _ = outer.typ.unify(param.typ, location, &ctx.s.failer);
-                        const item = try Item.Info.getNamed(outer.name, ctx);
+                        const item = try Item.Info.getNamed(outer.name.b, ctx);
                         item.?.used = true;
                         break;
                     }
-                } else ctx.s.failer.notInit(location, param.name, "ctx");
+                } else ctx.s.failer.notInit(location, param.name.b, "ctx");
             }
         }
         return .{
@@ -150,7 +148,7 @@ pub fn parsePostfix(ctx: Parse) Parse.Error!Expr.Postfix {
 
 pub fn parse(ctx: Parse) Parse.Error!Call {
     try Parse.expect(.parl, .quiet, ctx);
-    const args = try Parse.sep(Expr.parse, .{.loud}, ctx);
+    const args = try Parse.sepCollect(Expr.parse, .{.loud}, ctx);
     const location = Location.get(ctx);
     const prev = ctx.tokens[ctx.s.cursor - 1].lexeme;
     const endmode: Parse.Mode = if (prev == .comma or prev == .parl) .quiet else .loud;
@@ -195,8 +193,8 @@ pub fn gen(
     for (arg_typ_vals_to_fill[0..self.args.len], self.args, params) |*target, arg, param| {
         target.* = try arg.gen(ctx);
         if (param == .slice and target.typ == .ptr) {
-            std.log.debug("cast array ptr {f} to slice", .{target.typ});
-            target.* = try target.bare.castArrayToSlice(target.typ.ptr.typ.array, ctx);
+            log.debug("cast array ptr {f} to slice", .{target.typ});
+            target.* = try target.b.castArrayToSlice(target.typ.ptr.typ.array, ctx);
         }
     }
     for (
@@ -204,13 +202,13 @@ pub fn gen(
         callee.typ.fun.context,
     ) |*target, param| {
         for (self.context.fields) |field| {
-            if (std.mem.eql(u8, field.name, param.name)) {
+            if (mem.eql(u8, field.name.b, param.name.b)) {
                 target.* = try field.expr.gen(ctx);
                 break;
             }
         } else for (ctx.header.context) |outer| {
-            if (std.mem.eql(u8, outer.name, param.name)) {
-                target.* = try ctx.vars.get(outer.name).?.loadTypVal(ctx);
+            if (mem.eql(u8, outer.name.b, param.name.b)) {
+                target.* = try ctx.vars.get(outer.name.b).?.loadTypVal(ctx);
                 break;
             }
         } else unreachable;
@@ -223,7 +221,7 @@ pub fn gen(
     }
     try ctx.buffer.print(ctx.gpa, "call {f} {f} (", .{
         Typ.LLPrinter{ .typ = callee.typ.fun.ret_typ.* },
-        callee.bare,
+        callee.b,
     });
     if (arg_typ_vals.len != 0) {
         try ctx.buffer.print(ctx.gpa, "{f}", .{arg_typ_vals[0]});
@@ -234,7 +232,7 @@ pub fn gen(
     try ctx.buffer.print(ctx.gpa, ")", .{});
     return .{
         .typ = callee.typ.fun.ret_typ.*,
-        .bare = .{ .tmp = ret_tmp },
+        .b = .{ .tmp = ret_tmp },
     };
 }
 

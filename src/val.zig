@@ -23,16 +23,16 @@ pub const Val = union(enum) {
                 .sized = true,
                 .mutable = false,
             } },
-            .bare = .undef,
+            .b = .undef,
         };
         const len = try typ.getLen(ctx);
         const ptr_typ = Typ{ .slice = .{ .typ = typ.typ, .mutable = false, .sized = false } };
         if (len == 0) {
-            try res.genIV(.{ .typ = ptr_typ, .bare = .nullptr }, 0, ctx);
+            try res.genIV(.{ .typ = ptr_typ, .b = .nullptr }, 0, ctx);
         } else {
-            try res.genIV(.{ .typ = ptr_typ, .bare = val }, 0, ctx);
+            try res.genIV(.{ .typ = ptr_typ, .b = val }, 0, ctx);
         }
-        try res.genIV(.{ .typ = .{ .prime = .u64 }, .bare = .{ .int = len } }, 1, ctx);
+        try res.genIV(.{ .typ = .{ .prime = .u64 }, .b = .{ .int = len } }, 1, ctx);
         return res;
     }
 

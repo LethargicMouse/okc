@@ -12,7 +12,7 @@ pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!Val.Typed {
     try ctx.buffer.print(ctx.gpa, "\n  %t{d} = xor {f}, -1", .{ tmp, typ_val });
     return .{
         .typ = typ_val.typ,
-        .bare = .{ .tmp = tmp },
+        .b = .{ .tmp = tmp },
     };
 }
 

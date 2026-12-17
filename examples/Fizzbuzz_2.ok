@@ -4,7 +4,7 @@ extern fn fflush(filePtrAsU64: u64) void;
 
 fn main() i32 {
     for i : 1..21 {
-        let mut print_number = true;
+        var print_number = true;
         if (i % 3 == 0) {
             put_str("fizz");
             print_number = false;

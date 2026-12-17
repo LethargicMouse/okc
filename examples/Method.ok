@@ -1,7 +1,7 @@
 use Cat;
 
 fn main() i32 {
-    let cat = Cat {
+    val cat = Cat {
         name = "katze",
     };
     cat.say("six");

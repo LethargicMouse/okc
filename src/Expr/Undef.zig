@@ -9,7 +9,7 @@ typ: Typ = .any,
 const Undef = @This();
 
 pub fn gen(self: Undef) Val.Typed {
-    return .{ .typ = self.typ, .bare = .undef };
+    return .{ .typ = self.typ, .b = .undef };
 }
 
 pub fn check(self: *Undef, hint: Typ, ctx: Check) main.Error!Expr.Info {

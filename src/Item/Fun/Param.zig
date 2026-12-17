@@ -1,23 +1,22 @@
 const Codegen = @import("../../Codegen.zig");
 const Location = @import("../../Location.zig");
+const Name = @import("../../Name.zig");
 const Parse = @import("../../Parse.zig");
+const parseName = Parse.parseName;
 const Typ = @import("../../typ.zig").Typ;
 const Val = @import("../../val.zig").Val;
 
-const parseName = Parse.parseName;
-name: []const u8,
+const Param = @This();
+name: Name,
 typ: Typ,
-location: Location,
 
-pub fn parse(ctx: Parse) Parse.Error!@This() {
-    const location = Location.get(ctx);
-    const name = try parseName(.loud, ctx);
+pub fn parse(ctx: Parse) Parse.Error!Param {
+    const name = try Name.parse(.quiet, ctx);
     try Parse.expect(.colon, .loud, ctx);
     const typ: Typ = try .parse(ctx);
     return .{
         .name = name,
         .typ = typ,
-        .location = location,
     };
 }
 
@@ -28,5 +27,5 @@ pub fn gen(typ: Typ, ctx: *Codegen) Codegen.Error!Val.Typed {
         "{f} %t{}",
         .{ Typ.LLPrinter{ .typ = typ }, tmp },
     );
-    return .{ .typ = typ, .bare = .{ .tmp = tmp } };
+    return .{ .typ = typ, .b = .{ .tmp = tmp } };
 }

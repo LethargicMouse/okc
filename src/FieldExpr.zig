@@ -1,4 +1,6 @@
 const std = @import("std");
+const mem = std.mem;
+const StringHashMap = std.StringHashMapUnmanaged;
 
 const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
@@ -45,7 +47,7 @@ pub fn genRef(self: FieldExpr, ctx: *Codegen) Codegen.Error!Val.Ref {
         std.debug.assert(std.mem.eql(u8, self.vari.name, "len"));
         return Val.Typed.toStack(.{
             .typ = .{ .prime = .u64 },
-            .bare = .{ .int = try vari.inner_typ.array.getLen(ctx) },
+            .b = .{ .int = try vari.inner_typ.array.getLen(ctx) },
         }, ctx);
     }
     const info = try TypDecl.Field.GenInfo.get(vari.inner_typ, self.vari.name, ctx);
@@ -110,10 +112,10 @@ pub fn check(
         return err;
     };
     fiel.used = true;
-    var resolve_map: std.StringHashMap(Typ) = .init(ctx.gpa);
-    defer resolve_map.deinit();
+    var resolve_map = StringHashMap(Typ).empty;
+    defer resolve_map.deinit(ctx.gpa);
     for (struc.generics, name.generics) |generic, typ| {
-        try resolve_map.put(generic.name, typ);
+        try resolve_map.put(ctx.gpa, generic.b, typ);
     }
     return .{
         .typ = try fiel.typ.resolve(ctx.typResolve(resolve_map)),
@@ -128,7 +130,7 @@ fn checkForSlice(
     location: Location,
     failer: *Failer,
 ) !Expr.Info {
-    if (std.mem.eql(u8, name, "ptr")) {
+    if (mem.eql(u8, name, "ptr")) {
         return .{
             .typ = .{ .slice = .{
                 .typ = slice.typ,
@@ -138,7 +140,7 @@ fn checkForSlice(
             .mutable = mutable,
         };
     }
-    if (std.mem.eql(u8, name, "len")) {
+    if (mem.eql(u8, name, "len")) {
         return .{
             .typ = .{ .prime = .u64 },
             .mutable = mutable,

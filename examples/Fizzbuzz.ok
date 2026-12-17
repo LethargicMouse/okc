@@ -2,7 +2,7 @@ extern fn printf(fmt: [*]u8, n: i32) void;
 extern fn puts(s: [*]u8) void;
 
 fn main() i32 {
-    let mut i: i32 = 0;
+    var i: i32 = 0;
     for i < 20 {
         i = i + 1;
         if (i % 15 == 0) {

@@ -13,12 +13,12 @@ pub fn deinit<T>(self: Self<T>) void {
     Std.free(self.data.ptr);
 }
 
-pub fn push<T>(self: &mut Self<T>, val: T) void {
+pub fn push<T>(self: &mut Self<T>, item: T) void {
     if (self.data.len == self.cap) {
         self.grow();
     }
     self.data.len += 1;
-    self.data[self.data.len - 1] = val;
+    self.data[self.data.len - 1] = item;
 }
 
 fn grow<T>(self: &mut Self<T>) void {

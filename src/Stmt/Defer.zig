@@ -6,7 +6,7 @@ const Stmt = @import("../Stmt.zig");
 
 inner: *Stmt,
 
-pub fn check(self: @This(), ctx: Check) main.Error!Stmt.ControlFlow {
+pub fn check(self: @This(), ctx: Check) main.Error!void {
     const cflow = try self.inner.check(ctx);
     switch (cflow) {
         .cont => {},
@@ -18,7 +18,6 @@ pub fn check(self: @This(), ctx: Check) main.Error!Stmt.ControlFlow {
             .{},
         ),
     }
-    return .cont;
 }
 
 pub fn parseStmt(ctx: Parse) Parse.Error!Stmt {

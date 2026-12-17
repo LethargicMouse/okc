@@ -8,14 +8,14 @@ const Item = @import("../Item.zig");
 const Location = @import("../Location.zig");
 const main = @import("../main.zig");
 const Module = @import("../Module.zig");
+const Name = @import("../Name.zig");
 const Scope = @import("../Scope.zig");
 const Stmt = @import("../Stmt.zig");
 const Typ = @import("../typ.zig").Typ;
 const TypDecl = @import("../TypDecl.zig");
 
-name: []const u8,
+name: Name,
 kind: Kind,
-location: Location,
 public: bool,
 used: bool,
 
@@ -28,7 +28,7 @@ pub const Kind = union(enum) {
 
     pub fn deinit(self: *Kind, gpa: std.mem.Allocator) void {
         switch (self.*) {
-            .typ_decl => |*struc| struc.deinit(),
+            .typ_decl => |*struc| struc.deinit(gpa),
             .fun => |*info| info.deinit(gpa),
             else => {},
         }
@@ -39,11 +39,11 @@ pub const Kind = union(enum) {
 const Info = @This();
 
 pub fn reg(self: Info, ctx: Check) main.Error!void {
-    if (try Item.Info.getNamed(self.name, ctx)) |prev| {
-        ctx.s.failer.alreadyDeclared(self.location, self.name, prev.location);
+    if (try Item.Info.getNamed(self.name.b, ctx)) |prev| {
+        ctx.s.failer.alreadyDeclared(self.name, prev.name.loc);
     } else if (ctx.scope) |scope| {
-        log.debug("reg `{s}` in scope {x}", .{ self.name, @intFromPtr(scope) & 0xffff });
-        try scope.map.put(self.name, self);
+        log.debug("reg `{s}` in scope {x}", .{ self.name.b, @intFromPtr(scope) & 0xffff });
+        try scope.map.put(self.name.b, self);
     } else fail.bug("Declare.Info.reg out of scope", .{});
 }
 
@@ -80,10 +80,10 @@ pub fn checkUsage(self: Info, ctx: Check) void {
     if (self.used) {
         switch (self.kind) {
             .fun, .alias, .module => {},
-            .vari => |vari| vari.checkUsage(self.location, ctx),
+            .vari => |vari| vari.checkUsage(self.name.loc, ctx),
             .typ_decl => |typ| typ.checkUsage(ctx),
         }
     } else {
-        ctx.s.failer.unused(self.location, self.name);
+        ctx.s.failer.unused(self.name);
     }
 }

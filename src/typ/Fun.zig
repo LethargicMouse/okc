@@ -14,7 +14,7 @@ const Fun = @This();
 pub fn parseTyp(ctx: Parse) Parse.Error!Typ {
     try Parse.expect(.fun, .quiet, ctx);
     try Parse.expect(.parl, .loud, ctx);
-    const params = try Parse.sep(Typ.parse, .{}, ctx);
+    const params = try Parse.sepCollect(Typ.parse, .{}, ctx);
     try Parse.expect(.parr, .loud, ctx);
     const ret_typ: Typ = try .parse(ctx);
     const ptr = try ctx.typ_memo.box(ret_typ, ctx.gpa, ctx.arena);

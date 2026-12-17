@@ -24,5 +24,5 @@ pub fn gen(self: While, ctx: *Codegen) Codegen.Error!void {
 }
 
 pub fn check(self: *While, ctx: Check) main.Error!Stmt.ControlFlow {
-    return try self.body.check(.loop, ctx);
+    return self.body.check(.loop, ctx);
 }

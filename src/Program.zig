@@ -1,23 +1,21 @@
 const std = @import("std");
+const ArrayList = std.ArrayList;
+const StringHashMap = std.StringHashMapUnmanaged;
+const Allocator = std.mem.Allocator;
 
 const Module = @import("Module.zig");
 
-ast_modules: std.ArrayList(Module) = .empty,
-map: std.StringHashMap(usize),
-modules: std.ArrayList(Module.Info) = .empty,
+const Program = @This();
+ast_modules: ArrayList(Module) = .empty,
+modules: ArrayList(Module.Info) = .empty,
+map: StringHashMap(usize) = .empty,
 
-pub fn init(gpa: std.mem.Allocator) @This() {
-    return .{
-        .map = .init(gpa),
-    };
-}
-
-pub fn deinit(self: *@This(), gpa: std.mem.Allocator) void {
+pub fn deinit(self: *Program, gpa: Allocator) void {
     for (self.modules.items) |*mod| {
         mod.deinit(gpa);
     }
     self.modules.deinit(gpa);
     self.ast_modules.deinit(gpa);
-    self.map.deinit();
+    self.map.deinit(gpa);
     self.* = undefined;
 }

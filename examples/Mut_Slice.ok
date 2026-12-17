@@ -2,7 +2,7 @@ extern fn malloc<T>(size: u64) [*]mut T;
 extern fn puts(s: [*]u8) void;
 
 fn main() i32 {
-    let msg: []mut u8 = .{
+    val msg: []mut u8 = .{
         ptr = malloc(3),
         len = 3,
     };

@@ -21,7 +21,7 @@ pub fn parseExpr(ctx: Parse) Parse.Error!Expr {
     const start = Location.get(ctx);
     const mtyp = try Parse.maybe(parseTypHint, .{}, ctx);
     try Parse.expect(.bral, .quiet, ctx);
-    const exprs = try Parse.sep(Expr.parse, .{.loud}, ctx);
+    const exprs = try Parse.sepCollect(Expr.parse, .{.loud}, ctx);
     if (try Parse.maybe(Parse.expect, .{ .equ, .quiet }, ctx) != null) {
         return Indexed.parseExpr(ctx, start, exprs);
     }
@@ -51,7 +51,7 @@ pub fn gen(self: ArrayExpr, ctx: *Codegen) Codegen.Error!Val.Typed {
             .typ = try ctx.typ_memo.box(inner_typ, ctx.gpa, ctx.arena),
             .index = .{ .len = self.exprs.len },
         } },
-        .bare = .undef,
+        .b = .undef,
     };
     for (self.exprs, 0..) |expr, i| {
         const typ_val = try expr.gen(ctx);
@@ -117,7 +117,7 @@ pub const Indexed = struct {
     pub fn gen(self: Indexed, ctx: *Codegen) Codegen.Error!Val.Typed {
         var res = Val.Typed{
             .typ = try self.typ.solve(ctx.typUpdate()),
-            .bare = .undef,
+            .b = .undef,
         };
         switch (res.typ.array.index) {
             .len => {},
@@ -207,7 +207,7 @@ pub const Indexed = struct {
 
         pub fn parse(ctx: Parse) Parse.Error!Assoc {
             try Parse.expect(.comma, .quiet, ctx);
-            const indices = try Parse.sep(Expr.parse, .{.loud}, ctx);
+            const indices = try Parse.sepCollect(Expr.parse, .{.loud}, ctx);
             if (indices.len == 0) {
                 return error.ParseFailed;
             }

@@ -1,7 +1,7 @@
 extern fn write(fd: i32, s: [*]u8, len: u64) void;
 
 fn main() i32 {
-    let array = ['6', ' ', '7']; // array: [3]u8
+    val array = ['6', ' ', '7']; // array: [3]u8
     put_str(&array); // &[3]u8 -> []u8
     return 0;
 }

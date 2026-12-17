@@ -64,18 +64,18 @@ pub fn gen(self: Str, ctx: *Codegen) Codegen.Error!Val.Typed {
             .sized = true,
             .mutable = false,
         } },
-        .bare = .undef,
+        .b = .undef,
     };
     try res.genIV(.{
         .typ = .{ .ptr = .{
             .typ = ptr_u8,
             .mutable = false,
         } },
-        .bare = .{ .str = info.tmp },
+        .b = .{ .str = info.tmp },
     }, 0, ctx);
     try res.genIV(.{
         .typ = .{ .prime = .u64 },
-        .bare = .{ .int = info.len },
+        .b = .{ .int = info.len },
     }, 1, ctx);
     return res;
 }

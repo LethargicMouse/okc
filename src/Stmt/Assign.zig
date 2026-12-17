@@ -2,6 +2,7 @@ const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
 const Expr = @import("../Expr.zig");
 const main = @import("../main.zig");
+const Error = main.Error;
 const Parse = @import("../Parse.zig");
 const Stmt = @import("../Stmt.zig");
 
@@ -24,12 +25,11 @@ pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!void {
     try typ_val.store(vari.val, ctx);
 }
 
-pub fn check(self: *@This(), ctx: Check) main.Error!Stmt.ControlFlow {
+pub fn check(self: *@This(), ctx: Check) Error!void {
     const left = try self.left.check(.{ .mutable = true }, ctx);
     if (!left.mutable) {
         ctx.s.failer.notMut(self.left.location);
     }
     const info = try self.expr.check(.{ .typ = left.typ }, ctx);
     _ = info.typ.unify(left.typ, self.expr.location, &ctx.s.failer);
-    return .cont;
 }

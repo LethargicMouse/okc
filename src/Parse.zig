@@ -12,7 +12,9 @@ const main = @import("main.zig");
 const Memo = @import("memo.zig").Memo;
 const Stmt = @import("Stmt.zig");
 const Typ = @import("typ.zig").Typ;
+const util = @import("util.zig");
 
+const Parse = @This();
 gpa: Allocator,
 tokens: []const Lexer.Token,
 typ_memo: *Memo(Typ),
@@ -56,27 +58,35 @@ pub const Mode = enum {
     quiet,
 };
 
-const Parse = @This();
+fn Sep(parse: anytype, Args: type) type {
+    return struct {
+        first: bool = true,
+        args: Args,
+        ctx: Parse,
 
-pub fn sep(parse: anytype, args: anytype, ctx: Parse) main.Error![]ParseRes(parse) {
-    var vec = ArrayList(ParseRes(parse)).empty;
-    defer vec.deinit(ctx.gpa);
-    if (try Parse.maybe(parse, args, ctx)) |first| {
-        try vec.append(ctx.gpa, first);
-        while (true) {
-            try Parse.maybe(expect, .{ .comma, .quiet }, ctx) orelse break;
-            if (try Parse.maybe(parse, args, ctx)) |item| {
-                try vec.append(ctx.gpa, item);
-            } else break;
+        pub fn next(self: *@This()) main.Error!?ParseRes(parse) {
+            if (self.first) {
+                self.first = false;
+                return maybe(parse, self.args, self.ctx);
+            }
+            try maybe(expect, .{ .comma, .quiet }, self.ctx) orelse return null;
+            return maybe(parse, self.args, self.ctx);
         }
-    }
-    const slice = try ctx.arena.allocator().dupe(ParseRes(parse), vec.items);
-    return slice;
+    };
+}
+
+pub fn sep(parse: anytype, args: anytype, ctx: Parse) Sep(parse, @TypeOf(args)) {
+    return .{ .args = args, .ctx = ctx };
+}
+
+pub fn sepCollect(parse: anytype, args: anytype, ctx: Parse) main.Error![]ParseRes(parse) {
+    var iter = sep(parse, args, ctx);
+    return util.collect(&iter, ctx.gpa, ctx.arena);
 }
 
 pub fn either(comptime parses: anytype, ctx: Parse) Error!ParseRes(parses[0]) {
     inline for (parses) |parse| {
-        if (try Parse.maybe(parse, .{}, ctx)) |res| {
+        if (try maybe(parse, .{}, ctx)) |res| {
             return res;
         }
     }
@@ -90,7 +100,7 @@ pub fn many(parse: anytype, args: anytype, ctx: Parse) Error![]ParseRes(parse) {
 }
 
 pub fn manyTo(vec: anytype, parse: anytype, args: anytype, ctx: Parse) Error![]ParseRes(parse) {
-    while (try Parse.maybe(parse, args, ctx)) |item| {
+    while (try maybe(parse, args, ctx)) |item| {
         try vec.append(ctx.gpa, item);
     }
     const slice = try ctx.arena.allocator().dupe(ParseRes(parse), vec.items);

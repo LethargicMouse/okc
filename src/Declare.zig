@@ -1,6 +1,5 @@
 const std = @import("std");
 
-const parseName = Parse.parseName;
 const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
 const Expr = @import("Expr.zig");
@@ -8,40 +7,44 @@ const fail = @import("fail.zig");
 const Item = @import("Item.zig");
 const Location = @import("Location.zig");
 const main = @import("main.zig");
+const Error = main.Error;
 const Module = @import("Module.zig");
+const Name = @import("Name.zig");
 const Parse = @import("Parse.zig");
+const parseName = Parse.parseName;
 const Stmt = @import("Stmt.zig");
 const Typ = @import("typ.zig").Typ;
 
+const Declare = @This();
 typ: ?Typ,
 expr: Expr,
 mutable: bool,
 
 pub const LocNamed = struct {
-    loc: Location,
-    bare: Named,
+    name: Name,
+    b: Declare,
+
+    pub fn toNamed(self: LocNamed) Named {
+        return .{ .name = self.name.b, .b = self.b };
+    }
+
+    pub fn check(self: *LocNamed, ctx: Check) Error!void {
+        try self.b.check(self.name, ctx);
+    }
 };
 
 pub const Named = struct {
     name: []const u8,
-    bare: Declare,
+    b: Declare,
 
-    pub fn gen(self: Named, ctx: *Codegen) Codegen.Error!void {
-        const typ_val = try self.bare.expr.gen(ctx);
-        const vari = try typ_val.toStack(ctx);
-        try ctx.vars.put(self.name, vari);
+    pub fn withLoc(self: Named, loc: Location) LocNamed {
+        return .{ .loc = loc, .b = self };
     }
 
-    pub fn check(self: *Named, location: Location, ctx: Check) main.Error!Stmt.ControlFlow {
-        const typ_decl = if (self.bare.typ) |typ| try typ.check(ctx) else .any;
-        const info = try self.bare.expr.check(.{ .typ = typ_decl }, ctx);
-        const typ = info.typ.unify(typ_decl, self.bare.expr.location, &ctx.s.failer);
-        try Info.reg(.{
-            .typ = typ,
-            .mutable = self.bare.mutable,
-            .can_be_mutable = true,
-        }, self.name, location, ctx);
-        return .cont;
+    pub fn gen(self: Named, ctx: *Codegen) Codegen.Error!void {
+        const typ_val = try self.b.expr.gen(ctx);
+        const vari = try typ_val.toStack(ctx);
+        try ctx.vars.put(ctx.gpa, self.name, vari);
     }
 };
 
@@ -53,13 +56,11 @@ pub const Info = struct {
 
     pub fn reg(
         self: Info,
-        name: []const u8,
-        location: Location,
+        name: Name,
         ctx: Check,
-    ) main.Error!void {
+    ) Error!void {
         try Item.Info.reg(.{
             .name = name,
-            .location = location,
             .kind = .{ .vari = self },
             .public = false,
             .used = false,
@@ -74,37 +75,39 @@ pub const Info = struct {
     }
 };
 
-const Declare = @This();
+pub fn check(self: *Declare, name: Name, ctx: Check) Error!void {
+    const typ_decl = if (self.typ) |typ| try typ.check(ctx) else .any;
+    const info = try self.expr.check(.{ .typ = typ_decl }, ctx);
+    const typ = info.typ.unify(typ_decl, self.expr.location, &ctx.s.failer);
+    try Info.reg(.{
+        .typ = typ,
+        .mutable = self.mutable,
+        .can_be_mutable = true,
+    }, name, ctx);
+}
 
 pub fn parseStmt(ctx: Parse) Parse.Error!Stmt {
     const declare = try parse(ctx);
-    return .{
-        .location = ctx.s.tmp_location,
-        .kind = .{ .declare = declare },
-    };
+    return .{ .location = declare.name.loc, .kind = .{ .declare = declare.toNamed() } };
 }
 
-pub fn parse(ctx: Parse) Parse.Error!Named {
-    try Parse.expect(.let, .quiet, ctx);
-    var mutable = true;
-    try Parse.maybe(Parse.expect, .{ .mut, .quiet }, ctx) orelse {
-        mutable = false;
+pub fn parse(ctx: Parse) Parse.Error!LocNamed {
+    const mutable = switch (ctx.tokens[ctx.s.cursor].lexeme) {
+        .varr => true,
+        .val => false,
+        else => return error.ParseFailed,
     };
-    const location = Location.get(ctx);
-    const name = try parseName(.loud, ctx);
+    ctx.s.cursor += 1;
+    const name = try Name.parse(.loud, ctx);
     const typ = try Parse.maybe(parseTypAnnot, .{}, ctx);
     try Parse.expect(.equ, .loud, ctx);
     const expr = try Expr.parse(.loud, ctx);
     try Parse.expect(.semi, .loud, ctx);
-    ctx.s.tmp_location = location;
-    return .{
-        .name = name,
-        .bare = .{
-            .typ = typ,
-            .expr = expr,
-            .mutable = mutable,
-        },
-    };
+    return .{ .name = name, .b = .{
+        .typ = typ,
+        .expr = expr,
+        .mutable = mutable,
+    } };
 }
 
 fn parseTypAnnot(ctx: Parse) Parse.Error!Typ {

@@ -27,15 +27,12 @@ pub fn parseItem(ctx: Parse) Parse.Error!Item {
     var public = false;
     if (try Parse.maybe(Parse.expect, .{ .pubb, .quiet }, ctx) != null) public = true;
     const header = try Header.parse(.quiet, ctx);
-    const location = ctx.s.tmp_location;
-    const name = ctx.s.tmp_name;
     const body: Block = try .parse(ctx);
     return .{
-        .name = name,
+        .name = header.name,
         .public = public,
-        .location = location,
         .kind = .{ .fun = .{
-            .header = header,
+            .header = header.b,
             .body = body,
         } },
     };
@@ -88,14 +85,14 @@ pub fn gen(
         self.header.params,
     ) |typ_val, param| {
         const vari = try typ_val.toStack(ctx);
-        try ctx.vars.put(param.name, vari);
+        try ctx.vars.put(ctx.gpa, param.name.b, vari);
     }
     for (
         param_typ_vals[self.header.params.len..],
         self.header.context,
     ) |typ_val, param| {
         const vari = try typ_val.toStack(ctx);
-        try ctx.vars.put(param.name, vari);
+        try ctx.vars.put(ctx.gpa, param.name.b, vari);
     }
     try self.body.gen(ctx);
     if (self.header.ret_typ.isVoid()) {
@@ -125,14 +122,14 @@ pub fn check(
             .typ = param.typ,
             .mutable = false,
             .can_be_mutable = false,
-        }, param.name, param.location, ctx.inScope(&scope));
+        }, param.name, ctx.inScope(&scope));
     }
     for (self.header.context) |param| {
         try Declare.Info.reg(.{
             .typ = param.typ,
             .mutable = false,
             .can_be_mutable = false,
-        }, param.name, param.location, ctx.inScope(&scope));
+        }, param.name, ctx.inScope(&scope));
     }
     const control_flow = try self.body.check(ctx.inScope(&scope).inFun(&self.header));
     if (@backingInt(control_flow) < @backingInt(Stmt.ControlFlow.ret) and
@@ -174,7 +171,7 @@ pub const GenReq = struct {
         }
         const glen = fun.header.generics.len;
         for (fun.header.generics, req.name.generics[0..glen]) |generic, typ| {
-            try ctx.resolve_map.put(generic.name, typ);
+            try ctx.resolve_map.put(ctx.gpa, generic.b, typ);
         }
         try fun.gen(req.name, req.fun, ctx);
     }

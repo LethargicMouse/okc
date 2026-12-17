@@ -6,7 +6,7 @@ type Pair {
 }
 
 fn main() i32 {
-    let pair = make_pair();
+    val pair = make_pair();
     printf(
         "%c-%c\n".ptr, 
         pair.first, 

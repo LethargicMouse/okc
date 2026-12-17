@@ -1,7 +1,7 @@
 extern fn write(fd: i32, ptr: [*]u8, len: u64) void;
 
 fn main() i32 {
-    let list = [
+    val list = [
         "six ",
         "seven\n",
     ];

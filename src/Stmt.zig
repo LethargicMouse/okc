@@ -23,12 +23,11 @@ const While = @import("While.zig");
 location: Location,
 kind: Kind,
 
-// numbered to enable `<`
 pub const ControlFlow = enum(u2) {
-    cont = 0,
-    brek = 1,
-    ret = 2,
-    never = 3,
+    cont,
+    brek,
+    ret,
+    never,
 };
 
 const Stmt = @This();
@@ -72,22 +71,26 @@ pub fn parse(ctx: Parse) Parse.Error!Stmt {
 }
 
 pub fn check(self: *Stmt, ctx: Check) main.Error!ControlFlow {
-    return switch (self.kind) {
+    switch (self.kind) {
         .deferr => |deferr| try deferr.check(ctx),
-        .swi => |*swi| swi.check(ctx),
-        .for_range => |*forr| forr.check(ctx),
-        .forr => |*forr| forr.check(ctx),
-        .unre => .never,
-        .brek => brek.check(self.location, ctx),
-        .ret => |*ret| ret.check(self.location, ctx),
-        .expr => |*expr| expr.check(ctx),
-        .declare => |*named| named.check(self.location, ctx),
-        .op_assign => |*op_assign| op_assign.check(ctx),
-        .assign => |*assign| assign.check(ctx),
-        .iff => |*iff| iff.check(ctx),
-        .whi => |*whi| whi.check(ctx),
-        .ignore => |*ignore| ignore.check(self.location, ctx),
-    };
+        .swi => |*swi| return swi.check(ctx),
+        .for_range => |*forr| return forr.check(ctx),
+        .forr => |*forr| return forr.check(ctx),
+        .unre => return .never,
+        .brek => return brek.check(self.location, ctx),
+        .ret => |*ret| {
+            try ret.check(self.location, ctx);
+            return .ret;
+        },
+        .expr => |*expr| return expr.check(ctx),
+        .declare => |*named| try named.b.check(.{ .b = named.name, .loc = self.location }, ctx),
+        .op_assign => |*op_assign| try op_assign.check(ctx),
+        .assign => |*assign| try assign.check(ctx),
+        .iff => |*iff| return iff.check(ctx),
+        .whi => |*whi| return whi.check(ctx),
+        .ignore => |*ignore| try ignore.check(self.location, ctx),
+    }
+    return .cont;
 }
 
 pub const Kind = union(enum) {

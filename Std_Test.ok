@@ -7,7 +7,7 @@ fn main(args: Args) i32 {
     Std.puts("hello world\n");
 
     // vec usage
-    let mut vec = Vec.init();
+    var vec = Vec.init();
     defer vec.deinit();
     vec.push("one");
     vec.push("two");
@@ -18,9 +18,9 @@ fn main(args: Args) i32 {
     }
 
     // args usage
-    let iter = args.iter();
-    for arg = item.next() {
-        putsln(arg);
+    val iter = args.iter();
+    for arg = iter.next() {
+        Std.putsln(arg);
     }
 
     return 0;

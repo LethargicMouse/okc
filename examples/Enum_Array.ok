@@ -7,8 +7,8 @@ type Color {
 }
 
 fn main() i32 {
-    let color: Color = .green;
-    let meaning: [Color] = [
+    val color: Color = .green;
+    val meaning: [Color] = [
         .red, .yellow = "wait",
         .green = "go",
     ];

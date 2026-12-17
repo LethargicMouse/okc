@@ -1,5 +1,5 @@
 const std = @import("std");
-const StringHashMap = std.StringHashMap;
+const StringHashMap = std.StringHashMapUnmanaged;
 const mem = std.mem;
 const Wyhash = std.hash.Wyhash;
 const meta = std.meta;

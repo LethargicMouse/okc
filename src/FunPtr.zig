@@ -1,4 +1,6 @@
 const std = @import("std");
+const log = std.log;
+const StringHashMap = std.StringHashMapUnmanaged;
 
 const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
@@ -38,7 +40,7 @@ pub fn gen(self: FunPtr, fun_name: []const u8, ctx: *Codegen) Codegen.Error!Val.
     });
     return .{
         .typ = solved,
-        .bare = .{ .global = name },
+        .b = .{ .global = name },
     };
 }
 
@@ -47,12 +49,12 @@ pub fn check(
     header: *const Item.Fun.Header,
     ctx: Check,
 ) main.Error!Expr.Info {
-    var resolve_map: std.StringHashMap(Typ) = .init(ctx.gpa);
-    defer resolve_map.deinit();
+    var resolve_map = StringHashMap(Typ).empty;
+    defer resolve_map.deinit(ctx.gpa);
     self.generics = try ctx.arena.allocator().alloc(Typ, header.generics.len);
     @memset(self.generics, .any);
     for (header.generics, self.generics[0..header.generics.len]) |generic, *typ| {
-        try resolve_map.put(generic.name, .{ .lazy = .from(typ) });
+        try resolve_map.put(ctx.gpa, generic.b, .{ .lazy = .from(typ) });
     }
     const params = try ctx.gpa.alloc(Typ, header.params.len);
     defer ctx.gpa.free(params);
@@ -65,7 +67,7 @@ pub fn check(
         .ret_typ = try ctx.typ_memo.box(ret_typ, ctx.gpa, ctx.arena),
         .context = header.context,
     };
-    std.log.debug("got fun ref {f}", .{self.typ});
+    log.debug("got fun ref {f}", .{self.typ});
     return .{
         .typ = .{ .fun = self.typ },
         .mutable = false,

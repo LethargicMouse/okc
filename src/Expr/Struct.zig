@@ -31,7 +31,7 @@ pub fn parseExpr(ctx: Parse) Parse.Error!Expr {
 
 pub fn parseBody(ctx: Parse) Parse.Error![]Field {
     try Parse.expect(.curl, .quiet, ctx);
-    const fields = try Parse.sep(Expr.Struct.Field.parse, .{}, ctx);
+    const fields = try Parse.sepCollect(Expr.Struct.Field.parse, .{}, ctx);
     try Parse.expect(.curr, .loud, ctx);
     return fields;
 }
@@ -45,13 +45,13 @@ pub fn gen(self: Struct, ctx: *Codegen) Codegen.Error!Val.Typed {
     }
     var res = Val.Typed{
         .typ = typ,
-        .bare = .undef,
+        .b = .undef,
     };
     if (typ == .name) {
         for (ctx.typ_decls.get(typ.name).?.default_fields) |field| {
             var typ_val = try field.expr.gen(ctx);
             if (field.typ == .slice and typ_val.typ == .ptr) {
-                typ_val = try typ_val.bare.castArrayToSlice(typ_val.typ.ptr.typ.array, ctx);
+                typ_val = try typ_val.b.castArrayToSlice(typ_val.typ.ptr.typ.array, ctx);
             }
             try res.genIV(typ_val, field.index, ctx);
         }
@@ -60,7 +60,7 @@ pub fn gen(self: Struct, ctx: *Codegen) Codegen.Error!Val.Typed {
         var typ_val = try field.expr.gen(ctx);
         const info = try TypDecl.Field.GenInfo.get(typ, field.name, ctx);
         if (info.typ == .slice and typ_val.typ == .ptr) {
-            typ_val = try typ_val.bare.castArrayToSlice(typ_val.typ.ptr.typ.array, ctx);
+            typ_val = try typ_val.b.castArrayToSlice(typ_val.typ.ptr.typ.array, ctx);
         }
         try res.genIV(typ_val, info.index, ctx);
     }

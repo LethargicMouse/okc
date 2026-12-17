@@ -6,13 +6,13 @@ type Pair {
 }
 
 fn main() i32 {
-    let pair = make_pair();
+    val pair = make_pair();
     printf("%s %s\n".ptr, pair.first, pair.second);
     return 0;
 }
 
 fn make_pair() Pair {
-    let pair = Pair {
+    val pair = Pair {
         first = "six".ptr,
         second = "seven".ptr,
     };

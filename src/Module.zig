@@ -6,7 +6,6 @@ const mem = std.mem;
 const log = std.log;
 const Allocator = std.mem.Allocator;
 
-const TypDecl = @import("TypDecl.zig");
 const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
 const Item = @import("Item.zig");
@@ -18,9 +17,11 @@ const Memo = @import("memo.zig").Memo;
 const Module = @import("Module.zig");
 pub const GenInfo = @import("Module/GenInfo.zig");
 pub const Info = @import("Module/Info.zig");
+const Name = @import("Name.zig");
 const Parse = @import("Parse.zig");
 const Source = @import("Source.zig");
 const Typ = @import("typ.zig").Typ;
+const TypDecl = @import("TypDecl.zig");
 
 name: []const u8,
 items: []Item,
@@ -52,27 +53,26 @@ pub fn getName(ctx: Check) []const u8 {
 
 pub fn load(
     dirs: []const []const u8,
-    name: []const u8,
-    location: Location,
+    name: Name,
     ctx: Check,
 ) main.Error!void {
-    if (ctx.program.map.contains(name)) {
+    if (ctx.program.map.contains(name.b)) {
         return;
     }
     const new_id = ctx.program.modules.items.len;
-    try ctx.program.map.put(name, new_id);
-    const path = try makePath(dirs, name, ctx);
+    try ctx.program.map.put(ctx.gpa, name.b, new_id);
+    const path = try makePath(dirs, name.b, ctx);
     log.debug("Module.load {s}", .{path});
-    const module = try Module.read(path, name, location, .{
+    const module = try Module.read(path, name.b, name.loc, .{
         .io = ctx.io,
         .gpa = ctx.gpa,
         .arena = ctx.arena,
         .typ_memo = ctx.typ_memo,
     });
     try ctx.program.ast_modules.append(ctx.gpa, module);
-    if (!ctx.s.checked_mods.contains(name)) {
+    if (!ctx.s.checked_mods.contains(name.b)) {
         try ctx.s.check_queue.pushBack(ctx.gpa, new_id);
-        try ctx.s.checked_mods.put(name, {});
+        try ctx.s.checked_mods.put(ctx.gpa, name.b, {});
     }
     try module.makeInfo(ctx.inMod(new_id));
 }
@@ -111,7 +111,7 @@ fn parse(name: []const u8, ctx: Parse) Parse.Error!Module {
 
 pub fn gen(self: Module, name: []const u8, ctx: *Codegen) Codegen.Error!void {
     const info = try self.makeGenInfo(ctx.gpa, name);
-    try ctx.modules.put(name, info);
+    try ctx.modules.put(ctx.gpa, name, info);
     ctx.module = info;
     try ctx.writer.interface.writeAll("target triple = \"x86_64-pc-linux-gnu\"");
     try TypDecl.genSlice(ctx);
@@ -136,7 +136,7 @@ pub fn makeGenInfo(self: Module, gpa: Allocator, name: []const u8) Allocator.Err
     const res = try gpa.create(GenInfo);
     res.* = .init(gpa, name);
     for (self.items) |item| {
-        const item_name = if (mem.eql(u8, item.name, "Self")) name else item.name;
+        const item_name = if (mem.eql(u8, item.name.b, "Self")) name else item.name.b;
         try res.items.put(item_name, item.kind);
     }
     return res;
@@ -146,16 +146,19 @@ pub fn makeInfo(self: Module, ctx: Check) main.Error!void {
     assert(ctx.mod_id == ctx.program.modules.items.len);
     var info = try Info.init(self.items, ctx.gpa);
     for (self.items, 0..) |item, i| {
-        const name = if (mem.eql(u8, item.name, "Self"))
-            self.name
-        else
-            item.name;
-        assert(!mem.eql(u8, name, "Self"));
-        log.debug("load {s}.{s}", .{ self.name, name });
-        if (info.map.get(name)) |prev| {
-            ctx.s.failer.alreadyDeclared(item.location, name, self.items[prev].location);
+        const name = Name{
+            .loc = item.name.loc,
+            .b = if (mem.eql(u8, item.name.b, "Self"))
+                self.name
+            else
+                item.name.b,
+        };
+        assert(!mem.eql(u8, name.b, "Self"));
+        log.debug("load {s}.{s}", .{ self.name, name.b });
+        if (info.map.get(name.b)) |prev| {
+            ctx.s.failer.alreadyDeclared(name, self.items[prev].name.loc);
         } else {
-            try info.map.put(name, i);
+            try info.map.put(name.b, i);
         }
     }
     try ctx.program.modules.append(ctx.gpa, info);

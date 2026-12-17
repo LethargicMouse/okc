@@ -1,6 +1,6 @@
 const std = @import("std");
 const log = std.log;
-const StringHashMap = std.StringHashMap;
+const StringHashMap = std.StringHashMapUnmanaged;
 const ArrayList = std.ArrayList;
 const ArenaAllocator = std.heap.ArenaAllocator;
 const Allocator = std.mem.Allocator;
@@ -26,15 +26,15 @@ writer: Io.File.Writer,
 buffer: ArrayList(u8) = .empty,
 extra_buffer: ArrayList(u8) = .empty,
 module: *Module.GenInfo = undefined,
-consts: StringHashMap(Typ),
+consts: StringHashMap(Typ) = .empty,
 typ_decls: HashMap(Typ.Name, TypDecl.GenInfo),
-vars: StringHashMap(Val.Ref),
+vars: StringHashMap(Val.Ref) = .empty,
 loop_ends: ArrayList(u32) = .empty,
 fun_queue: ArrayList(Item.Fun.GenReq) = .empty,
 generated: HashMap(Typ.Name, void),
-resolve_map: StringHashMap(Typ),
+resolve_map: StringHashMap(Typ) = .empty,
 counter: util.Counter = .{},
-modules: StringHashMap(*Module.GenInfo),
+modules: StringHashMap(*Module.GenInfo) = .empty,
 ast_modules: []const Module,
 mods_map: StringHashMap(usize),
 header: Item.Fun.Header = .empty,
@@ -73,11 +73,7 @@ pub fn init(
         .file = file,
         .ast_modules = ctx.ast_modules,
         .mods_map = ctx.mods_map,
-        .modules = .init(ctx.gpa),
-        .resolve_map = .init(ctx.gpa),
         .writer = file.writer(ctx.io, ctx.write_buf),
-        .vars = .init(ctx.gpa),
-        .consts = .init(ctx.gpa),
         .generated = .init(ctx.gpa),
         .typ_memo = ctx.typ_memo,
     };
@@ -95,14 +91,14 @@ pub fn deinit(self: *Codegen) void {
     }
     self.gpa.free(self.ast_modules);
     self.typ_decls.deinit();
-    self.modules.deinit();
-    self.vars.deinit();
+    self.modules.deinit(self.gpa);
+    self.vars.deinit(self.gpa);
     self.file.close(self.io);
     self.loop_ends.deinit(self.gpa);
     self.fun_queue.deinit(self.gpa);
     self.generated.deinit();
-    self.resolve_map.deinit();
-    self.consts.deinit();
+    self.resolve_map.deinit(self.gpa);
+    self.consts.deinit(self.gpa);
     self.extra_buffer.deinit(self.gpa);
     self.buffer.deinit(self.gpa);
     self.defers.deinit(self.gpa);

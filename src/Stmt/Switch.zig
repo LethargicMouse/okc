@@ -5,8 +5,10 @@ const CondBlock = @import("../CondBlock.zig");
 const Expr = @import("../Expr.zig");
 const Location = @import("../Location.zig");
 const main = @import("../main.zig");
+const Error = main.Error;
 const Parse = @import("../Parse.zig");
 const Stmt = @import("../Stmt.zig");
+const util = @import("../util.zig");
 
 expr: Expr,
 branches: []const Branch,
@@ -37,7 +39,7 @@ pub fn gen(self: Switch, ctx: *Codegen) Codegen.Error!void {
     try ctx.uncond(end_label, end_label);
 }
 
-pub fn check(self: *Switch, ctx: Check) main.Error!Stmt.ControlFlow {
+pub fn check(self: *Switch, ctx: Check) Error!Stmt.ControlFlow {
     const expr = try self.expr.check(.{}, ctx);
     var res: Stmt.ControlFlow = .ret;
     for (self.branches) |branch| {
@@ -77,7 +79,7 @@ pub const Branch = struct {
 
     fn parse(ctx: Parse) Parse.Error!Branch {
         try Parse.expect(.case, .loud, ctx);
-        const variants = try Parse.sep(Expr.parse, .{.loud}, ctx);
+        const variants = try Parse.sepCollect(Expr.parse, .{.loud}, ctx);
         const body = try Block.parse(ctx);
         return .{ .variants = variants, .body = body };
     }

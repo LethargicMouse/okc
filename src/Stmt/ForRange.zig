@@ -7,23 +7,23 @@ const Declare = @import("../Declare.zig");
 const Expr = @import("../Expr.zig");
 const Location = @import("../Location.zig");
 const main = @import("../main.zig");
+const Name = @import("../Name.zig");
 const Scope = @import("../Scope.zig");
 const Stmt = @import("../Stmt.zig");
 const Val = @import("../val.zig").Val;
 
-vari: []const u8,
+vari: Name,
 start: Expr,
 end: Expr,
 body: Block,
-vari_location: Location,
 
 const ForRange = @This();
 
 pub fn gen(self: ForRange, ctx: *Codegen) Codegen.Error!void {
     // int i = start
     try Declare.Named.gen(.{
-        .name = self.vari,
-        .bare = .{
+        .name = self.vari.b,
+        .b = .{
             .expr = self.start,
             .typ = null,
             .mutable = false,
@@ -36,18 +36,18 @@ pub fn gen(self: ForRange, ctx: *Codegen) Codegen.Error!void {
     const cond_label = ctx.counter.next();
     try ctx.uncond(cond_label, start_label);
     // i++
-    const ival = try ctx.vars.get(self.vari).?.loadTypVal(ctx);
-    const inew = try Binary.genOnVals(.add, ival.typ, ival.bare, .{ .int = 1 }, ctx);
+    const ival = try ctx.vars.get(self.vari.b).?.loadTypVal(ctx);
+    const inew = try Binary.genOnVals(.add, ival.typ, ival.b, .{ .int = 1 }, ctx);
     try Val.Typed.store(.{
         .typ = ival.typ,
-        .bare = .{ .tmp = inew },
-    }, ctx.vars.get(self.vari).?.val, ctx);
+        .b = .{ .tmp = inew },
+    }, ctx.vars.get(self.vari.b).?.val, ctx);
     // goto cond
     // cond:
     try ctx.uncond(cond_label, cond_label);
     // cond = i != end
-    const ival_ = try ctx.vars.get(self.vari).?.loadTypVal(ctx);
-    const at_end = try Binary.genOnVals(.neq, ival.typ, ival_.bare, end.bare, ctx);
+    const ival_ = try ctx.vars.get(self.vari.b).?.loadTypVal(ctx);
+    const at_end = try Binary.genOnVals(.neq, ival.typ, ival_.b, end.b, ctx);
     // if cond, body, end
     // body:
     const body_label = ctx.counter.next();
@@ -74,6 +74,6 @@ pub fn check(self: *ForRange, ctx: Check) main.Error!Stmt.ControlFlow {
         .typ = typ,
         .mutable = false,
         .can_be_mutable = false,
-    }, self.vari, self.vari_location, ctx.inScope(&scope));
+    }, self.vari, ctx.inScope(&scope));
     return self.body.checkLoop(ctx.inScope(&scope));
 }

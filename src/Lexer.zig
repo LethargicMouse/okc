@@ -192,7 +192,8 @@ const verbal_list = [_]LexPair{
     .{ .str = "extern", .lexeme = .ext },
     .{ .str = "fn", .lexeme = .fun },
     .{ .str = "if", .lexeme = .iff },
-    .{ .str = "let", .lexeme = .let },
+    .{ .str = "val", .lexeme = .val },
+    .{ .str = "var", .lexeme = .varr },
     .{ .str = "return", .lexeme = .ret },
 };
 

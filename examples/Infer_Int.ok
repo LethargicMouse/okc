@@ -1,6 +1,6 @@
 fn main() i32 {
-    let a = 123;
-    let b = a + 321;
-    let c = -321 - a;
+    val a = 123;
+    val b = a + 321;
+    val c = -321 - a;
     return b + c;
 }

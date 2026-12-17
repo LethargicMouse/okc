@@ -1,10 +1,11 @@
 const std = @import("std");
 
-const main = @import("../main.zig");
 const Binary = @import("../Binary.zig");
 const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
 const Expr = @import("../Expr.zig");
+const main = @import("../main.zig");
+const Error = main.Error;
 const Parse = @import("../Parse.zig");
 const Stmt = @import("../Stmt.zig");
 
@@ -32,7 +33,7 @@ pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!void {
     try typ_val.store(vari.val, ctx);
 }
 
-pub fn check(self: *@This(), ctx: Check) main.Error!Stmt.ControlFlow {
+pub fn check(self: *@This(), ctx: Check) Error!void {
     var left = try self.left.check(.{ .mutable = true }, ctx);
     if (!left.mutable) {
         ctx.s.failer.notMut(self.left.location);
@@ -44,7 +45,6 @@ pub fn check(self: *@This(), ctx: Check) main.Error!Stmt.ControlFlow {
     }
     const right = try self.right.check(.{}, ctx);
     _ = right.typ.unify(left.typ, self.right.location, &ctx.s.failer);
-    return .cont;
 }
 
 pub const Postfix = struct {

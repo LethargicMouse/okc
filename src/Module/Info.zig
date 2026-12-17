@@ -53,7 +53,7 @@ pub fn checkMain(self: Info, location: Location, ctx: Check) void {
     };
     const item = &self.items[main_id];
     if (item.kind != .fun) {
-        ctx.s.failer.fail(item.location, "item `main` is not a function", .{});
+        ctx.s.failer.fail(item.name.loc, "item `main` is not a function", .{});
     }
     item.used = true;
 }
@@ -63,7 +63,7 @@ pub fn checkUsage(self: Info, ctx: Check) void {
         if (self.registered.isSet(i)) {
             item.checkUsage(ctx);
         } else {
-            ctx.s.failer.unused(self.ast_items[i].location, self.ast_items[i].name);
+            ctx.s.failer.unused(self.ast_items[i].name);
         }
     }
 }

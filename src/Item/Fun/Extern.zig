@@ -12,10 +12,9 @@ pub fn parseItem(ctx: Parse) Parse.Error!Item {
     const header = try Item.Fun.Header.parse(.loud, ctx);
     try Parse.expect(.semi, .loud, ctx);
     return .{
-        .name = ctx.s.tmp_name,
+        .name = header.name,
         .public = public,
-        .location = ctx.s.tmp_location,
-        .kind = .{ .ext_fun = .{ .header = header } },
+        .kind = .{ .ext_fun = .{ .header = header.b } },
     };
 }
 

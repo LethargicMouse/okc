@@ -1,4 +1,5 @@
 const std = @import("std");
+const log = std.log;
 const Writer = std.Io.Writer;
 
 const Typ = @import("../typ.zig").Typ;
@@ -7,10 +8,10 @@ typ: Typ,
 
 const LLPrinter = @This();
 
-const debug = false;
+const debug = true;
 
 pub fn format(self: LLPrinter, writer: *Writer) Writer.Error!void {
-    if (debug) std.debug.print("llprint {f}\n", .{self.typ});
+    if (debug) log.debug("llprint {f}", .{self.typ});
     switch (self.typ) {
         .prime => |prime| {
             const sprime = switch (prime) {
