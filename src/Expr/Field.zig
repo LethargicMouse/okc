@@ -2,23 +2,23 @@ const std = @import("std");
 const mem = std.mem;
 const StringHashMap = std.StringHashMapUnmanaged;
 
-const Check = @import("Check.zig");
-const Codegen = @import("Codegen.zig");
-const Expr = @import("Expr.zig");
-const Failer = @import("Failer.zig");
-const Item = @import("Item.zig");
-const Location = @import("Location.zig");
-const main = @import("main.zig");
-const Parse = @import("Parse.zig");
-const Typ = @import("typ.zig").Typ;
-const TypDecl = @import("TypDecl.zig");
-const Val = @import("val.zig").Val;
-const Var = @import("Var.zig");
+const Check = @import("../Check.zig");
+const Codegen = @import("../Codegen.zig");
+const Expr = @import("../Expr.zig");
+const Failer = @import("../Failer.zig");
+const Item = @import("../Item.zig");
+const Location = @import("../Location.zig");
+const main = @import("../main.zig");
+const Parse = @import("../Parse.zig");
+const Typ = @import("../typ.zig").Typ;
+const TypDecl = @import("../TypDecl.zig");
+const Val = @import("../val.zig").Val;
+const Var = @import("../Var.zig");
 
 expr: Expr,
 vari: Var,
 
-const FieldExpr = @This();
+const Field = @This();
 
 pub fn parsePostfix(ctx: Parse) Parse.Error!Expr.Postfix {
     try Parse.expect(.dot, .quiet, ctx);
@@ -30,7 +30,7 @@ pub fn parsePostfix(ctx: Parse) Parse.Error!Expr.Postfix {
     };
 }
 
-pub fn genRef(self: FieldExpr, ctx: *Codegen) Codegen.Error!Val.Ref {
+pub fn genRef(self: Field, ctx: *Codegen) Codegen.Error!Val.Ref {
     var vari = try self.expr.genRef(ctx);
     if (vari.inner_typ == .typ) {
         const name = self.expr.kind.vari.name;
@@ -58,13 +58,13 @@ pub fn genRef(self: FieldExpr, ctx: *Codegen) Codegen.Error!Val.Ref {
     };
 }
 
-pub fn gen(self: FieldExpr, ctx: *Codegen) Codegen.Error!Val.Typed {
+pub fn gen(self: Field, ctx: *Codegen) Codegen.Error!Val.Typed {
     const ref = try self.genRef(ctx);
     return ref.loadTypVal(ctx);
 }
 
 pub fn check(
-    self: *FieldExpr,
+    self: *Field,
     location: Location,
     hint_mutable: bool,
     ctx: Check,

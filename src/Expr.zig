@@ -8,6 +8,7 @@ const Call = @import("Call.zig");
 const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
 const Deref = @import("Deref.zig");
+pub const Field = @import("Expr/Field.zig");
 pub const Int = @import("Expr/Int.zig");
 pub const Member = @import("Expr/Member.zig");
 pub const Method = @import("Expr/Method.zig");
@@ -22,7 +23,6 @@ pub const Subslice = @import("Expr/Subslice.zig");
 pub const Unary = @import("Expr/unary.zig").Unary;
 pub const Undef = @import("Expr/Undef.zig");
 const Failer = @import("Failer.zig");
-const FieldExpr = @import("FieldExpr.zig");
 const Location = @import("Location.zig");
 const main = @import("main.zig");
 const Parse = @import("Parse.zig");
@@ -55,7 +55,7 @@ pub const Postfix = struct {
         return Parse.either(.{
             Method.parsePostfix,
             Call.parsePostfix,
-            FieldExpr.parsePostfix,
+            Field.parsePostfix,
             Subslice.parsePostfix,
             Subscript.parsePostfix,
         }, ctx);
@@ -69,7 +69,7 @@ pub const Kind = union(enum) {
     char: u8,
     deref: *Deref,
     elem: *Subscript,
-    field: *FieldExpr,
+    field: *Field,
     i_array: Array.Indexed,
     int: Int,
     member: Member,
@@ -147,7 +147,7 @@ pub fn parsePosted(mode: Parse.Mode, ctx: Parse) Parse.Error!Expr {
                 };
             },
             .field => |name| {
-                const field = try ctx.arena.allocator().create(FieldExpr);
+                const field = try ctx.arena.allocator().create(Field);
                 field.* = .{
                     .expr = res,
                     .vari = name,
