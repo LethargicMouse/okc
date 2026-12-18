@@ -15,7 +15,7 @@ typ_hint: ?Typ,
 exprs: []Expr,
 typ: Typ = .any,
 
-const ArrayExpr = @This();
+const Array = @This();
 
 pub fn parseExpr(ctx: Parse) Parse.Error!Expr {
     const start = Location.get(ctx);
@@ -43,7 +43,7 @@ fn parseTypHint(ctx: Parse) !Typ {
     return typ;
 }
 
-pub fn gen(self: ArrayExpr, ctx: *Codegen) Codegen.Error!Val.Typed {
+pub fn gen(self: Array, ctx: *Codegen) Codegen.Error!Val.Typed {
     var inner_typ = try self.typ.solve(ctx.typUpdate());
     inner_typ = try inner_typ.resolve(ctx.typResolve(ctx.resolve_map));
     var res = Val.Typed{
@@ -60,7 +60,7 @@ pub fn gen(self: ArrayExpr, ctx: *Codegen) Codegen.Error!Val.Typed {
     return res;
 }
 
-pub fn genConst(self: ArrayExpr, ctx: *Codegen) Codegen.Error!Typ {
+pub fn genConst(self: Array, ctx: *Codegen) Codegen.Error!Typ {
     const typ = Typ{ .array = .{
         .typ = try ctx.typ_memo.box(self.typ, ctx.gpa, ctx.arena),
         .index = .{ .len = self.exprs.len },
@@ -78,7 +78,7 @@ pub fn genConst(self: ArrayExpr, ctx: *Codegen) Codegen.Error!Typ {
     return typ;
 }
 
-pub fn check(self: *ArrayExpr, hint: Typ, ctx: Check) main.Error!Expr.Info {
+pub fn check(self: *Array, hint: Typ, ctx: Check) main.Error!Expr.Info {
     var inner_hint: Typ = .any;
     if (self.typ_hint) |typ| {
         const checked = try typ.check(ctx);

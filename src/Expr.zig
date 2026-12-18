@@ -2,7 +2,7 @@ const std = @import("std");
 const Allocator = std.mem.Allocator;
 const ArenaAllocator = std.heap.ArenaAllocator;
 
-const ArrayExpr = @import("ArrayExpr.zig");
+const Array = @import("Array.zig");
 const Binary = @import("Binary.zig");
 const Call = @import("Call.zig");
 const Check = @import("Check.zig");
@@ -62,7 +62,7 @@ pub const Postfix = struct {
     }
 };
 pub const Kind = union(enum) {
-    array: ArrayExpr,
+    array: Array,
     binary: *Binary,
     bool: bool,
     call: *Call.Simple,
@@ -70,7 +70,7 @@ pub const Kind = union(enum) {
     deref: *Deref,
     elem: *Subscript,
     field: *FieldExpr,
-    i_array: ArrayExpr.Indexed,
+    i_array: Array.Indexed,
     int: Int,
     member: Member,
     method: *Method,
@@ -220,7 +220,7 @@ pub fn parseAtom(mode: Parse.Mode, ctx: Parse) Parse.Error!Expr {
     return Parse.either(.{
         Sizeof.parseExpr,
         Member.parseExpr,
-        ArrayExpr.parseExpr,
+        Array.parseExpr,
         Unary.parseExpr,
         Struct.parseExpr,
         Struct.Named.parseExpr,
