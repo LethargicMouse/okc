@@ -18,7 +18,7 @@ root: []const u8,
 mod_id: usize,
 loops_nested: u16 = 0,
 scope: ?*Scope = null,
-s: *State, // zlinter-disable-current-line field_naming
+s: *State,
 typ_memo: *Memo(Typ),
 header: *const Header = undefined,
 

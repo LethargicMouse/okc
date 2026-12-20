@@ -19,20 +19,26 @@ pub const Error = error{ OutOfMemory, Handled };
 
 pub var io: Io = undefined;
 pub var gpa: Allocator = undefined;
+pub var initialized = false;
 pub var arena: ArenaAllocator = undefined;
-var initialized = false;
-pub var typ_memo: Memo(Typ) = .{};
+pub var typ_memo: Memo(Typ) = undefined;
 
 pub fn init(iio: Io, igpa: Allocator) void {
     assert(!initialized);
     io = iio;
     gpa = igpa;
-    arena = .init(igpa);
     initialized = true;
 }
 
 pub fn compile(path: []const u8) Error!void {
     assert(initialized);
+
+    arena = .init(gpa);
+    defer arena.deinit();
+
+    typ_memo = .{};
+    defer typ_memo.deinit();
+
     const root = Dir.path.dirname(path) orelse ".";
     const name = Dir.path.stem(path);
     const module = try Module.read(path, name, null);

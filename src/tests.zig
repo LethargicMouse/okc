@@ -6,8 +6,9 @@ const process = std.process;
 const ok = @import("ok.zig");
 
 fn testFileCode(comptime name: []const u8, output: []const u8, code: u8) !void {
+    if (!ok.initialized) ok.init(testing.io, testing.allocator);
     const ok_path = fmt.comptimePrint("examples/{s}.ok", .{name});
-    try ok.compile(testing.io, testing.allocator, ok_path);
+    try ok.compile(ok_path);
 
     const run_res = try process.run(
         testing.allocator,
@@ -105,7 +106,7 @@ test "Struct.ok" {
 }
 
 test "Raw_Term.ok" {
-    try ok.compile(testing.io, testing.allocator, "examples/Raw_Term.ok");
+    try ok.compile("examples/Raw_Term.ok");
 }
 
 test "Nest_Ret.ok" {

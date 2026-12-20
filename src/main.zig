@@ -8,7 +8,7 @@ const Init = std.process.Init;
 
 const ok = @import("ok");
 
-pub const std_options: std.Options = .{ .log_level = .debug };
+pub const std_options = std.Options{ .log_level = .debug };
 
 pub fn main(init: Init) u8 {
     return run(init) catch |err| {
