@@ -2,7 +2,8 @@ const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
 const Expr = @import("../Expr.zig");
 const Location = @import("../Location.zig");
-const main = @import("../main.zig");
+const ok = @import("../ok.zig");
+const Error = ok.Error;
 const Parse = @import("../Parse.zig");
 const Typ = @import("../typ.zig").Typ;
 const Val = @import("../val.zig").Val;
@@ -26,7 +27,7 @@ pub fn check(
     hint: Typ,
     mutability: Var.Mutability,
     ctx: Check,
-) main.Error!Expr.Info {
+) Error!Expr.Info {
     if (hint == .any) {
         ctx.s.failer.cannotInfer(location, .any);
         return .{ .typ = .err, .mutable = true };

@@ -9,21 +9,22 @@ const debug = std.debug;
 const Allocator = std.mem.Allocator;
 const ArenaAllocator = std.heap.ArenaAllocator;
 
-const parseName = Parse.parseName;
+const Array = @import("Array.zig");
 const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
 const Failer = @import("Failer.zig");
-const Item = @import("Item.zig");
 const Layout = @import("Layout.zig");
 const Location = @import("Location.zig");
-const main = @import("main.zig");
 const Memo = @import("memo.zig").Memo;
+const ok = @import("ok.zig");
+const Error = ok.Error;
 const Parse = @import("Parse.zig");
+const parseName = Parse.parseName;
 const TypDecl = @import("TypDecl.zig");
 
 pub const Typ = union(enum) {
     any,
-    array: Array,
+    array: Array.Typ,
     err,
     fun: Fun,
     int,
@@ -37,7 +38,6 @@ pub const Typ = union(enum) {
     slice: Slice,
     typ,
 
-    pub const Array = @import("typ/Array.zig");
     pub const Fun = @import("typ/Fun.zig");
     pub const Lazy = @import("typ/Lazy.zig");
     pub const LLPrinter = @import("typ/LLPrinter.zig");
@@ -47,11 +47,9 @@ pub const Typ = union(enum) {
     pub const Ptr = @import("typ/Ptr.zig");
     pub const Slice = @import("typ/Slice.zig");
 
-    pub const Update = struct {
-        gpa: Allocator,
-        arena: *ArenaAllocator,
-        typ_memo: *Memo(Typ),
-    };
+    pub fn box(self: Typ) Error!*const Typ {
+        return ok.typ_memo.box(self);
+    }
 
     pub fn parseVerbal(ctx: Parse) Parse.Error!Typ {
         const location = Location.get(ctx);
@@ -106,11 +104,11 @@ pub const Typ = union(enum) {
         return .never;
     }
 
-    pub fn solve(self: Typ, ctx: Update) main.Error!Typ {
+    pub fn solve(self: Typ) Error!Typ {
         if (self == .lazy) {
-            return self.lazy.typ.solve(ctx);
+            return self.lazy.typ.solve();
         }
-        return self.updateRec(solve, ctx);
+        return self.updateRec(solve, .{});
     }
 
     pub fn getFun(self: Typ, location: Location, failer: *Failer) ?Typ.Fun {
@@ -124,13 +122,13 @@ pub const Typ = union(enum) {
         }
     }
 
-    pub fn check(self: Typ, ctx: Check) main.Error!Typ {
+    pub fn check(self: Typ, ctx: Check) Error!Typ {
         log.debug("Typ.check {f}", .{self});
         if (self == .name) {
             unreachable;
         }
         if (self == .loc_name) {
-            const res = try updateRec(.{ .name = self.loc_name.bare }, check, ctx);
+            const res = try updateRec(.{ .name = self.loc_name.bare }, check, .{ctx});
             if (try TypDecl.checkTyped(.{
                 .bare = res.name,
                 .location = self.loc_name.location,
@@ -140,18 +138,18 @@ pub const Typ = union(enum) {
             debug.assert(res != .loc_name);
             return res;
         }
-        const res = try self.updateRec(check, ctx);
+        const res = try self.updateRec(check, .{ctx});
         debug.assert(res != .loc_name);
         return res;
     }
 
-    pub fn resolve(self: Typ, ctx: Resolve) main.Error!Typ {
+    pub fn resolve(self: Typ, map: StringHashMap(Typ)) Error!Typ {
         if (self == .name) {
-            if (ctx.map.get(self.name.name)) |resolved| {
+            if (map.get(self.name.name)) |resolved| {
                 return resolved;
             }
         }
-        return self.updateRec(resolve, ctx);
+        return self.updateRec(resolve, .{map});
     }
 
     pub fn fromName(name: []const u8, location: Location) Typ {
@@ -397,51 +395,48 @@ pub const Typ = union(enum) {
     };
 
     pub fn UpdateError(fun: anytype) type {
-        return @typeInfo(@typeInfo(@TypeOf(fun)).@"fn".return_type.?).error_union.error_set ||
-            main.Error;
+        return @typeInfo(@typeInfo(@TypeOf(fun)).@"fn".return_type.?)
+            .error_union.error_set || Error;
     }
 
-    fn updateRec(self: Typ, fun: anytype, ctx: anytype) !Typ {
+    fn updateRec(self: Typ, fun: anytype, args: anytype) !Typ {
         switch (self) {
             .array => |array| {
-                const new = try fun(array.typ.*, ctx);
+                const new = try @call(.auto, fun, .{array.typ.*} ++ args);
                 return .{ .array = .{
-                    .typ = try ctx.typ_memo.box(new, ctx.gpa, ctx.arena),
+                    .typ = try new.box(),
                     .index = array.index,
                 } };
             },
             .fun => |fun_typ| {
-                const params = try ctx.gpa.alloc(Typ, fun_typ.params.len);
-                defer ctx.gpa.free(params);
+                const params = try ok.gpa.alloc(Typ, fun_typ.params.len);
+                defer ok.gpa.free(params);
                 for (params, fun_typ.params) |*target, param| {
-                    target.* = try fun(param, ctx);
+                    target.* = try @call(.auto, fun, .{param} ++ args);
                 }
-                const new = try fun(fun_typ.ret_typ.*, ctx);
+                const new = try @call(.auto, fun, .{fun_typ.ret_typ.*} ++ args);
                 return .{ .fun = .{
-                    .params = try ctx.typ_memo.save(params, ctx.gpa, ctx.arena),
-                    .ret_typ = try ctx.typ_memo.box(new, ctx.gpa, ctx.arena),
+                    .params = try ok.typ_memo.save(params),
+                    .ret_typ = try new.box(),
                     .context = fun_typ.context,
                 } };
             },
-            .name => |name| return .{ .name = try name.updateGenerics(fun, ctx) },
+            .name => |name| return .{ .name = try name.updateGenerics(fun, args) },
             .ptr => |ptr| {
-                const new = try fun(ptr.typ.*, ctx);
-                return .{ .ptr = .{
-                    .typ = try ctx.typ_memo.box(new, ctx.gpa, ctx.arena),
-                    .mutable = ptr.mutable,
-                } };
+                const new = try @call(.auto, fun, .{ptr.typ.*} ++ args);
+                return .{ .ptr = .{ .typ = try new.box(), .mutable = ptr.mutable } };
             },
             .slice => |slice| {
-                const new = try fun(slice.typ.*, ctx);
+                const new = try @call(.auto, fun, .{slice.typ.*} ++ args);
                 return .{ .slice = .{
-                    .typ = try ctx.typ_memo.box(new, ctx.gpa, ctx.arena),
+                    .typ = try new.box(),
                     .sized = slice.sized,
                     .mutable = slice.mutable,
                 } };
             },
             .maybe => |maybe| {
-                const new = try fun(maybe.typ.*, ctx);
-                return .{ .maybe = .{ .typ = try ctx.typ_memo.box(new, ctx.gpa, ctx.arena) } };
+                const new = try @call(.auto, fun, .{maybe.typ.*} ++ args);
+                return .{ .maybe = .{ .typ = try new.box() } };
             },
             .loc_name => unreachable,
             .any, .err, .prime, .int, .lazy, .typ, .never => return self,

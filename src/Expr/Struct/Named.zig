@@ -1,7 +1,8 @@
 const Check = @import("../../Check.zig");
 const Expr = @import("../../Expr.zig");
 const Location = @import("../../Location.zig");
-const main = @import("../../main.zig");
+const ok = @import("../../ok.zig");
+const Error = ok.Error;
 const Parse = @import("../../Parse.zig");
 
 const parseName = Parse.parseName;
@@ -23,6 +24,6 @@ pub fn parseExpr(ctx: Parse) Parse.Error!Expr {
     };
 }
 
-pub fn check(self: *Named, location: Location, ctx: Check) main.Error!Expr.Info {
+pub fn check(self: *Named, location: Location, ctx: Check) Error!Expr.Info {
     return self.bare.typed(.{ .name = self.name }).check(location, ctx);
 }

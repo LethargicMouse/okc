@@ -3,9 +3,9 @@ const std = @import("std");
 const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
 const Expr = @import("../Expr.zig");
-const Item = @import("../Item.zig");
 const Location = @import("../Location.zig");
-const main = @import("../main.zig");
+const ok = @import("../ok.zig");
+const Error = ok.Error;
 const Parse = @import("../Parse.zig");
 const Typ = @import("../typ.zig").Typ;
 const TypDecl = @import("../TypDecl.zig");
@@ -38,8 +38,8 @@ pub fn parseBody(ctx: Parse) Parse.Error![]Field {
 
 pub fn gen(self: Struct, ctx: *Codegen) Codegen.Error!Val.Typed {
     std.log.debug("gen expr struct of type `{f}`", .{self.typ});
-    var typ = try self.typ.solve(ctx.typUpdate());
-    typ = try self.typ.resolve(ctx.typResolve(ctx.resolve_map));
+    var typ = try self.typ.solve();
+    typ = try self.typ.resolve(ctx.resolve_map);
     if (typ == .name) {
         try TypDecl.genNamed(typ.name, ctx);
     }
@@ -71,10 +71,10 @@ pub fn genConst(self: Struct, ctx: *Codegen) Codegen.Error!Typ {
     if (self.typ == .name) {
         try TypDecl.genNamed(self.typ.name, ctx);
     }
-    try ctx.buffer.print(ctx.gpa, "{f} {{", .{Typ.LLPrinter{ .typ = self.typ }});
+    try ctx.buffer.print(ok.gpa, "{f} {{", .{Typ.LLPrinter{ .typ = self.typ }});
     if (self.fields.len != 0) {
-        const fields = try ctx.gpa.alloc(Expr, self.fields.len);
-        defer ctx.gpa.free(fields);
+        const fields = try ok.gpa.alloc(Expr, self.fields.len);
+        defer ok.gpa.free(fields);
         if (self.typ == .name) {
             for (ctx.typ_decls.get(self.typ.name).?.default_fields) |field| {
                 fields[field.index] = field.expr;
@@ -84,14 +84,14 @@ pub fn genConst(self: Struct, ctx: *Codegen) Codegen.Error!Typ {
             const info = try TypDecl.Field.GenInfo.get(self.typ, field.name, ctx);
             fields[info.index] = field.expr;
         }
-        try ctx.buffer.print(ctx.gpa, "\n  ", .{});
+        try ctx.buffer.print(ok.gpa, "\n  ", .{});
         _ = try fields[0].genConst(ctx);
         for (fields[1..]) |expr| {
-            try ctx.buffer.print(ctx.gpa, ",\n  ", .{});
+            try ctx.buffer.print(ok.gpa, ",\n  ", .{});
             _ = try expr.genConst(ctx);
         }
     }
-    try ctx.buffer.print(ctx.gpa, "\n}}", .{});
+    try ctx.buffer.print(ok.gpa, "\n}}", .{});
     return self.typ;
 }
 
@@ -100,7 +100,7 @@ pub fn check(
     location: Location,
     hint: Typ,
     ctx: Check,
-) main.Error!Expr.Info {
+) Error!Expr.Info {
     const err = Expr.Info{
         .typ = .err,
         .mutable = false,
@@ -149,7 +149,7 @@ fn checkSlice(
             was_ptr = if (typ == .slice)
                 typ.slice.typ
             else
-                try ctx.typ_memo.box(.err, ctx.gpa, ctx.arena);
+                try ctx.typ_memo.box(.err);
         } else if (std.mem.eql(u8, field.name, "len")) {
             if (was_len) {
                 ctx.s.failer.newFieldSecond(field.location, field.name);

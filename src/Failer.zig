@@ -1,7 +1,8 @@
 const std = @import("std");
 
 const Location = @import("Location.zig");
-const main = @import("main.zig");
+const ok = @import("ok.zig");
+const Error = ok.Error;
 const Name = @import("Name.zig");
 const Typ = @import("typ.zig").Typ;
 
@@ -21,7 +22,7 @@ pub fn noMember(self: *Failer, location: Location, name: []const u8, typ: Typ) v
     self.fail(location, "no member `{s}` in type `{f}`", .{ name, typ });
 }
 
-pub fn ensureNoErrors(self: Failer) main.Error!void {
+pub fn ensureNoErrors(self: Failer) Error!void {
     if (self.errors_cnt != 0) {
         std.log.err("check failed with {} errors", .{self.errors_cnt});
         return error.Handled;

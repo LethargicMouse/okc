@@ -3,7 +3,8 @@ const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
 const Expr = @import("../Expr.zig");
 const Location = @import("../Location.zig");
-const main = @import("../main.zig");
+const ok = @import("../ok.zig");
+const Error = ok.Error;
 const Parse = @import("../Parse.zig");
 const Subscript = @import("../Subscript.zig");
 const Val = @import("../val.zig").Val;
@@ -33,16 +34,13 @@ pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!Val.Typed {
     const start = try self.start.gen(ctx);
     const end = try self.end.gen(ctx);
     const ptr_ref = try Subscript.Llvm.gen(.{ .ref = ref, .index = start }, ctx);
-    const ptr = try ptr_ref.toPtrTypVal(ctx);
+    const ptr = try ptr_ref.toPtrTypVal();
     const len = try Binary.genOnVals(.sub, start.typ, end.b, start.b, ctx);
-    var res = Val.Typed{
-        .typ = .{ .slice = .{
-            .typ = try ctx.typ_memo.box(ptr_ref.inner_typ, ctx.gpa, ctx.arena),
-            .sized = true,
-            .mutable = false,
-        } },
-        .b = .undef,
-    };
+    var res = Val.Typed{ .typ = .{ .slice = .{
+        .typ = try ptr_ref.inner_typ.box(),
+        .sized = true,
+        .mutable = false,
+    } }, .b = .undef };
     try res.genIV(ptr, 0, ctx);
     try res.genIV(.{
         .typ = .{ .prime = .u64 },
@@ -51,7 +49,7 @@ pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!Val.Typed {
     return res;
 }
 
-pub fn check(self: *@This(), location: Location, ctx: Check) main.Error!Expr.Info {
+pub fn check(self: *@This(), location: Location, ctx: Check) Error!Expr.Info {
     const info = try self.expr.check(.{}, ctx);
     const start = try self.start.check(.{}, ctx);
     _ = start.typ.unify(.{ .prime = .u64 }, self.start.location, &ctx.s.failer);
@@ -74,7 +72,7 @@ pub fn check(self: *@This(), location: Location, ctx: Check) main.Error!Expr.Inf
             ctx.s.failer.fail(location, "cannot take slice of `{f}`", .{typ});
             return .{
                 .typ = .{ .slice = .{
-                    .typ = try ctx.typ_memo.box(.err, ctx.gpa, ctx.arena),
+                    .typ = try ctx.typ_memo.box(.err),
                     .sized = true,
                     .mutable = true,
                 } },

@@ -4,7 +4,8 @@ const Val = @import("val.zig").Val;
 const Check = @import("Check.zig");
 const Location = @import("Location.zig");
 
-const main = @import("main.zig");
+const ok = @import("ok.zig");
+const Error = ok.Error;
 expr: Expr,
 
 pub fn genRef(self: @This(), ctx: *Codegen) Codegen.Error!Val.Ref {
@@ -20,7 +21,7 @@ pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!Val.Typed {
     return ref.loadTypVal(ctx);
 }
 
-pub fn check(self: *@This(), location: Location, ctx: Check) main.Error!Expr.Info {
+pub fn check(self: *@This(), location: Location, ctx: Check) Error!Expr.Info {
     const info = try self.expr.check(.{}, ctx);
     const norm = info.typ.normalise();
     const err = Expr.Info{

@@ -1,8 +1,6 @@
 const Item = @import("../Item.zig");
-const Location = @import("../Location.zig");
 const Name = @import("../Name.zig");
 const Parse = @import("../Parse.zig");
-const parseName = Parse.parseName;
 const Typ = @import("../typ.zig").Typ;
 
 typ: Typ,

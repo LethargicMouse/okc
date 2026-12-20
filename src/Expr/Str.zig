@@ -1,10 +1,10 @@
 const std = @import("std");
 const Allocator = std.mem.Allocator;
 
-const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
 const Expr = @import("../Expr.zig");
-const main = @import("../main.zig");
+const ok = @import("../ok.zig");
+const Error = ok.Error;
 const Typ = @import("../typ.zig").Typ;
 const Val = @import("../val.zig").Val;
 
@@ -13,8 +13,8 @@ bare: []const u8,
 const Str = @This();
 
 pub fn genDecl(self: Str, ctx: *Codegen) Codegen.Error!Expr.Str.GenInfo {
-    const unescaped = try self.unescape(ctx.gpa);
-    defer ctx.gpa.free(unescaped.repr);
+    const unescaped = try self.unescape(ok.gpa);
+    defer ok.gpa.free(unescaped.repr);
     const tmp = ctx.counter.next();
     try ctx.writer.interface.print("\n@.s{} = private unnamed_addr constant [{} x i8] c\"{s}\\00\", align 1", .{
         tmp,
@@ -57,7 +57,7 @@ fn unescape(self: Str, gpa: Allocator) Allocator.Error!Unescaped {
 
 pub fn gen(self: Str, ctx: *Codegen) Codegen.Error!Val.Typed {
     const info = try self.genDecl(ctx);
-    const ptr_u8 = try ctx.typ_memo.box(.{ .prime = .u8 }, ctx.gpa, ctx.arena);
+    const ptr_u8 = try Typ.box(.{ .prime = .u8 });
     var res = Val.Typed{
         .typ = .{ .slice = .{
             .typ = ptr_u8,
@@ -83,19 +83,19 @@ pub fn gen(self: Str, ctx: *Codegen) Codegen.Error!Val.Typed {
 pub fn genConst(self: Str, ctx: *Codegen) Codegen.Error!Typ {
     const info = try self.genDecl(ctx);
     try ctx.buffer.print(
-        ctx.gpa,
+        ok.gpa,
         "%\"[]\" {{ ptr @.s{d}, i64 {d} }}",
         .{ info.tmp, info.len },
     );
     return .{ .slice = .{
-        .typ = try ctx.typ_memo.box(.{ .prime = .u8 }, ctx.gpa, ctx.arena),
+        .typ = try ok.typ_memo.box(.{ .prime = .u8 }),
         .sized = true,
         .mutable = false,
     } };
 }
 
-pub fn check(ctx: Check) main.Error!Expr.Info {
-    const ptr = try ctx.typ_memo.box(.{ .prime = .u8 }, ctx.gpa, ctx.arena);
+pub fn check() Error!Expr.Info {
+    const ptr = try ok.typ_memo.box(.{ .prime = .u8 });
     return .{
         .typ = .{ .slice = .{
             .typ = ptr,

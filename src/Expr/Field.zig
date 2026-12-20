@@ -8,7 +8,8 @@ const Expr = @import("../Expr.zig");
 const Failer = @import("../Failer.zig");
 const Item = @import("../Item.zig");
 const Location = @import("../Location.zig");
-const main = @import("../main.zig");
+const ok = @import("../ok.zig");
+const Error = ok.Error;
 const Parse = @import("../Parse.zig");
 const Typ = @import("../typ.zig").Typ;
 const TypDecl = @import("../TypDecl.zig");
@@ -68,7 +69,7 @@ pub fn check(
     location: Location,
     hint_mutable: bool,
     ctx: Check,
-) main.Error!Expr.Info {
+) Error!Expr.Info {
     var info = try self.expr.check(.{ .mutable = hint_mutable }, ctx);
     const err = Expr.Info{
         .typ = .err,
@@ -112,15 +113,12 @@ pub fn check(
         return err;
     };
     fiel.used = true;
-    var resolve_map = StringHashMap(Typ).empty;
-    defer resolve_map.deinit(ctx.gpa);
+    var map = StringHashMap(Typ).empty;
+    defer map.deinit(ok.gpa);
     for (struc.generics, name.generics) |generic, typ| {
-        try resolve_map.put(ctx.gpa, generic.b, typ);
+        try map.put(ok.gpa, generic.b, typ);
     }
-    return .{
-        .typ = try fiel.typ.resolve(ctx.typResolve(resolve_map)),
-        .mutable = info.mutable,
-    };
+    return .{ .typ = try fiel.typ.resolve(map), .mutable = info.mutable };
 }
 
 fn checkForSlice(

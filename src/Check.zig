@@ -2,21 +2,17 @@ const std = @import("std");
 const Deque = std.Deque;
 const ArrayList = std.ArrayList;
 const StringHashMap = std.StringHashMapUnmanaged;
-const Io = std.Io;
 const Allocator = std.mem.Allocator;
-const ArenaAllocator = std.heap.ArenaAllocator;
 
 const Failer = @import("Failer.zig");
-const Item = @import("Item.zig");
+const Header = @import("Header.zig");
 const Memo = @import("memo.zig").Memo;
 const Program = @import("Program.zig");
 const Scope = @import("Scope.zig");
 const Stmt = @import("Stmt.zig");
 const Typ = @import("typ.zig").Typ;
 
-io: Io,
-gpa: Allocator,
-arena: *ArenaAllocator,
+const Check = @This();
 program: *Program,
 root: []const u8,
 mod_id: usize,
@@ -24,7 +20,7 @@ loops_nested: u16 = 0,
 scope: ?*Scope = null,
 s: *State, // zlinter-disable-current-line field_naming
 typ_memo: *Memo(Typ),
-header: *const Item.Fun.Header = undefined,
+header: *const Header = undefined,
 
 pub const State = struct {
     failer: Failer = .{},
@@ -40,9 +36,7 @@ pub const State = struct {
     }
 };
 
-const Check = @This();
-
-pub fn inFun(self: Check, header: *const Item.Fun.Header) Check {
+pub fn inFun(self: Check, header: *const Header) Check {
     var res = self;
     res.header = header;
     return res;
@@ -52,18 +46,6 @@ pub fn inLoop(self: Check) Check {
     var res = self;
     res.loops_nested += 1;
     return res;
-}
-
-pub fn typResolve(self: Check, map: StringHashMap(Typ)) Typ.Resolve {
-    return .{ .gpa = self.gpa, .arena = self.arena, .typ_memo = self.typ_memo, .map = map };
-}
-
-pub fn typUpdate(self: Check) Typ.Update {
-    return .{
-        .gpa = self.gpa,
-        .arena = self.arena,
-        .typ_memo = self.typ_memo,
-    };
 }
 
 pub fn inModNamed(self: Check, name: []const u8) Check {

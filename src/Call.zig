@@ -8,13 +8,14 @@ const Codegen = @import("Codegen.zig");
 const Expr = @import("Expr.zig");
 const Item = @import("Item.zig");
 const Location = @import("Location.zig");
-const main = @import("main.zig");
+const ok = @import("ok.zig");
+const Error = ok.Error;
 const Name = @import("Name.zig");
 const Parse = @import("Parse.zig");
-const parseName = Parse.parseName;
 const Typ = @import("typ.zig").Typ;
 const Val = @import("val.zig").Val;
 
+const Call = @This();
 args: []Expr,
 context: Context,
 
@@ -22,7 +23,7 @@ pub const Simple = struct {
     expr: Expr,
     call: Call,
 
-    pub fn check(self: *Simple, hint: Typ, ctx: Check) main.Error!Expr.Info {
+    pub fn check(self: *Simple, hint: Typ, ctx: Check) Error!Expr.Info {
         const callee = try self.expr.check(.{}, ctx);
         return self.call.apply(null, callee.typ).check(hint, self.expr.location, ctx);
     }
@@ -69,7 +70,7 @@ pub const Applied = struct {
         hint: Typ,
         location: Location,
         ctx: Check,
-    ) main.Error!Expr.Info {
+    ) Error!Expr.Info {
         const fun = self.callee.getFun(location, &ctx.s.failer) orelse
             return self.b.checkBad(ctx);
         // to propagate hint to generics
@@ -80,12 +81,12 @@ pub const Applied = struct {
             var fstyp = first.info.typ;
             if (fun.params[0] == .ptr and first.info.typ != .ptr) {
                 fstyp = .{ .ptr = .{
-                    .typ = try ctx.typ_memo.box(first.info.typ, ctx.gpa, ctx.arena),
+                    .typ = try ok.typ_memo.box(first.info.typ),
                     .mutable = first.info.mutable,
                 } };
                 if (first.info.mutable) {
                     try first.expr.markMutable(ctx);
-                    const ptr = try ctx.arena.allocator().create(Expr.Ptr);
+                    const ptr = try ok.arena.allocator().create(Expr.Ptr);
                     ptr.* = .{ .expr = first.expr.* };
                     first.expr.kind = .{ .ptr = ptr };
                 }
@@ -104,7 +105,7 @@ pub const Applied = struct {
             _ = info.typ.unify(param, arg.location, &ctx.s.failer);
         }
         var defined = StringHashMap(Location).empty;
-        defer defined.deinit(ctx.gpa);
+        defer defined.deinit(ok.gpa);
         for (self.b.context.fields) |*field| {
             for (fun.context) |expected| {
                 if (mem.eql(u8, field.name.b, expected.name.b)) {
@@ -112,7 +113,7 @@ pub const Applied = struct {
                     _ = info.typ.unify(expected.typ, field.expr.location, &ctx.s.failer);
                     if (defined.get(expected.name.b)) |prev| {
                         ctx.s.failer.alreadyDeclared(field.name, prev);
-                    } else try defined.put(ctx.gpa, field.name.b, field.name.loc);
+                    } else try defined.put(ok.gpa, field.name.b, field.name.loc);
                     break;
                 }
             } else {
@@ -139,14 +140,17 @@ pub const Applied = struct {
     }
 };
 
-const Call = @This();
+const Located = struct {
+    loc: Location,
+    b: Call,
+};
 
 pub fn parsePostfix(ctx: Parse) Parse.Error!Expr.Postfix {
     const call = try Call.parse(ctx);
-    return .{ .kind = .{ .call = call }, .location = ctx.s.tmp_location };
+    return .{ .kind = .{ .call = call.b }, .location = call.loc };
 }
 
-pub fn parse(ctx: Parse) Parse.Error!Call {
+pub fn parse(ctx: Parse) Parse.Error!Located {
     try Parse.expect(.parl, .quiet, ctx);
     const args = try Parse.sepCollect(Expr.parse, .{.loud}, ctx);
     const location = Location.get(ctx);
@@ -155,11 +159,7 @@ pub fn parse(ctx: Parse) Parse.Error!Call {
     try Parse.expect(.parr, endmode, ctx);
     const context = try Parse.maybe(Context.parse, .{}, ctx) orelse
         Context{ .fields = &.{} };
-    ctx.s.tmp_location = location;
-    return .{
-        .args = args,
-        .context = context,
-    };
+    return .{ .loc = location, .b = .{ .args = args, .context = context } };
 }
 
 pub fn apply(self: Call, caller: ?Expr.Checked, callee: Typ) Applied {
@@ -176,13 +176,13 @@ pub fn gen(
     first: ?Val.Typed,
     ctx: *Codegen,
 ) Codegen.Error!Val.Typed {
-    var arg_typ_vals = try ctx.gpa.alloc(
+    var arg_typ_vals = try ok.gpa.alloc(
         Val.Typed,
         self.args.len +
             callee.typ.fun.context.len +
             @intFromBool(first != null),
     );
-    defer ctx.gpa.free(arg_typ_vals);
+    defer ok.gpa.free(arg_typ_vals);
     var arg_typ_vals_to_fill = arg_typ_vals;
     var params = callee.typ.fun.params;
     if (first) |val| {
@@ -215,28 +215,28 @@ pub fn gen(
     }
     const ret_tmp = ctx.counter.next();
     if (callee.typ.fun.ret_typ.isVoid() or callee.typ.fun.ret_typ.* == .never) {
-        try ctx.buffer.print(ctx.gpa, "\n  ", .{});
+        try ctx.buffer.print(ok.gpa, "\n  ", .{});
     } else {
-        try ctx.buffer.print(ctx.gpa, "\n  %t{} = ", .{ret_tmp});
+        try ctx.buffer.print(ok.gpa, "\n  %t{} = ", .{ret_tmp});
     }
-    try ctx.buffer.print(ctx.gpa, "call {f} {f} (", .{
+    try ctx.buffer.print(ok.gpa, "call {f} {f} (", .{
         Typ.LLPrinter{ .typ = callee.typ.fun.ret_typ.* },
         callee.b,
     });
     if (arg_typ_vals.len != 0) {
-        try ctx.buffer.print(ctx.gpa, "{f}", .{arg_typ_vals[0]});
+        try ctx.buffer.print(ok.gpa, "{f}", .{arg_typ_vals[0]});
         for (arg_typ_vals[1..]) |val| {
-            try ctx.buffer.print(ctx.gpa, ", {f}", .{val});
+            try ctx.buffer.print(ok.gpa, ", {f}", .{val});
         }
     }
-    try ctx.buffer.print(ctx.gpa, ")", .{});
+    try ctx.buffer.print(ok.gpa, ")", .{});
     return .{
         .typ = callee.typ.fun.ret_typ.*,
         .b = .{ .tmp = ret_tmp },
     };
 }
 
-pub fn checkBad(self: Call, ctx: Check) main.Error!Expr.Info {
+pub fn checkBad(self: Call, ctx: Check) Error!Expr.Info {
     for (self.args) |*expr| _ = try expr.check(.{}, ctx);
     return .{ .typ = .err, .mutable = false };
 }

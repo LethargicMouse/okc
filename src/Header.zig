@@ -1,14 +1,13 @@
 const std = @import("std");
 
-const Check = @import("../../Check.zig");
-const Item = @import("../../Item.zig");
-const Location = @import("../../Location.zig");
-const main = @import("../../main.zig");
-const Name = @import("../../Name.zig");
-const Parse = @import("../../Parse.zig");
-const parseName = Parse.parseName;
-const Scope = @import("../../Scope.zig");
-const Typ = @import("../../typ.zig").Typ;
+const Check = @import("Check.zig");
+const Item = @import("Item.zig");
+const ok = @import("ok.zig");
+const Error = ok.Error;
+const Name = @import("Name.zig");
+const Parse = @import("Parse.zig");
+const Scope = @import("Scope.zig");
+const Typ = @import("typ.zig").Typ;
 
 const Header = @This();
 generics: []const Name,
@@ -55,8 +54,8 @@ pub fn parseContext(ctx: Parse) Parse.Error![]Item.Fun.Param {
     return params;
 }
 
-pub fn makeInfo(self: *Header, ctx: Check) main.Error!Info {
-    var scope = Scope.init(ctx.gpa, ctx.scope);
+pub fn makeInfo(self: *Header, ctx: Check) Error!Info {
+    var scope = Scope.init(ctx.scope);
     defer scope.deinit(ctx);
     // for typ `vars` functionality
     try Item.regGenerics(self.generics, null, ctx.inScope(&scope));
@@ -67,7 +66,7 @@ pub fn makeInfo(self: *Header, ctx: Check) main.Error!Info {
         param.typ = try param.typ.check(ctx.inScope(&scope));
     }
     self.ret_typ = try self.ret_typ.check(ctx.inScope(&scope));
-    var generics_usage: std.bit_set.Dynamic = try .initEmpty(ctx.gpa, self.generics.len);
+    var generics_usage: std.bit_set.Dynamic = try .initEmpty(ok.gpa, self.generics.len);
     for (self.generics, 0..) |generic, i| {
         const item = try Item.Info.getNamed(generic.b, ctx.inScope(&scope));
         generics_usage.setValue(i, item.?.used);

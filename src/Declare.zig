@@ -6,12 +6,10 @@ const Expr = @import("Expr.zig");
 const fail = @import("fail.zig");
 const Item = @import("Item.zig");
 const Location = @import("Location.zig");
-const main = @import("main.zig");
-const Error = main.Error;
-const Module = @import("Module.zig");
+const ok = @import("ok.zig");
+const Error = ok.Error;
 const Name = @import("Name.zig");
 const Parse = @import("Parse.zig");
-const parseName = Parse.parseName;
 const Stmt = @import("Stmt.zig");
 const Typ = @import("typ.zig").Typ;
 

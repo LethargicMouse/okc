@@ -1,15 +1,16 @@
-const Codegen = @import("../../Codegen.zig");
-const Parse = @import("../../Parse.zig");
-const Typ = @import("../../typ.zig").Typ;
-const Item = @import("../../Item.zig");
+const Codegen = @import("Codegen.zig");
+const Header = @import("Header.zig");
+const Item = @import("Item.zig");
+const Parse = @import("Parse.zig");
+const Typ = @import("typ.zig").Typ;
 
-header: Item.Fun.Header,
+header: Header,
 
 pub fn parseItem(ctx: Parse) Parse.Error!Item {
     var public = false;
     if (try Parse.maybe(Parse.expect, .{ .pubb, .quiet }, ctx) != null) public = true;
     try Parse.expect(.ext, .quiet, ctx);
-    const header = try Item.Fun.Header.parse(.loud, ctx);
+    const header = try Header.parse(.loud, ctx);
     try Parse.expect(.semi, .loud, ctx);
     return .{
         .name = header.name,

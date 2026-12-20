@@ -1,6 +1,6 @@
-const Check = @import("../Check.zig");
 const Expr = @import("../Expr.zig");
-const main = @import("../main.zig");
+const ok = @import("../ok.zig");
+const Error = ok.Error;
 const Typ = @import("../typ.zig").Typ;
 const Val = @import("../val.zig").Val;
 
@@ -12,8 +12,8 @@ pub fn gen(self: Undef) Val.Typed {
     return .{ .typ = self.typ, .b = .undef };
 }
 
-pub fn check(self: *Undef, hint: Typ, ctx: Check) main.Error!Expr.Info {
-    self.typ = try hint.solve(ctx.typUpdate());
+pub fn check(self: *Undef, hint: Typ) Error!Expr.Info {
+    self.typ = try hint.solve();
     return .{
         .typ = self.typ,
         .mutable = false,

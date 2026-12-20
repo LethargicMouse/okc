@@ -7,15 +7,15 @@ const Codegen = @import("../Codegen.zig");
 const Declare = @import("../Declare.zig");
 const Item = @import("../Item.zig");
 const Location = @import("../Location.zig");
-const main = @import("../main.zig");
+const ok = @import("../ok.zig");
+const Error = ok.Error;
 const Module = @import("../Module.zig");
 const Parse = @import("../Parse.zig");
 const Scope = @import("../Scope.zig");
 const Stmt = @import("../Stmt.zig");
 const Typ = @import("../typ.zig").Typ;
 const Val = @import("../val.zig").Val;
-pub const Extern = @import("Fun/Extern.zig");
-pub const Header = @import("Fun/Header.zig");
+const Header = @import("../Header.zig");
 pub const Param = @import("Fun/Param.zig");
 
 header: Header,
@@ -47,36 +47,36 @@ pub fn gen(
     log.debug("gen fun {f} : {f}", .{ name, fun_typ });
     ctx.header = self.header;
     try ctx.extra_buffer.print(
-        ctx.gpa,
+        ok.gpa,
         "\ndefine {f} @\"{f}\"(",
         .{ Typ.LLPrinter{ .typ = fun_typ.ret_typ.* }, name },
     );
-    var param_typ_vals = try ctx.gpa.alloc(
+    var param_typ_vals = try ok.gpa.alloc(
         Val.Typed,
         self.header.params.len + self.header.context.len,
     );
-    defer ctx.gpa.free(param_typ_vals);
+    defer ok.gpa.free(param_typ_vals);
     if (self.header.params.len != 0) {
         param_typ_vals[0] = try Param.gen(fun_typ.params[0], ctx);
         for (param_typ_vals[1..fun_typ.params.len], fun_typ.params[1..]) |*target, param_typ| {
-            try ctx.extra_buffer.appendSlice(ctx.gpa, ", ");
+            try ctx.extra_buffer.appendSlice(ok.gpa, ", ");
             target.* = try Param.gen(param_typ, ctx);
         }
     }
     if (self.header.context.len != 0) {
         if (self.header.params.len != 0) {
-            try ctx.extra_buffer.appendSlice(ctx.gpa, ", ");
+            try ctx.extra_buffer.appendSlice(ok.gpa, ", ");
         }
         param_typ_vals[self.header.params.len] = try Param.gen(fun_typ.context[0].typ, ctx);
         for (
             param_typ_vals[self.header.params.len + 1 ..],
             fun_typ.context[1..],
         ) |*target, param| {
-            try ctx.extra_buffer.appendSlice(ctx.gpa, ", ");
+            try ctx.extra_buffer.appendSlice(ok.gpa, ", ");
             target.* = try Param.gen(param.typ, ctx);
         }
     }
-    try ctx.extra_buffer.print(ctx.gpa,
+    try ctx.extra_buffer.print(ok.gpa,
         \\) {{
         \\entry:
     , .{});
@@ -85,14 +85,14 @@ pub fn gen(
         self.header.params,
     ) |typ_val, param| {
         const vari = try typ_val.toStack(ctx);
-        try ctx.vars.put(ctx.gpa, param.name.b, vari);
+        try ctx.vars.put(ok.gpa, param.name.b, vari);
     }
     for (
         param_typ_vals[self.header.params.len..],
         self.header.context,
     ) |typ_val, param| {
         const vari = try typ_val.toStack(ctx);
-        try ctx.vars.put(ctx.gpa, param.name.b, vari);
+        try ctx.vars.put(ok.gpa, param.name.b, vari);
     }
     try self.body.gen(ctx);
     if (self.header.ret_typ.isVoid()) {
@@ -112,9 +112,9 @@ pub fn check(
     location: Location,
     generics_usage: std.bit_set.Dynamic,
     ctx: Check,
-) main.Error!void {
+) Error!void {
     log.debug("check fun in {f}\n", .{location});
-    var scope = Scope.init(ctx.gpa, ctx.scope);
+    var scope = Scope.init(ctx.scope);
     defer scope.deinit(ctx);
     try Item.regGenerics(self.header.generics, generics_usage, ctx.inScope(&scope));
     for (self.header.params) |param| {
@@ -171,7 +171,7 @@ pub const GenReq = struct {
         }
         const glen = fun.header.generics.len;
         for (fun.header.generics, req.name.generics[0..glen]) |generic, typ| {
-            try ctx.resolve_map.put(ctx.gpa, generic.b, typ);
+            try ctx.resolve_map.put(ok.gpa, generic.b, typ);
         }
         try fun.gen(req.name, req.fun, ctx);
     }

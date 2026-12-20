@@ -1,15 +1,16 @@
 const std = @import("std");
 const log = std.log;
 const Allocator = std.mem.Allocator;
-const StringHashMap = std.StringHashMap;
+const StringHashMap = std.StringHashMapUnmanaged;
 const debug = std.debug;
 
 const Check = @import("Check.zig");
 const fail = @import("fail.zig");
 const Item = @import("Item.zig");
+const ok = @import("ok.zig");
 
 parent: ?*Scope,
-map: StringHashMap(Item.Info),
+map: StringHashMap(Item.Info) = .empty,
 
 const Scope = @This();
 
@@ -17,9 +18,9 @@ pub fn debugId(self: ?*const Scope) u16 {
     return if (self) |scope| @intCast(@intFromPtr(scope) & 0xffff) else 0;
 }
 
-pub fn init(gpa: Allocator, parent: ?*Scope) Scope {
+pub fn init(parent: ?*Scope) Scope {
     log.debug("new scope with parent {x}", .{debugId(parent)});
-    return .{ .map = .init(gpa), .parent = parent };
+    return .{ .parent = parent };
 }
 
 pub fn newLayer(self: *Scope, gpa: Allocator) Allocator.Error!void {
@@ -31,7 +32,7 @@ pub fn deinit(self: *Scope, ctx: Check) void {
     while (iter.next()) |item| {
         item.checkUsage(ctx);
     }
-    self.map.deinit();
+    self.map.deinit(ok.gpa);
     self.* = undefined;
 }
 

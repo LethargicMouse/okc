@@ -1,12 +1,13 @@
 const Check = @import("../Check.zig");
 const Location = @import("../Location.zig");
-const main = @import("../main.zig");
+const ok = @import("../ok.zig");
+const Error = ok.Error;
 const Parse = @import("../Parse.zig");
 const Stmt = @import("../Stmt.zig");
 
 inner: *Stmt,
 
-pub fn check(self: @This(), ctx: Check) main.Error!void {
+pub fn check(self: @This(), ctx: Check) Error!void {
     const cflow = try self.inner.check(ctx);
     switch (cflow) {
         .cont => {},
@@ -24,7 +25,7 @@ pub fn parseStmt(ctx: Parse) Parse.Error!Stmt {
     const location = Location.get(ctx);
     try Parse.expect(.deferr, .quiet, ctx);
     const inner = try Stmt.parse(ctx);
-    const ptr = try ctx.arena.allocator().create(Stmt);
+    const ptr = try ok.arena.allocator().create(Stmt);
     ptr.* = inner;
     return .{ .location = location, .kind = .{ .deferr = .{ .inner = ptr } } };
 }

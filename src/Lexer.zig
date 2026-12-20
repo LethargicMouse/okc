@@ -2,7 +2,8 @@ const std = @import("std");
 
 const Lexeme = @import("lexeme.zig").Lexeme;
 const Location = @import("Location.zig");
-const main = @import("main.zig");
+const ok = @import("ok.zig");
+const Error = ok.Error;
 const Pos = @import("Pos.zig");
 const Source = @import("Source.zig");
 
@@ -12,7 +13,7 @@ cursor: usize = 0,
 
 const Lexer = @This();
 
-pub fn init(gpa: std.mem.Allocator, source: Source) main.Error!Lexer {
+pub fn init(gpa: std.mem.Allocator, source: Source) Error!Lexer {
     const poses = try Pos.makePoses(gpa, source.code);
     return .{
         .source = source,
@@ -20,7 +21,7 @@ pub fn init(gpa: std.mem.Allocator, source: Source) main.Error!Lexer {
     };
 }
 
-pub fn lex(self: *Lexer, gpa: std.mem.Allocator) main.Error![]const Token {
+pub fn lex(self: *Lexer, gpa: std.mem.Allocator) Error![]const Token {
     defer self.deinit(gpa);
     var vec = std.ArrayList(Token).empty;
     errdefer vec.deinit(gpa);

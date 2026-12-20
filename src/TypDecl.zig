@@ -10,11 +10,11 @@ const Expr = @import("Expr.zig");
 const Item = @import("Item.zig");
 const Layout = @import("Layout.zig");
 const Location = @import("Location.zig");
-const main = @import("main.zig");
 const Module = @import("Module.zig");
 const Name = @import("Name.zig");
+const ok = @import("ok.zig");
+const Error = ok.Error;
 const Parse = @import("Parse.zig");
-const parseName = Parse.parseName;
 const Scope = @import("Scope.zig");
 const Stmt = @import("Stmt.zig");
 const Typ = @import("typ.zig").Typ;
@@ -28,7 +28,7 @@ variants: []const Name,
 
 pub const Variant = struct { used: bool = false, loc: Location };
 
-pub fn checkTyped(typ: Typ.Name.Located, ctx: Check) main.Error!?Typ {
+pub fn checkTyped(typ: Typ.Name.Located, ctx: Check) Error!?Typ {
     log.debug("TypDecl.checkTyped {f}", .{typ.bare});
     const name = if (mem.eql(u8, typ.bare.name, "Self"))
         Module.getName(ctx)
@@ -129,60 +129,60 @@ pub fn gen(self: TypDecl, name: Typ.Name, ctx: *Codegen) Codegen.Error!void {
         return;
     }
     var buffer: ArrayList(u8) = .empty;
-    defer buffer.deinit(ctx.gpa);
+    defer buffer.deinit(ok.gpa);
     var fields = StringHashMap(Field.GenInfo).empty;
-    errdefer fields.deinit(ctx.gpa);
+    errdefer fields.deinit(ok.gpa);
     var variants = StringHashMap(usize).empty;
-    errdefer variants.deinit(ctx.gpa);
+    errdefer variants.deinit(ok.gpa);
     var default_fields_vec = ArrayList(Field.DefaultedGenInfo).empty;
-    errdefer default_fields_vec.deinit(ctx.gpa);
-    var resolve_map = StringHashMap(Typ).empty;
-    defer resolve_map.deinit(ctx.gpa);
+    errdefer default_fields_vec.deinit(ok.gpa);
+    var map = StringHashMap(Typ).empty;
+    defer map.deinit(ok.gpa);
     for (self.generics, name.generics) |generic, g_typ| {
-        try resolve_map.put(ctx.gpa, generic.b, g_typ);
+        try map.put(ok.gpa, generic.b, g_typ);
     }
     var struct_layout = Layout{ .size = 0, .alig = 1 };
-    const field_typs = try ctx.gpa.alloc(Typ, self.fields.len + @intFromBool(self.variants.len != 0));
-    defer ctx.gpa.free(field_typs);
+    const field_typs = try ok.gpa.alloc(Typ, self.fields.len + @intFromBool(self.variants.len != 0));
+    defer ok.gpa.free(field_typs);
     var field_typs_to_init = field_typs;
     if (self.variants.len != 0) {
         field_typs[0] = .{ .prime = .u32 };
         field_typs_to_init = field_typs[1..];
         for (self.variants, 0..) |variant, i| {
-            try variants.put(ctx.gpa, variant.b, i);
+            try variants.put(ok.gpa, variant.b, i);
         }
     }
     for (field_typs_to_init, self.fields, 0..) |*f_typ, field, i| {
-        f_typ.* = try field.typ.resolve(ctx.typResolve(resolve_map));
+        f_typ.* = try field.typ.resolve(map);
         const layout = try f_typ.getLayout(ctx);
         struct_layout.add(layout);
-        try fields.put(ctx.gpa, field.name.b, .{ .typ = f_typ.*, .index = i });
+        try fields.put(ok.gpa, field.name.b, .{ .typ = f_typ.*, .index = i });
         if (field.default) |expr| {
-            try default_fields_vec.append(ctx.gpa, .{
+            try default_fields_vec.append(ok.gpa, .{
                 .expr = expr,
                 .typ = f_typ.*,
                 .index = i,
             });
         }
     }
-    try buffer.print(ctx.gpa, "\n%\"{f}\" = type {{", .{name});
+    try buffer.print(ok.gpa, "\n%\"{f}\" = type {{", .{name});
     if (field_typs.len != 0) {
-        try buffer.print(ctx.gpa, "\n  {f}", .{Typ.LLPrinter{ .typ = field_typs[0] }});
+        try buffer.print(ok.gpa, "\n  {f}", .{Typ.LLPrinter{ .typ = field_typs[0] }});
         for (field_typs[1..]) |f_typ| {
-            try buffer.print(ctx.gpa, ",\n  {f}", .{Typ.LLPrinter{ .typ = f_typ }});
+            try buffer.print(ok.gpa, ",\n  {f}", .{Typ.LLPrinter{ .typ = f_typ }});
         }
     }
     try ctx.writer.interface.print("{s}\n}}", .{buffer.items});
     try ctx.typ_decls.put(name, .{
         .fields = fields,
         .variants = variants,
-        .default_fields = try default_fields_vec.toOwnedSlice(ctx.gpa),
+        .default_fields = try default_fields_vec.toOwnedSlice(ok.gpa),
         .layout = struct_layout,
     });
 }
 
-pub fn makeInfo(self: TypDecl, public: bool, ctx: Check) main.Error!Info {
-    var scope = Scope.init(ctx.gpa, ctx.scope);
+pub fn makeInfo(self: TypDecl, public: bool, ctx: Check) Error!Info {
+    var scope = Scope.init(ctx.scope);
     defer scope.deinit(ctx);
     try Item.regGenerics(self.generics, null, ctx.inScope(&scope));
     var res = Info{ .generics = self.generics };
@@ -198,7 +198,7 @@ pub fn makeInfo(self: TypDecl, public: bool, ctx: Check) main.Error!Info {
             ctx.s.failer.alreadyDeclared(field.name, prev.location);
             continue;
         }
-        try res.fields.put(ctx.gpa, field.name.b, .{
+        try res.fields.put(ok.gpa, field.name.b, .{
             .location = field.name.loc,
             .typ = field.typ,
             .defaulted = defaulted,
@@ -210,7 +210,7 @@ pub fn makeInfo(self: TypDecl, public: bool, ctx: Check) main.Error!Info {
             ctx.s.failer.alreadyDeclared(variant, prev.loc);
             continue;
         }
-        try res.variants.put(ctx.gpa, variant.b, .{ .loc = variant.loc });
+        try res.variants.put(ok.gpa, variant.b, .{ .loc = variant.loc });
     }
     return res;
 }

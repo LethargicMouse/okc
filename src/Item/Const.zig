@@ -4,9 +4,9 @@ const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
 const Declare = @import("../Declare.zig");
 const Item = @import("../Item.zig");
-const main = @import("../main.zig");
+const ok = @import("../ok.zig");
+const Error = ok.Error;
 const Parse = @import("../Parse.zig");
-const Stmt = @import("../Stmt.zig");
 
 declare: Declare,
 
@@ -40,7 +40,7 @@ pub fn genNamed(name: []const u8, ctx: *Codegen) Codegen.Error!void {
     try ctx.writer.interface.writeAll(ctx.buffer.items);
 }
 
-pub fn reg(self: *@This(), ctx: Check) main.Error!Declare.Info {
+pub fn reg(self: *@This(), ctx: Check) Error!Declare.Info {
     const hint_typ = if (self.declare.typ) |typ| typ else .any;
     const typ = try self.declare.expr.checkConst(.{ .typ = hint_typ }, ctx);
     if (self.declare.typ) |typ_decl| {

@@ -1,7 +1,8 @@
 const std = @import("std");
 
 const Location = @import("Location.zig");
-const main = @import("main.zig");
+const ok = @import("ok.zig");
+const Error = ok.Error;
 
 code: []const u8,
 name: []const u8,
@@ -9,14 +10,9 @@ lines: []const []const u8,
 
 const Source = @This();
 
-pub fn read(
-    io: std.Io,
-    gpa: std.mem.Allocator,
-    arena: *std.heap.ArenaAllocator,
-    path: []const u8,
-    maybe_location: ?Location,
-) main.Error!Source {
-    const code = std.Io.Dir.cwd().readFileAlloc(io, path, arena.allocator(), .unlimited) catch {
+pub fn read(path: []const u8, maybe_location: ?Location) Error!Source {
+    const code = std.Io.Dir.cwd()
+        .readFileAlloc(ok.io, path, ok.arena.allocator(), .unlimited) catch {
         if (maybe_location) |location| {
             std.log.err("{f}\n     failed to read `{s}`", .{ location, path });
         } else {
@@ -25,12 +21,12 @@ pub fn read(
         return error.Handled;
     };
     var vec = std.ArrayList([]const u8).empty;
-    defer vec.deinit(gpa);
+    defer vec.deinit(ok.gpa);
     var iter = std.mem.splitAny(u8, code, "\r\n");
     while (iter.next()) |line| {
-        try vec.append(gpa, line);
+        try vec.append(ok.gpa, line);
     }
-    const lines = try arena.allocator().dupe([]const u8, vec.items);
+    const lines = try ok.arena.allocator().dupe([]const u8, vec.items);
     return .{
         .code = code,
         .name = path,

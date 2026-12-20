@@ -1,9 +1,7 @@
-const std = @import("std");
-const ArrayList = std.ArrayList;
-
 const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
-const main = @import("main.zig");
+const ok = @import("ok.zig");
+const Error = ok.Error;
 const Parse = @import("Parse.zig");
 const Scope = @import("Scope.zig");
 const Stmt = @import("Stmt.zig");
@@ -30,7 +28,7 @@ pub fn gen(self: Block, ctx: *Codegen) Codegen.Error!void {
     }
 }
 
-pub fn checkLoop(self: Block, ctx: Check) main.Error!Stmt.ControlFlow {
+pub fn checkLoop(self: Block, ctx: Check) Error!Stmt.ControlFlow {
     const res = try self.check(ctx.inLoop());
     switch (res) {
         .brek, .cont => return .cont,
@@ -38,9 +36,9 @@ pub fn checkLoop(self: Block, ctx: Check) main.Error!Stmt.ControlFlow {
     }
 }
 
-pub fn check(self: Block, ctx: Check) main.Error!Stmt.ControlFlow {
+pub fn check(self: Block, ctx: Check) Error!Stmt.ControlFlow {
     var res: Stmt.ControlFlow = .cont;
-    var scope = Scope.init(ctx.gpa, ctx.scope);
+    var scope = Scope.init(ctx.scope);
     defer scope.deinit(ctx);
     for (self.stmts, 0..) |*stmt, i| {
         const control_flow = try stmt.check(ctx.inScope(&scope));

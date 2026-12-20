@@ -1,7 +1,6 @@
 const std = @import("std");
 
 const Codegen = @import("../Codegen.zig");
-const Item = @import("../Item.zig");
 const Typ = @import("../typ.zig").Typ;
 const TypDecl = @import("../TypDecl.zig");
 const Val = @import("../val.zig").Val;

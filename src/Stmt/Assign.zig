@@ -1,8 +1,8 @@
 const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
 const Expr = @import("../Expr.zig");
-const main = @import("../main.zig");
-const Error = main.Error;
+const ok = @import("../ok.zig");
+const Error = ok.Error;
 const Parse = @import("../Parse.zig");
 const Stmt = @import("../Stmt.zig");
 

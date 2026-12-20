@@ -5,7 +5,8 @@ const Codegen = @import("Codegen.zig");
 const Expr = @import("Expr.zig");
 const Failer = @import("Failer.zig");
 const Location = @import("Location.zig");
-const main = @import("main.zig");
+const ok = @import("ok.zig");
+const Error = ok.Error;
 const Parse = @import("Parse.zig");
 const Typ = @import("typ.zig").Typ;
 const Val = @import("val.zig").Val;
@@ -96,7 +97,7 @@ pub fn gen(self: Subscript, ctx: *Codegen) Codegen.Error!Val.Typed {
     return ref.loadTypVal(ctx);
 }
 
-pub fn check(self: *Subscript, location: Location, ctx: Check) main.Error!Expr.Info {
+pub fn check(self: *Subscript, location: Location, ctx: Check) Error!Expr.Info {
     const info = try self.expr.check(.{}, ctx);
     const index = try self.index.check(.{}, ctx);
     const expected: Typ = switch (info.typ.normalise()) {

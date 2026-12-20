@@ -30,8 +30,6 @@ pub const Lexeme = union(enum) {
     invalid,
     invalid_char,
     les,
-    varr,
-    val,
     minus,
     mor,
     moreq,
@@ -60,6 +58,8 @@ pub const Lexeme = union(enum) {
     undef,
     unre,
     use,
+    val,
+    varr,
     wild,
 
     pub fn describe(lexeme: @typeInfo(Lexeme).@"union".tag_type.?) []const u8 {

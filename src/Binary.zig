@@ -5,7 +5,8 @@ const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
 const Expr = @import("Expr.zig");
 const Lexeme = @import("lexeme.zig").Lexeme;
-const main = @import("main.zig");
+const ok = @import("ok.zig");
+const Error = ok.Error;
 const Parse = @import("Parse.zig");
 const Typ = @import("typ.zig").Typ;
 const Val = @import("val.zig").Val;
@@ -32,7 +33,7 @@ pub const Postfix = struct {
 
 const Binary = @This();
 
-pub fn check(self: *Binary, ctx: Check) main.Error!Expr.Info {
+pub fn check(self: *Binary, ctx: Check) Error!Expr.Info {
     var left = try self.left.check(.{}, ctx);
     if (self.kind.getClass() == .arith and !left.typ.isNumber()) {
         ctx.s.failer.wrongTyp(self.left.location, .int, left.typ);

@@ -3,14 +3,15 @@ const bit_set = std.bit_set;
 const log = std.log;
 
 const Check = @import("Check.zig");
+const Extern = @import("Extern.zig");
 pub const Const = @import("Item/Const.zig");
 pub const Fun = @import("Item/Fun.zig");
 pub const Info = @import("Item/Info.zig");
 pub const TypAlias = @import("Item/TypAlias.zig");
-const Location = @import("Location.zig");
-const main = @import("main.zig");
 const Module = @import("Module.zig");
 const Name = @import("Name.zig");
+const ok = @import("ok.zig");
+const Error = ok.Error;
 const Parse = @import("Parse.zig");
 const parseName = Parse.parseName;
 const Scope = @import("Scope.zig");
@@ -53,7 +54,7 @@ pub fn parse(ctx: Parse) Parse.Error!Item {
     return Parse.either(.{
         Fun.parseItem,
         TypDecl.parseItem,
-        Fun.Extern.parseItem,
+        Extern.parseItem,
         Const.parseItem,
         TypAlias.parseItem,
         parseUse,
@@ -63,7 +64,7 @@ pub fn parse(ctx: Parse) Parse.Error!Item {
     };
 }
 
-pub fn makeInfo(self: *Item, ctx: Check) main.Error!Info {
+pub fn makeInfo(self: *Item, ctx: Check) Error!Info {
     log.debug(
         "Item.makeInfo `{s}` scope {x} mod {s}",
         .{ self.name.b, Scope.debugId(ctx.scope), Module.getName(ctx) },
@@ -88,7 +89,7 @@ pub fn makeInfo(self: *Item, ctx: Check) main.Error!Info {
     };
 }
 
-pub fn regGenerics(generics: []const Name, musage: ?bit_set.Dynamic, ctx: Check) main.Error!void {
+pub fn regGenerics(generics: []const Name, musage: ?bit_set.Dynamic, ctx: Check) Error!void {
     for (generics, 0..) |generic, i| {
         try Item.Info.reg(.{
             .name = generic,
@@ -103,7 +104,7 @@ pub fn regGenerics(generics: []const Name, musage: ?bit_set.Dynamic, ctx: Check)
     }
 }
 
-pub fn check(self: *Item, ctx: Check) main.Error!void {
+pub fn check(self: *Item, ctx: Check) Error!void {
     switch (self.kind) {
         .typ_alias, .constant, .typ_decl, .ext_fun, .use => {},
         .fun => |*fun| {
@@ -115,7 +116,7 @@ pub fn check(self: *Item, ctx: Check) main.Error!void {
 
 pub const Kind = union(enum) {
     constant: Const,
-    ext_fun: Item.Fun.Extern,
+    ext_fun: Extern,
     fun: Fun,
     typ_alias: TypAlias,
     typ_decl: TypDecl,

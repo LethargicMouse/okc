@@ -1,8 +1,9 @@
 const std = @import("std");
 const Writer = std.Io.Writer;
 
-const Typ = @import("typ.zig").Typ;
+const Array = @import("Array.zig");
 const Codegen = @import("Codegen.zig");
+const Typ = @import("typ.zig").Typ;
 
 pub const Val = union(enum) {
     global: Typ.Name,
@@ -15,7 +16,7 @@ pub const Val = union(enum) {
     pub const Ref = @import("val/Ref.zig");
     pub const Typed = @import("val/Typed.zig");
 
-    pub fn castArrayToSlice(val: Val, typ: Typ.Array, ctx: *Codegen) Codegen.Error!Val.Typed {
+    pub fn castArrayToSlice(val: Val, typ: Array.Typ, ctx: *Codegen) Codegen.Error!Val.Typed {
         std.log.debug("cast array ptr {f} to slice", .{typ});
         var res = Val.Typed{
             .typ = .{ .slice = .{

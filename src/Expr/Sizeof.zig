@@ -2,7 +2,8 @@ const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
 const Expr = @import("../Expr.zig");
 const Location = @import("../Location.zig");
-const main = @import("../main.zig");
+const ok = @import("../ok.zig");
+const Error = ok.Error;
 const Parse = @import("../Parse.zig");
 const Typ = @import("../typ.zig").Typ;
 const Val = @import("../val.zig").Val;
@@ -23,7 +24,7 @@ pub fn parseExpr(ctx: Parse) Parse.Error!Expr {
 }
 
 pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!Val.Typed {
-    const resolved = try self.typ.resolve(ctx.typResolve(ctx.resolve_map));
+    const resolved = try self.typ.resolve(ctx.resolve_map);
     const layout = try resolved.getLayout(ctx);
     return .{
         .typ = .{ .prime = .u64 },
@@ -31,7 +32,7 @@ pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!Val.Typed {
     };
 }
 
-pub fn check(self: *@This(), ctx: Check) main.Error!Expr.Info {
+pub fn check(self: *@This(), ctx: Check) Error!Expr.Info {
     self.typ = try self.typ.check(ctx);
     return .{
         .typ = .{ .prime = .u64 },

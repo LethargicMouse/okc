@@ -1,11 +1,12 @@
 const std = @import("std");
 
-const main = @import("main.zig");
+const ok = @import("ok.zig");
+const Error = ok.Error;
 
 line: u32,
 symbol: u32,
 
-pub fn makePoses(gpa: std.mem.Allocator, code: []const u8) main.Error![]const @This() {
+pub fn makePoses(gpa: std.mem.Allocator, code: []const u8) Error![]const @This() {
     var vec = try std.ArrayList(@This()).initCapacity(gpa, code.len + 1);
     var current = start;
     for (code) |c| {

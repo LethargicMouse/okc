@@ -9,7 +9,8 @@ const Expr = @import("Expr.zig");
 const FunPtr = @import("FunPtr.zig");
 const Item = @import("Item.zig");
 const Location = @import("Location.zig");
-const main = @import("main.zig");
+const ok = @import("ok.zig");
+const Error = ok.Error;
 const Module = @import("Module.zig");
 const Parse = @import("Parse.zig");
 const Scope = @import("Scope.zig");
@@ -37,7 +38,7 @@ pub const Access = enum {
 
 const Var = @This();
 
-pub fn markMutable(self: Var, ctx: Check) main.Error!void {
+pub fn markMutable(self: Var, ctx: Check) Error!void {
     log.debug("mark `{s}` as mutable", .{self.name});
     const item = try Item.Info.getNamed(self.name, ctx);
     item.?.kind.vari.mutated = true;
@@ -118,7 +119,7 @@ pub fn checkIn(
     location: Location,
     mutability: Mutability,
     ctx: Check,
-) main.Error!Expr.Info {
+) Error!Expr.Info {
     log.debug("check var `{s}` in type `{f}`", .{ self.name, typ });
     const name_typ = if (typ == .name) typ.name else {
         ctx.s.failer.noMember(location, self.name, typ);
@@ -147,7 +148,7 @@ pub fn check(
     mutability: Mutability,
     access: Access,
     ctx: Check,
-) main.Error!Expr.Info {
+) Error!Expr.Info {
     log.debug(
         "check var `{s}` in scope {x} in mod `{s}`",
         .{ self.name, Scope.debugId(ctx.scope), Module.getName(ctx) },

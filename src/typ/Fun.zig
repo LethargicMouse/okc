@@ -17,7 +17,7 @@ pub fn parseTyp(ctx: Parse) Parse.Error!Typ {
     const params = try Parse.sepCollect(Typ.parse, .{}, ctx);
     try Parse.expect(.parr, .loud, ctx);
     const ret_typ: Typ = try .parse(ctx);
-    const ptr = try ctx.typ_memo.box(ret_typ, ctx.gpa, ctx.arena);
+    const ptr = try ret_typ.box();
     return .{ .fun = .{
         .params = params,
         .ret_typ = ptr,

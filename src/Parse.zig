@@ -3,30 +3,20 @@ const math = std.math;
 const Io = std.Io;
 const ArrayList = std.ArrayList;
 const Allocator = std.mem.Allocator;
-const ArenaAllocator = std.heap.ArenaAllocator;
 
 const Lexeme = @import("lexeme.zig").Lexeme;
 const Lexer = @import("Lexer.zig");
-const Location = @import("Location.zig");
-const main = @import("main.zig");
-const Memo = @import("memo.zig").Memo;
-const Stmt = @import("Stmt.zig");
-const Typ = @import("typ.zig").Typ;
+const ok = @import("ok.zig");
 const util = @import("util.zig");
 
 const Parse = @This();
-gpa: Allocator,
 tokens: []const Lexer.Token,
-typ_memo: *Memo(Typ),
-arena: *ArenaAllocator,
 s: *State,
 
-pub const Error = error{ParseFailed} || main.Error;
+pub const Error = error{ParseFailed} || ok.Error;
 
 pub const State = struct {
     err_msgs: ArrayList([]const u8) = .empty,
-    tmp_name: []const u8 = undefined,
-    tmp_location: Location = undefined,
     cursor: usize = 0,
     err_cursor: usize = 0,
 
@@ -64,7 +54,7 @@ fn Sep(parse: anytype, Args: type) type {
         args: Args,
         ctx: Parse,
 
-        pub fn next(self: *@This()) main.Error!?ParseRes(parse) {
+        pub fn next(self: *@This()) ok.Error!?ParseRes(parse) {
             if (self.first) {
                 self.first = false;
                 return maybe(parse, self.args, self.ctx);
@@ -79,9 +69,9 @@ pub fn sep(parse: anytype, args: anytype, ctx: Parse) Sep(parse, @TypeOf(args)) 
     return .{ .args = args, .ctx = ctx };
 }
 
-pub fn sepCollect(parse: anytype, args: anytype, ctx: Parse) main.Error![]ParseRes(parse) {
+pub fn sepCollect(parse: anytype, args: anytype, ctx: Parse) ok.Error![]ParseRes(parse) {
     var iter = sep(parse, args, ctx);
-    return util.collect(&iter, ctx.gpa, ctx.arena);
+    return util.collect(&iter, ok.gpa, &ok.arena);
 }
 
 pub fn either(comptime parses: anytype, ctx: Parse) Error!ParseRes(parses[0]) {
@@ -95,23 +85,22 @@ pub fn either(comptime parses: anytype, ctx: Parse) Error!ParseRes(parses[0]) {
 
 pub fn many(parse: anytype, args: anytype, ctx: Parse) Error![]ParseRes(parse) {
     var vec = ArrayList(ParseRes(parse)).empty;
-    defer vec.deinit(ctx.gpa);
+    defer vec.deinit(ok.gpa);
     return Parse.manyTo(&vec, parse, args, ctx);
 }
 
 pub fn manyTo(vec: anytype, parse: anytype, args: anytype, ctx: Parse) Error![]ParseRes(parse) {
     while (try maybe(parse, args, ctx)) |item| {
-        try vec.append(ctx.gpa, item);
+        try vec.append(ok.gpa, item);
     }
-    const slice = try ctx.arena.allocator().dupe(ParseRes(parse), vec.items);
+    const slice = try ok.arena.allocator().dupe(ParseRes(parse), vec.items);
     return slice;
 }
 
 fn ParseRes(fun: anytype) type {
     return @typeInfo(@typeInfo(@TypeOf(fun)).@"fn".return_type.?).error_union.payload;
 }
-
-pub fn maybe(parse: anytype, args: anytype, ctx: Parse) main.Error!?ParseRes(parse) {
+pub fn maybe(parse: anytype, args: anytype, ctx: Parse) ok.Error!?ParseRes(parse) {
     const cursor_before = ctx.s.cursor;
     const res = @call(.auto, parse, args ++ .{ctx}) catch |err| switch (err) {
         error.ParseFailed => {
@@ -159,15 +148,15 @@ pub fn expect(lexeme: @typeInfo(Lexeme).@"union".tag_type.?, mode: Mode, ctx: Pa
     }
 }
 
-pub fn fail(msg: []const u8, ctx: Parse) main.Error!void {
+pub fn fail(msg: []const u8, ctx: Parse) ok.Error!void {
     switch (math.order(ctx.s.cursor, ctx.s.err_cursor)) {
         .lt => {},
         .eq => {
-            try ctx.s.err_msgs.append(ctx.gpa, msg);
+            try ctx.s.err_msgs.append(ok.gpa, msg);
         },
         .gt => {
             ctx.s.err_msgs.clearRetainingCapacity();
-            try ctx.s.err_msgs.append(ctx.gpa, msg);
+            try ctx.s.err_msgs.append(ok.gpa, msg);
             ctx.s.err_cursor = ctx.s.cursor;
         },
     }

@@ -1,9 +1,10 @@
 const std = @import("std");
 const Writer = std.Io.Writer;
 
-const parseName = Parse.parseName;
 const Location = @import("../Location.zig");
+const ok = @import("../ok.zig");
 const Parse = @import("../Parse.zig");
+const parseName = Parse.parseName;
 const Typ = @import("../typ.zig").Typ;
 
 name: []const u8,
@@ -31,16 +32,13 @@ pub fn parseGenericTyp(ctx: Parse) Parse.Error!Typ {
     } };
 }
 
-pub fn updateGenerics(self: Name, fun: anytype, ctx: anytype) Typ.UpdateError(fun)!Name {
-    const generics = try ctx.gpa.alloc(Typ, self.generics.len);
-    defer ctx.gpa.free(generics);
+pub fn updateGenerics(self: Name, fun: anytype, args: anytype) Typ.UpdateError(fun)!Name {
+    const generics = try ok.gpa.alloc(Typ, self.generics.len);
+    defer ok.gpa.free(generics);
     for (generics, self.generics) |*target, generic| {
-        target.* = try fun(generic, ctx);
+        target.* = try @call(.auto, fun, .{generic} ++ args);
     }
-    return .{
-        .name = self.name,
-        .generics = try ctx.typ_memo.save(generics, ctx.gpa, ctx.arena),
-    };
+    return .{ .name = self.name, .generics = try ok.typ_memo.save(generics) };
 }
 
 pub fn eql(a: Name, b: Name) bool {

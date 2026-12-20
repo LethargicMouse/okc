@@ -3,8 +3,8 @@ const std = @import("std");
 const Check = @import("../Check.zig");
 const Expr = @import("../Expr.zig");
 const Location = @import("../Location.zig");
-const main = @import("../main.zig");
-const Error = main.Error;
+const ok = @import("../ok.zig");
+const Error = ok.Error;
 const Parse = @import("../Parse.zig");
 const Stmt = @import("../Stmt.zig");
 

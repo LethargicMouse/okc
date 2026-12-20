@@ -1,8 +1,8 @@
 const std = @import("std");
 const log = std.log;
 
-const main = @import("../main.zig");
-const Error = main.Error;
+const ok = @import("../ok.zig");
+const Error = ok.Error;
 const Check = @import("../Check.zig");
 const Expr = @import("../Expr.zig");
 const Parse = @import("../Parse.zig");

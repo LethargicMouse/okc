@@ -2,7 +2,8 @@ const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
 const Expr = @import("../Expr.zig");
 const Val = @import("../val.zig").Val;
-const main = @import("../main.zig");
+const ok = @import("../ok.zig");
+const Error = ok.Error;
 
 expr: Expr,
 
@@ -16,7 +17,7 @@ pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!Val.Typed {
     };
 }
 
-pub fn check(self: *@This(), ctx: Check) main.Error!Expr.Info {
+pub fn check(self: *@This(), ctx: Check) Error!Expr.Info {
     var info = try self.expr.check(.{}, ctx);
     if (!info.typ.isNumber()) {
         ctx.s.failer.wrongTyp(self.expr.location, .int, info.typ);

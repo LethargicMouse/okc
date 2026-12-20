@@ -20,12 +20,8 @@ pub fn parseTyp(ctx: Parse) Parse.Error!Typ {
         mutable = false;
     };
     const typ: Typ = try .parse(ctx);
-    const ptr = try ctx.typ_memo.box(typ, ctx.gpa, ctx.arena);
-    return .{ .slice = .{
-        .typ = ptr,
-        .sized = sized,
-        .mutable = mutable,
-    } };
+    const ptr = try typ.box();
+    return .{ .slice = .{ .typ = ptr, .sized = sized, .mutable = mutable } };
 }
 
 pub fn eql(a: @This(), b: @This()) bool {

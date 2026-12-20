@@ -2,7 +2,6 @@ const std = @import("std");
 const StringHashMap = std.StringHashMapUnmanaged;
 const Allocator = std.mem.Allocator;
 
-const Item = @import("../Item.zig");
 const Layout = @import("../Layout.zig");
 const TypDecl = @import("../TypDecl.zig");
 

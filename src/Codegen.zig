@@ -8,15 +8,16 @@ const Io = std.Io;
 const Writer = std.Io.Writer;
 
 const HashMap = @import("hash_map.zig").HashMap;
+const Header = @import("Header.zig");
 const Item = @import("Item.zig");
-const main = @import("main.zig");
 const Memo = @import("memo.zig").Memo;
 const Module = @import("Module.zig");
+const ok = @import("ok.zig");
 const Stmt = @import("Stmt.zig");
 const Typ = @import("typ.zig").Typ;
+const TypDecl = @import("TypDecl.zig");
 const util = @import("util.zig");
 const Val = @import("val.zig").Val;
-const TypDecl = @import("TypDecl.zig");
 
 io: Io,
 gpa: Allocator,
@@ -37,11 +38,11 @@ counter: util.Counter = .{},
 modules: StringHashMap(*Module.GenInfo) = .empty,
 ast_modules: []const Module,
 mods_map: StringHashMap(usize),
-header: Item.Fun.Header = .empty,
+header: Header = .empty,
 defers: ArrayList(*const Stmt) = .empty,
 typ_memo: *Memo(Typ),
 
-pub const Error = Writer.Error || main.Error;
+pub const Error = Writer.Error || ok.Error;
 
 const Codegen = @This();
 
@@ -60,7 +61,7 @@ pub fn init(
         path: []const u8,
         typ_memo: *Memo(Typ),
     },
-) main.Error!Codegen {
+) ok.Error!Codegen {
     const file = Io.Dir.cwd().createFile(ctx.io, ctx.path, .{}) catch {
         log.err("failed to create `{s}`", .{ctx.path});
         return error.Handled;

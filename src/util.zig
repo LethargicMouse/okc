@@ -4,20 +4,20 @@ const ArrayList = std.ArrayList;
 const Allocator = std.mem.Allocator;
 const Writer = std.Io.Writer;
 
-fn IterItem(iter: anytype) type {
-    return @typeInfo(@typeInfo(Collect(iter)).error_union.payload).pointer.child;
+fn IterItem(Iter: type) type {
+    return @typeInfo(@typeInfo(Collect(Iter)).error_union.payload).pointer.child;
 }
 
-fn Collect(iter: type) type {
-    return switch (@typeInfo(IterRet(iter))) {
+fn Collect(Iter: type) type {
+    return switch (@typeInfo(IterRet(Iter))) {
         .error_union => |u| (u.error_set || Allocator.Error)![]@typeInfo(u.payload).optional.child,
         .optional => |o| Allocator.Error![]o.child,
         else => @compileError("bad iterator"),
     };
 }
 
-fn IterRet(iter: type) type {
-    return @TypeOf(@typeInfo(iter).pointer.child.next(undefined));
+fn IterRet(Iter: type) type {
+    return @TypeOf(@typeInfo(Iter).pointer.child.next(undefined));
 }
 
 pub fn collect(

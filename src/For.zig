@@ -5,18 +5,16 @@ const Binary = @import("Binary.zig");
 const Block = @import("Block.zig");
 const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
-const CondBlock = @import("CondBlock.zig");
 const Declare = @import("Declare.zig");
 const Expr = @import("Expr.zig");
 const Location = @import("Location.zig");
-const main = @import("main.zig");
+const ok = @import("ok.zig");
+const Error = ok.Error;
 const Name = @import("Name.zig");
 const Parse = @import("Parse.zig");
-const parseName = Parse.parseName;
 const Scope = @import("Scope.zig");
 const Stmt = @import("Stmt.zig");
 const Subscript = @import("Subscript.zig");
-const util = @import("util.zig");
 const Val = @import("val.zig").Val;
 
 const For = @This();
@@ -29,10 +27,10 @@ posts: []const Stmt,
 body: Block,
 
 const Cond = union(enum) {
-    range: Range,
     iter: Iter,
-    slice: Slice,
+    range: Range,
     simple: Expr,
+    slice: Slice,
 
     const Range = struct { name: Name, start: Expr, end: Expr };
 
@@ -83,29 +81,29 @@ pub fn parseStmt(ctx: Parse) Parse.Error!Stmt {
     }
 
     var ranges = ArrayList(Cond.Range).empty;
-    defer ranges.deinit(ctx.gpa);
+    defer ranges.deinit(ok.gpa);
 
     var iters = ArrayList(Cond.Iter).empty;
-    defer iters.deinit(ctx.gpa);
+    defer iters.deinit(ok.gpa);
 
     var slices = ArrayList(Cond.Slice).empty;
-    defer slices.deinit(ctx.gpa);
+    defer slices.deinit(ok.gpa);
 
     var conds = ArrayList(Expr).empty;
-    defer conds.deinit(ctx.gpa);
+    defer conds.deinit(ok.gpa);
 
     var conds_iter = Parse.sep(Cond.parse, .{}, ctx);
     while (try conds_iter.next()) |any_cond| {
         switch (any_cond) {
-            .range => |range| try ranges.append(ctx.gpa, range),
-            .iter => |iter| try iters.append(ctx.gpa, iter),
-            .slice => |slice| try slices.append(ctx.gpa, slice),
-            .simple => |cond| try conds.append(ctx.gpa, cond),
+            .range => |range| try ranges.append(ok.gpa, range),
+            .iter => |iter| try iters.append(ok.gpa, iter),
+            .slice => |slice| try slices.append(ok.gpa, slice),
+            .simple => |cond| try conds.append(ok.gpa, cond),
         }
     }
 
     var posts = ArrayList(Stmt).empty;
-    defer posts.deinit(ctx.gpa);
+    defer posts.deinit(ok.gpa);
 
     const body = try Block.parse(ctx);
 
@@ -113,19 +111,14 @@ pub fn parseStmt(ctx: Parse) Parse.Error!Stmt {
         .location = location,
         .kind = .{ .forr = .{
             .pres = pres,
-            .ranges = try ctx.arena.allocator().dupe(Cond.Range, ranges.items),
-            .iters = try ctx.arena.allocator().dupe(Cond.Iter, iters.items),
-            .slices = try ctx.arena.allocator().dupe(Cond.Slice, slices.items),
-            .conds = try ctx.arena.allocator().dupe(Expr, conds.items),
-            .posts = try ctx.arena.allocator().dupe(Stmt, posts.items),
+            .ranges = try ok.arena.allocator().dupe(Cond.Range, ranges.items),
+            .iters = try ok.arena.allocator().dupe(Cond.Iter, iters.items),
+            .slices = try ok.arena.allocator().dupe(Cond.Slice, slices.items),
+            .conds = try ok.arena.allocator().dupe(Expr, conds.items),
+            .posts = try ok.arena.allocator().dupe(Stmt, posts.items),
             .body = body,
         } },
     };
-}
-
-fn parseRangeEnd(ctx: Parse) !Expr {
-    try Parse.expect(.dot2, .quiet, ctx);
-    return .parse(.loud, ctx);
 }
 
 pub fn gen(self: For, ctx: *Codegen) Codegen.Error!void {
@@ -140,22 +133,22 @@ pub fn gen(self: For, ctx: *Codegen) Codegen.Error!void {
         }, ctx);
     }
 
-    const ends = try ctx.gpa.alloc(Val.Typed, self.ranges.len);
-    defer ctx.gpa.free(ends);
+    const ends = try ok.gpa.alloc(Val.Typed, self.ranges.len);
+    defer ok.gpa.free(ends);
 
     for (ends, self.ranges) |*end, range| {
         end.* = try range.end.gen(ctx);
     }
 
-    const slices = try ctx.gpa.alloc(Val.Ref, self.slices.len);
-    defer ctx.gpa.free(slices);
+    const slices = try ok.gpa.alloc(Val.Ref, self.slices.len);
+    defer ok.gpa.free(slices);
 
     for (self.slices, slices) |slice, *target| {
         target.* = try slice.expr.genRef(ctx);
     }
 
-    const irefs = try ctx.gpa.alloc(Val.Ref, self.slices.len);
-    defer ctx.gpa.free(irefs);
+    const irefs = try ok.gpa.alloc(Val.Ref, self.slices.len);
+    defer ok.gpa.free(irefs);
 
     for (irefs) |*iref| {
         iref.* = try Val.Typed.toStack(.{
@@ -181,7 +174,7 @@ pub fn gen(self: For, ctx: *Codegen) Codegen.Error!void {
     }
     try ctx.uncond(cond_label, cond_label);
     const end_label = ctx.counter.next();
-    try ctx.loop_ends.append(ctx.gpa, end_label);
+    try ctx.loop_ends.append(ok.gpa, end_label);
     defer _ = ctx.loop_ends.pop();
     for (irefs, slices, self.slices) |iref, slice_ref, slice| {
         const ival = try iref.loadTypVal(ctx);
@@ -194,7 +187,7 @@ pub fn gen(self: For, ctx: *Codegen) Codegen.Error!void {
         const less = try Binary.genOnVals(.les, ival.typ, ival.b, len.b, ctx);
         try ctx.cond(.{ .tmp = less }, next_label, end_label);
         const elem = try Subscript.Llvm.gen(.{ .ref = slice_ref, .index = ival }, ctx);
-        try ctx.vars.put(ctx.gpa, slice.name.b, elem);
+        try ctx.vars.put(ok.gpa, slice.name.b, elem);
     }
     for (ends, self.ranges) |end, range| {
         const ival = try ctx.vars.get(range.name.b).?.loadTypVal(ctx);
@@ -211,8 +204,8 @@ pub fn gen(self: For, ctx: *Codegen) Codegen.Error!void {
     try ctx.uncond(start_label, end_label);
 }
 
-pub fn check(self: *For, ctx: Check) main.Error!Stmt.ControlFlow {
-    var scope = Scope.init(ctx.gpa, ctx.scope);
+pub fn check(self: *For, ctx: Check) Error!Stmt.ControlFlow {
+    var scope = Scope.init(ctx.scope);
     defer scope.deinit(ctx);
 
     for (self.pres) |*decl| {

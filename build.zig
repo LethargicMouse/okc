@@ -3,12 +3,18 @@ const std = @import("std");
 pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
+    const mod = b.addModule("ok", .{
+        .root_source_file = b.path("src/ok.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
     const exe = b.addExecutable(.{
         .name = "okc",
         .root_module = b.createModule(.{
             .root_source_file = b.path("src/main.zig"),
             .target = target,
             .optimize = optimize,
+            .imports = &.{.{ .name = "ok", .module = mod }},
         }),
     });
     b.installArtifact(exe);
@@ -27,7 +33,11 @@ pub fn build(b: *std.Build) void {
         var builder = zlinter.builder(b, .{});
         inline for (@typeInfo(zlinter.BuiltinLintRule).@"enum".field_values) |field_value| {
             const rule: zlinter.BuiltinLintRule = @fromBackingInt(field_value);
-            if (rule == .require_doc_comment or rule == .import_ordering) continue;
+            if (rule == .require_doc_comment or
+                rule == .import_ordering or
+                rule == .declaration_naming or
+                rule == .no_global_vars or
+                rule == .field_naming) continue;
             builder.addRule(.{ .builtin = rule }, .{});
         }
         break :step builder.build();

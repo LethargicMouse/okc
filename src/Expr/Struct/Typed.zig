@@ -7,7 +7,8 @@ const Check = @import("../../Check.zig");
 const Expr = @import("../../Expr.zig");
 const Item = @import("../../Item.zig");
 const Location = @import("../../Location.zig");
-const main = @import("../../main.zig");
+const ok = @import("../../ok.zig");
+const Error = ok.Error;
 const Module = @import("../../Module.zig");
 const Typ = @import("../../typ.zig").Typ;
 
@@ -20,7 +21,7 @@ pub fn check(
     self: Typed,
     location: Location,
     ctx: Check,
-) main.Error!Expr.Info {
+) Error!Expr.Info {
     log.debug("check struct expr of `{f}`", .{self.typ});
     const err = Expr.Info{
         .typ = .err,
@@ -35,16 +36,16 @@ pub fn check(
         ctx.s.failer.notCompound(location, self.typ);
         return err;
     };
-    const generics = try ctx.arena.allocator().alloc(Typ, decl.generics.len);
+    const generics = try ok.arena.allocator().alloc(Typ, decl.generics.len);
     if (self.typ.generics.len == 0) {
         @memset(generics, .any);
     } else {
         @memcpy(generics, self.typ.generics);
     }
     var resolve_map = StringHashMap(Typ).empty;
-    defer resolve_map.deinit(ctx.gpa);
+    defer resolve_map.deinit(ok.gpa);
     for (decl.generics, generics) |generic, *typ| {
-        try resolve_map.put(ctx.gpa, generic.b, .{ .lazy = .from(typ) });
+        try resolve_map.put(ok.gpa, generic.b, .{ .lazy = .from(typ) });
     }
     for (self.bare.fields) |*field| {
         try field.check(.{ .name = self.typ }, decl.fields, resolve_map, ctx);
@@ -66,7 +67,7 @@ pub fn check(
         }
     }
     self.bare.typ = Typ{ .name = .{
-        .generics = try ctx.typ_memo.save(generics, ctx.gpa, ctx.arena),
+        .generics = try ctx.typ_memo.save(generics),
         .name = self.typ.name,
     } };
     return .{

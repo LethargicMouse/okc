@@ -3,7 +3,6 @@ const StringHashMap = std.StringHashMapUnmanaged;
 const Allocator = std.mem.Allocator;
 
 const Check = @import("../Check.zig");
-const Item = @import("../Item.zig");
 const Name = @import("../Name.zig");
 const TypDecl = @import("../TypDecl.zig");
 

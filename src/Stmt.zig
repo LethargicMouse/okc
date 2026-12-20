@@ -1,14 +1,13 @@
-const Block = @import("Block.zig");
 const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
-const CondBlock = @import("CondBlock.zig");
+const Declare = @import("Declare.zig");
 const For = @import("For.zig");
 const Location = @import("Location.zig");
-const main = @import("main.zig");
+const ok = @import("ok.zig");
+const Error = ok.Error;
 const Parse = @import("Parse.zig");
 pub const Assign = @import("Stmt/Assign.zig");
 pub const brek = @import("Stmt/brek.zig");
-const Declare = @import("Declare.zig");
 pub const Defer = @import("Stmt/Defer.zig");
 pub const Expr = @import("Stmt/Expr.zig");
 pub const Iff = @import("Stmt/Iff.zig");
@@ -22,10 +21,10 @@ location: Location,
 kind: Kind,
 
 pub const ControlFlow = enum(u2) {
-    cont,
-    brek,
-    ret,
-    never,
+    cont = 0,
+    brek = 1,
+    ret = 2,
+    never = 3,
 };
 
 const Stmt = @This();
@@ -65,7 +64,7 @@ pub fn parse(ctx: Parse) Parse.Error!Stmt {
     };
 }
 
-pub fn check(self: *Stmt, ctx: Check) main.Error!ControlFlow {
+pub fn check(self: *Stmt, ctx: Check) Error!ControlFlow {
     switch (self.kind) {
         .deferr => |deferr| try deferr.check(ctx),
         .swi => |*swi| return swi.check(ctx),

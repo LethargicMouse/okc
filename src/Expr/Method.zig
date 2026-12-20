@@ -7,7 +7,8 @@ const Parse = @import("../Parse.zig");
 const Typ = @import("../typ.zig").Typ;
 const Val = @import("../val.zig").Val;
 const Var = @import("../Var.zig");
-const main = @import("../main.zig");
+const ok = @import("../ok.zig");
+const Error = ok.Error;
 
 const parseName = Parse.parseName;
 expr: Expr,
@@ -29,14 +30,11 @@ pub fn parsePostfix(ctx: Parse) Parse.Error!Expr.Postfix {
     const location = Location.get(ctx);
     const name = try parseName(.quiet, ctx);
     const call = try Call.parse(ctx);
-    return .{
-        .location = ctx.s.tmp_location,
-        .kind = .{ .method = .{
-            .vari = .{ .name = name },
-            .call = call,
-            .name_location = location,
-        } },
-    };
+    return .{ .location = call.loc, .kind = .{ .method = .{
+        .vari = .{ .name = name },
+        .call = call.b,
+        .name_location = location,
+    } } };
 }
 
 pub fn gen(self: Method, ctx: *Codegen) Codegen.Error!Val.Typed {
@@ -51,7 +49,7 @@ pub fn gen(self: Method, ctx: *Codegen) Codegen.Error!Val.Typed {
     return self.call.gen(callee, first, ctx);
 }
 
-pub fn check(self: *Method, hint: Typ, ctx: Check) main.Error!Expr.Info {
+pub fn check(self: *Method, hint: Typ, ctx: Check) Error!Expr.Info {
     var caller = try self.expr.check(.{}, ctx);
     if (caller.typ == .err) {
         return self.call.checkBad(ctx);

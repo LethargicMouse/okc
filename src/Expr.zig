@@ -1,6 +1,5 @@
 const std = @import("std");
 const Allocator = std.mem.Allocator;
-const ArenaAllocator = std.heap.ArenaAllocator;
 
 const Array = @import("Array.zig");
 const Binary = @import("Binary.zig");
@@ -20,11 +19,12 @@ pub const Sizeof = @import("Expr/Sizeof.zig");
 pub const Str = @import("Expr/Str.zig");
 pub const Struct = @import("Expr/Struct.zig");
 pub const Subslice = @import("Expr/Subslice.zig");
-pub const Unary = @import("Expr/unary.zig").Unary;
 pub const Undef = @import("Expr/Undef.zig");
 const Failer = @import("Failer.zig");
+const Lexeme = @import("lexeme.zig").Lexeme;
 const Location = @import("Location.zig");
-const main = @import("main.zig");
+const ok = @import("ok.zig");
+const Error = ok.Error;
 const Parse = @import("Parse.zig");
 const Subscript = @import("Subscript.zig");
 const Typ = @import("typ.zig").Typ;
@@ -33,6 +33,38 @@ const Var = @import("Var.zig");
 
 location: Location,
 kind: Kind,
+
+pub const Unary = enum {
+    deref,
+    neg,
+    notb,
+    ptr,
+
+    pub fn parseExpr(ctx: Parse) Parse.Error!Expr {
+        const start = Location.get(ctx);
+        const unary: Expr.Unary = try .parse(ctx);
+        const expr: Expr = try .parsePosted(.loud, ctx);
+        return .{
+            .location = start.combine(expr.location),
+            .kind = try .makeUnary(unary, expr),
+        };
+    }
+
+    fn parse(ctx: Parse) Parse.Error!Unary {
+        ctx.s.cursor += 1;
+        return fromLexeme(ctx.tokens[ctx.s.cursor - 1].lexeme) orelse error.ParseFailed;
+    }
+
+    fn fromLexeme(lexeme: Lexeme) ?Unary {
+        return switch (lexeme) {
+            .amp => .ptr,
+            .star => .deref,
+            .tild => .notb,
+            .minus => .neg,
+            else => null,
+        };
+    }
+};
 
 pub const Info = struct {
     typ: Typ,
@@ -86,29 +118,25 @@ pub const Kind = union(enum) {
     undef: Undef,
     vari: Var,
 
-    pub fn makeUnary(
-        unary: Unary,
-        expr: Expr,
-        arena: *ArenaAllocator,
-    ) Allocator.Error!Kind {
+    pub fn makeUnary(unary: Unary, expr: Expr) Allocator.Error!Kind {
         switch (unary) {
             .deref => {
-                const deref = try arena.allocator().create(Deref);
+                const deref = try ok.arena.allocator().create(Deref);
                 deref.* = .{ .expr = expr };
                 return .{ .deref = deref };
             },
             .neg => {
-                const neg = try arena.allocator().create(Neg);
+                const neg = try ok.arena.allocator().create(Neg);
                 neg.* = .{ .expr = expr };
                 return .{ .neg = neg };
             },
             .ptr => {
-                const ptr = try arena.allocator().create(Ptr);
+                const ptr = try ok.arena.allocator().create(Ptr);
                 ptr.* = .{ .expr = expr };
                 return .{ .ptr = ptr };
             },
             .notb => {
-                const notb = try arena.allocator().create(Notb);
+                const notb = try ok.arena.allocator().create(Notb);
                 notb.* = .{ .expr = expr };
                 return .{ .notb = notb };
             },
@@ -123,7 +151,7 @@ pub fn parsePosted(mode: Parse.Mode, ctx: Parse) Parse.Error!Expr {
     while (try Parse.maybe(Postfix.parse, .{}, ctx)) |postfix| {
         switch (postfix.kind) {
             .method => |method_postfix| {
-                const method = try ctx.arena.allocator().create(Method);
+                const method = try ok.arena.allocator().create(Method);
                 method.* = .{
                     .expr = res,
                     .vari = method_postfix.vari,
@@ -136,7 +164,7 @@ pub fn parsePosted(mode: Parse.Mode, ctx: Parse) Parse.Error!Expr {
                 };
             },
             .call => |call| {
-                const call_expr = try ctx.arena.allocator().create(Call.Simple);
+                const call_expr = try ok.arena.allocator().create(Call.Simple);
                 call_expr.* = .{
                     .expr = res,
                     .call = call,
@@ -147,7 +175,7 @@ pub fn parsePosted(mode: Parse.Mode, ctx: Parse) Parse.Error!Expr {
                 };
             },
             .field => |name| {
-                const field = try ctx.arena.allocator().create(Field);
+                const field = try ok.arena.allocator().create(Field);
                 field.* = .{
                     .expr = res,
                     .vari = name,
@@ -158,7 +186,7 @@ pub fn parsePosted(mode: Parse.Mode, ctx: Parse) Parse.Error!Expr {
                 };
             },
             .elem => |index| {
-                const elem = try ctx.arena.allocator().create(Subscript);
+                const elem = try ok.arena.allocator().create(Subscript);
                 elem.* = .{
                     .expr = res,
                     .index = index,
@@ -169,7 +197,7 @@ pub fn parsePosted(mode: Parse.Mode, ctx: Parse) Parse.Error!Expr {
                 };
             },
             .subslice => |subslice_postfix| {
-                const subslice = try ctx.arena.allocator().create(Subslice);
+                const subslice = try ok.arena.allocator().create(Subslice);
                 subslice.* = .{
                     .expr = res,
                     .start = subslice_postfix.start,
@@ -188,7 +216,7 @@ pub fn parsePosted(mode: Parse.Mode, ctx: Parse) Parse.Error!Expr {
 pub fn parsePrior(prior: u8, mode: Parse.Mode, ctx: Parse) Parse.Error!Expr {
     var res = try parsePosted(mode, ctx);
     while (try Parse.maybe(Binary.Postfix.parse, .{prior}, ctx)) |bin_postfix| {
-        const binary = try ctx.arena.allocator().create(Binary);
+        const binary = try ok.arena.allocator().create(Binary);
         binary.* = .{
             .left = res,
             .kind = bin_postfix.kind,
@@ -381,13 +409,13 @@ fn checkComptime(self: Expr, failer: *Failer) void {
     }
 }
 
-pub fn checkConst(self: *Expr, hint: Expr.Hint, ctx: Check) main.Error!Typ {
+pub fn checkConst(self: *Expr, hint: Expr.Hint, ctx: Check) Error!Typ {
     const info = try self.check(hint, ctx);
     self.checkComptime(&ctx.s.failer);
     return info.typ;
 }
 
-pub fn check(self: *Expr, hint: Expr.Hint, ctx: Check) main.Error!Expr.Info {
+pub fn check(self: *Expr, hint: Expr.Hint, ctx: Check) Error!Expr.Info {
     return switch (self.kind) {
         .nulll => |*nulll| nulll.check(hint.typ, self.location, ctx),
         .i_array => |*array| array.check(hint.typ, self.location, ctx),
@@ -407,7 +435,7 @@ pub fn check(self: *Expr, hint: Expr.Hint, ctx: Check) main.Error!Expr.Info {
         .array => |*array| array.check(hint.typ, ctx),
         .struc => |*struc| struc.check(self.location, hint.typ, ctx),
         .int => |*int| int.check(),
-        .str => Str.check(ctx),
+        .str => Str.check(),
         .vari => |*vari| vari.check(
             self.location,
             if (hint.mutable) .mutable else .constant,
@@ -422,7 +450,7 @@ pub fn check(self: *Expr, hint: Expr.Hint, ctx: Check) main.Error!Expr.Info {
             .typ = .{ .prime = .bool },
             .mutable = false,
         },
-        .undef => |*undef| undef.check(hint.typ, ctx),
+        .undef => |*undef| undef.check(hint.typ),
         .call => |call| call.check(hint.typ, ctx),
         .binary => |binary| binary.check(ctx),
         .field => |field| field.check(self.location, hint.mutable, ctx),
@@ -441,7 +469,7 @@ pub const Checked = struct {
     expr: *Expr,
 };
 
-pub fn markMutable(self: Expr, ctx: Check) main.Error!void {
+pub fn markMutable(self: Expr, ctx: Check) Error!void {
     switch (self.kind) {
         .vari => |vari| try vari.markMutable(ctx),
         else => {},

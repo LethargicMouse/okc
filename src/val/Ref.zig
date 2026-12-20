@@ -1,4 +1,6 @@
 const Codegen = @import("../Codegen.zig");
+const ok = @import("../ok.zig");
+const Error = ok.Error;
 const Typ = @import("../typ.zig").Typ;
 const Val = @import("../val.zig").Val;
 
@@ -44,12 +46,9 @@ pub fn loadTypVal(self: Ref, ctx: *Codegen) Codegen.Error!Val.Typed {
     };
 }
 
-pub fn toPtrTypVal(self: Ref, ctx: *Codegen) Codegen.Error!Val.Typed {
-    return .{
-        .typ = .{ .ptr = .{
-            .typ = try ctx.typ_memo.box(self.inner_typ, ctx.gpa, ctx.arena),
-            .mutable = false,
-        } },
-        .b = self.val,
-    };
+pub fn toPtrTypVal(self: Ref) Error!Val.Typed {
+    return .{ .typ = .{ .ptr = .{
+        .typ = try self.inner_typ.box(),
+        .mutable = false,
+    } }, .b = self.val };
 }
