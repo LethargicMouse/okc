@@ -3,6 +3,7 @@ const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
 const Expr = @import("Expr.zig");
 const Location = @import("Location.zig");
+const MaybeCapture = @import("MaybeCapture.zig");
 const ok = @import("ok.zig");
 const Error = ok.Error;
 const Parse = @import("Parse.zig");
@@ -12,17 +13,50 @@ branch: CondBlock,
 else_ifs: []CondBlock,
 else_block: Block,
 
+const Cond = union(enum) {
+    simple: Expr,
+    maybe: MaybeCapture,
+
+    fn check(self: *Cond, ctx: Check) !void {
+        switch (self.*) {
+            .simple => |*cond| {
+                const info = try cond.check(.{}, ctx);
+                _ = info.typ.unify(.{ .prime = .bool }, cond.location, &ctx.s.failer);
+            },
+            .maybe => unreachable,
+        }
+    }
+
+    fn gen(self: Cond, else_label: u32, ctx: *Codegen) !void {
+        switch (self) {
+            .simple => |cond| {
+                const val = try cond.gen(ctx);
+                const then_label = ctx.counter.next();
+                try ctx.cond(val.b, then_label, else_label);
+            },
+            .maybe => unreachable,
+        }
+    }
+
+    fn parse(ctx: Parse) Parse.Error!Cond {
+        return Parse.either(.{ parseMaybe, parseSimple }, ctx);
+    }
+
+    fn parseMaybe(ctx: Parse) Parse.Error!Cond {
+        return .{ .maybe = try .parse(ctx) };
+    }
+
+    fn parseSimple(ctx: Parse) Parse.Error!Cond {
+        return .{ .simple = try .parse(.loud, ctx) };
+    }
+};
+
 const CondBlock = struct {
-    condition: Expr,
+    condition: Cond,
     body: Block,
 
-    pub const Kind = enum {
-        loop,
-        simple,
-    };
-
     pub fn parse(ctx: Parse) Parse.Error!CondBlock {
-        const condition = try Expr.parse(.loud, ctx);
+        const condition = try Cond.parse(ctx);
         const body = try Block.parse(ctx);
         return .{
             .condition = condition,
@@ -30,29 +64,16 @@ const CondBlock = struct {
         };
     }
 
-    pub fn gen(self: CondBlock, end_label: u32, kind: Kind, ctx: *Codegen) Codegen.Error!void {
-        const condition = try self.condition.gen(ctx);
-        const then_label = ctx.counter.next();
+    pub fn gen(self: CondBlock, end_label: u32, ctx: *Codegen) Codegen.Error!void {
         const else_label = ctx.counter.next();
-        if (kind == .loop) {
-            try ctx.loop_ends.append(ctx.gpa, else_label);
-        }
-        try ctx.cond(condition.b, then_label, else_label);
+        try self.condition.gen(else_label, ctx);
         try self.body.gen(ctx);
         try ctx.uncond(end_label, else_label);
-        if (kind == .loop) {
-            _ = ctx.loop_ends.pop();
-        }
     }
 
-    pub fn check(self: *CondBlock, kind: Kind, ctx: Check) Error!Stmt.ControlFlow {
-        const info = try self.condition.check(.{}, ctx);
-        _ = info.typ.unify(.{ .prime = .bool }, self.condition.location, &ctx.s.failer);
-        if (kind == .loop) {
-            return self.body.checkLoop(ctx);
-        } else {
-            return self.body.check(ctx);
-        }
+    pub fn check(self: *CondBlock, ctx: Check) Error!Stmt.ControlFlow {
+        try self.condition.check(ctx);
+        return self.body.check(ctx);
     }
 };
 
@@ -85,18 +106,18 @@ fn parseElse(ctx: Parse) Parse.Error!Block {
 
 pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!void {
     const end_label = ctx.counter.next();
-    try self.branch.gen(end_label, .simple, ctx);
+    try self.branch.gen(end_label, ctx);
     for (self.else_ifs) |branch| {
-        try branch.gen(end_label, .simple, ctx);
+        try branch.gen(end_label, ctx);
     }
     try self.else_block.gen(ctx);
     try ctx.uncond(end_label, end_label);
 }
 
 pub fn check(self: *@This(), ctx: Check) Error!Stmt.ControlFlow {
-    var res = try self.branch.check(.simple, ctx);
+    var res = try self.branch.check(ctx);
     for (self.else_ifs) |*branch| {
-        const control_flow = try branch.check(.simple, ctx);
+        const control_flow = try branch.check(ctx);
         if (@backingInt(control_flow) < @backingInt(res)) {
             res = control_flow;
         }
