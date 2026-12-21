@@ -38,7 +38,7 @@ pub fn format(self: LLPrinter, writer: *Writer) Writer.Error!void {
         .name => |name| try writer.print("%\"{f}\"", .{name}),
         .loc_name => |located| try writer.print("%\"{f}\"", .{located.bare}),
         .never => try writer.writeAll("void"),
-        .maybe => |maybe| try writer.print("type {{ i1, {f} }}", .{maybe}),
+        .maybe => |maybe| try writer.print("{{ i1, {f} }}", .{LLPrinter{ .typ = maybe.typ.* }}),
         .lazy, .any, .int, .err, .typ => unreachable,
     }
 }

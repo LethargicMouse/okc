@@ -15,7 +15,7 @@ const Switch = @This();
 
 pub fn gen(self: Switch, ctx: *Codegen) Codegen.Error!void {
     const expr_ref = try self.expr.genRef(ctx);
-    const tag = try expr_ref.loadTag(ctx);
+    const tag = try expr_ref.loadTag(.i32, ctx);
     const swi_end_label = ctx.counter.next();
     try ctx.buffer.print(ctx.gpa, "\n  switch i32 %t{}, label %l{} [", .{ tag, swi_end_label });
     const labels = try ctx.gpa.alloc(u32, self.branches.len);

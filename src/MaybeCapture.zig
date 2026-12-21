@@ -1,4 +1,6 @@
 const Check = @import("Check.zig");
+const Val = @import("val.zig").Val;
+const Codegen = @import("Codegen.zig");
 const Declare = @import("Declare.zig");
 const Expr = @import("Expr.zig");
 const Location = @import("Location.zig");
@@ -32,4 +34,16 @@ fn getTyp(typ: Typ, location: Location, ctx: Check) Typ {
         ctx.s.failer.fail(location, "expected optional, found `{f}`", .{typ});
         return .err;
     }
+}
+
+pub fn gen(self: MaybeCapture, else_label: u32, ctx: *Codegen) Codegen.Error!void {
+    const ref = try self.expr.genRef(ctx);
+    const tag = try ref.loadTag(.bool, ctx);
+    const then_label = ctx.counter.next();
+    try ctx.cond(.{ .tmp = tag }, then_label, else_label);
+    const payload = try ref.genGEPIB(.int(1), ctx);
+    try ctx.vars.put(ctx.gpa, self.name.b, .{
+        .inner_typ = ref.inner_typ.maybe.typ.*,
+        .val = .{ .tmp = payload },
+    });
 }

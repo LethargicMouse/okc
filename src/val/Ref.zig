@@ -19,13 +19,11 @@ pub fn genGEPIB(self: Ref, index: Val.Typed, ctx: *Codegen) Codegen.Error!u32 {
     return tmp;
 }
 
-pub fn loadTag(self: Ref, ctx: *Codegen) Codegen.Error!u32 {
-    const tag_ptr = try self.genGEPIB(.int(0), ctx);
-    const tag_ref: Val.Ref = .{
-        .inner_typ = .{ .prime = .i32 },
-        .val = .{ .tmp = tag_ptr },
-    };
-    return tag_ref.load(ctx);
+pub fn loadTag(self: Ref, typ: Typ.Prime, ctx: *Codegen) Codegen.Error!u32 {
+    return load(.{
+        .inner_typ = .{ .prime = typ },
+        .val = .{ .tmp = try self.genGEPIB(.int(0), ctx) },
+    }, ctx);
 }
 
 pub fn load(self: Ref, ctx: *Codegen) Codegen.Error!u32 {

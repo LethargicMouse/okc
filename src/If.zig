@@ -35,7 +35,7 @@ const Cond = union(enum) {
                 const then_label = ctx.counter.next();
                 try ctx.cond(val.b, then_label, else_label);
             },
-            .maybe => unreachable,
+            .maybe => |capture| try capture.gen(else_label, ctx),
         }
     }
 

@@ -79,7 +79,7 @@ fn pregen(self: Subscript, ctx: *Codegen) Codegen.Error!Llvm {
     if (index_ref.inner_typ == .name) {
         index = .{
             .typ = .{ .prime = .u32 },
-            .b = .{ .tmp = try index_ref.loadTag(ctx) },
+            .b = .{ .tmp = try index_ref.loadTag(.i32, ctx) },
         };
     } else {
         index = try index_ref.loadTypVal(ctx);
