@@ -13,7 +13,6 @@ pub const Member = @import("Expr/Member.zig");
 pub const Method = @import("Expr/Method.zig");
 pub const Neg = @import("Expr/Neg.zig");
 pub const Notb = @import("Expr/Notb.zig");
-pub const Null = @import("Expr/Null.zig");
 pub const Ptr = @import("Expr/Ptr.zig");
 pub const Sizeof = @import("Expr/Sizeof.zig");
 pub const Str = @import("Expr/Str.zig");
@@ -23,6 +22,7 @@ pub const Undef = @import("Expr/Undef.zig");
 const Failer = @import("Failer.zig");
 const Lexeme = @import("lexeme.zig").Lexeme;
 const Location = @import("Location.zig");
+pub const None = @import("None.zig");
 const ok = @import("ok.zig");
 const Error = ok.Error;
 const Parse = @import("Parse.zig");
@@ -109,7 +109,7 @@ pub const Kind = union(enum) {
     named_struc: Struct.Named,
     neg: *Neg,
     notb: *Notb,
-    nulll: Null,
+    none: None,
     ptr: *Ptr,
     sizeof: Sizeof,
     str: Str,
@@ -272,7 +272,7 @@ fn parseLiteral(ctx: Parse) Parse.Error!Expr {
         .fals => .{ .bool = false },
         .char => |c| .{ .char = c },
         .undef => .{ .undef = .{} },
-        .nulll => .{ .nulll = .{} },
+        .none => .{ .none = .{} },
         else => return error.ParseFailed,
     };
     ctx.s.cursor += 1;
@@ -287,7 +287,7 @@ pub fn genRef(self: Expr, ctx: *Codegen) Codegen.Error!Val.Ref {
         .field => |field| return field.genRef(ctx),
         .elem => |elem| return elem.genRef(ctx),
         .deref => |deref| return deref.genRef(ctx),
-        .nulll,
+        .none,
         .subslice,
         .sizeof,
         .call,
@@ -313,7 +313,7 @@ pub fn genRef(self: Expr, ctx: *Codegen) Codegen.Error!Val.Ref {
 
 pub fn gen(self: Expr, ctx: *Codegen) Codegen.Error!Val.Typed {
     return switch (self.kind) {
-        .nulll => unreachable,
+        .none => unreachable,
         .i_array => |array| array.gen(ctx),
         .member => |member| member.gen(ctx),
         .method => |method| method.gen(ctx),
@@ -374,7 +374,7 @@ pub fn genInt(self: Expr, ctx: *Codegen) Codegen.Error!u64 {
 
 fn checkComptime(self: Expr, failer: *Failer) void {
     switch (self.kind) {
-        .nulll => unreachable,
+        .none => unreachable,
         .i_array => unreachable,
         .member => unreachable,
         .str, .bool, .char, .int, .sizeof, .vari, .undef => {},
@@ -417,7 +417,7 @@ pub fn checkConst(self: *Expr, hint: Expr.Hint, ctx: Check) Error!Typ {
 
 pub fn check(self: *Expr, hint: Expr.Hint, ctx: Check) Error!Expr.Info {
     return switch (self.kind) {
-        .nulll => |*nulll| nulll.check(hint.typ, self.location, ctx),
+        .none => |*none| none.check(hint.typ, self.location, ctx),
         .i_array => |*array| array.check(hint.typ, self.location, ctx),
         .member => |*member| member.check(
             self.location,

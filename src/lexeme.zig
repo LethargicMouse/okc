@@ -35,7 +35,7 @@ pub const Lexeme = union(enum) {
     moreq,
     mut,
     name: []const u8,
-    nulll,
+    none,
     parl,
     parr,
     pipe,
@@ -64,7 +64,7 @@ pub const Lexeme = union(enum) {
 
     pub fn describe(lexeme: @typeInfo(Lexeme).@"union".tag_type.?) []const u8 {
         return switch (lexeme) {
-            .nulll => "`null`",
+            .none => "`none`",
             .quest => "`?`",
             .deferr => "`defer`",
             .pubb => "`pub`",

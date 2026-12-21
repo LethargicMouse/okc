@@ -173,7 +173,7 @@ fn lexVerbal(self: *Lexer) ?Token {
 }
 
 const verbal_list = [_]LexPair{
-    .{ .str = "null", .lexeme = .nulll },
+    .{ .str = "none", .lexeme = .none },
     .{ .str = "defer", .lexeme = .deferr },
     .{ .str = "pub", .lexeme = .pubb },
     .{ .str = "ctx", .lexeme = .ctx },

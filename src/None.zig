@@ -1,15 +1,15 @@
-const Check = @import("../Check.zig");
-const Expr = @import("../Expr.zig");
-const Location = @import("../Location.zig");
-const ok = @import("../ok.zig");
+const Check = @import("Check.zig");
+const Expr = @import("Expr.zig");
+const Location = @import("Location.zig");
+const ok = @import("ok.zig");
 const Error = ok.Error;
-const Typ = @import("../typ.zig").Typ;
+const Typ = @import("typ.zig").Typ;
 
 typ: Typ = .any,
 
-const Null = @This();
+const None = @This();
 
-pub fn check(self: *Null, hint: Typ, location: Location, ctx: Check) Error!Expr.Info {
+pub fn check(self: *None, hint: Typ, location: Location, ctx: Check) Error!Expr.Info {
     if (hint == .maybe) {
         self.typ = try hint.maybe.typ.solve();
     } else {

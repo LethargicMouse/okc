@@ -17,7 +17,7 @@ const Cond = union(enum) {
     simple: Expr,
     maybe: MaybeCapture,
 
-    fn check(self: *Cond, ctx: Check) !void {
+    fn check(self: *Cond, ctx: Check) Error!void {
         switch (self.*) {
             .simple => |*cond| {
                 const info = try cond.check(.{}, ctx);
@@ -27,7 +27,7 @@ const Cond = union(enum) {
         }
     }
 
-    fn gen(self: Cond, else_label: u32, ctx: *Codegen) !void {
+    fn gen(self: Cond, else_label: u32, ctx: *Codegen) Codegen.Error!void {
         switch (self) {
             .simple => |cond| {
                 const val = try cond.gen(ctx);
