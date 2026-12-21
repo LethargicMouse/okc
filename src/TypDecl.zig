@@ -17,7 +17,6 @@ const ok = @import("ok.zig");
 const Error = ok.Error;
 const Parse = @import("Parse.zig");
 const Scope = @import("Scope.zig");
-const Stmt = @import("Stmt.zig");
 const Typ = @import("typ.zig").Typ;
 pub const GenInfo = @import("TypDecl/GenInfo.zig");
 pub const Info = @import("TypDecl/Info.zig");

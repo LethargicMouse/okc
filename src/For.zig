@@ -21,7 +21,7 @@ const Val = @import("val.zig").Val;
 const For = @This();
 pres: []Declare.LocNamed,
 ranges: []Cond.Range,
-iters: []const MaybeCapture,
+iters: []MaybeCapture,
 slices: []Cond.Slice,
 conds: []Expr,
 posts: []const Stmt,
@@ -122,7 +122,6 @@ pub fn gen(self: For, ctx: *Codegen) Codegen.Error!void {
     for (self.pres) |decl| {
         try decl.toNamed().gen(ctx);
     }
-
     for (self.ranges) |range| {
         try Declare.Named.gen(.{
             .name = range.name.b,
@@ -225,6 +224,9 @@ pub fn check(self: *For, ctx: Check) Error!Stmt.ControlFlow {
             .mutable = false,
             .can_be_mutable = false,
         }, slice.name, ctx.inScope(&scope));
+    }
+    for (self.iters) |*capture| {
+        try capture.check(ctx.inScope(&scope));
     }
     for (self.conds) |*cond| {
         const info = try cond.check(.{}, ctx.inScope(&scope));
