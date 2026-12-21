@@ -313,7 +313,7 @@ pub fn genRef(self: Expr, ctx: *Codegen) Codegen.Error!Val.Ref {
 
 pub fn gen(self: Expr, ctx: *Codegen) Codegen.Error!Val.Typed {
     return switch (self.kind) {
-        .none => unreachable,
+        .none => |none| none.gen(ctx),
         .i_array => |array| array.gen(ctx),
         .member => |member| member.gen(ctx),
         .method => |method| method.gen(ctx),

@@ -1,3 +1,5 @@
+const Codegen = @import("Codegen.zig");
+const Val = @import("val.zig").Val;
 const Expr = @import("Expr.zig");
 const ok = @import("ok.zig");
 const Error = ok.Error;
@@ -12,4 +14,10 @@ pub fn check(self: *None) Error!Expr.Info {
         .typ = .{ .maybe = .{ .typ = try Typ.box(.{ .lazy = .from(&self.typ) }) } },
         .mutable = false,
     };
+}
+
+pub fn gen(self: None, ctx: *Codegen) Codegen.Error!Val.Typed {
+    var res = Val.Typed{ .typ = .{ .maybe = .{ .typ = try self.typ.box() } }, .b = .undef };
+    try res.genIV(.{ .typ = .{ .prime = .bool }, .b = .{ .int = 0 } }, 0, ctx);
+    return res;
 }

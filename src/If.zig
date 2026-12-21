@@ -9,7 +9,6 @@ const Error = ok.Error;
 const Parse = @import("Parse.zig");
 const Scope = @import("Scope.zig");
 const Stmt = @import("Stmt.zig");
-const Typ = @import("typ.zig").Typ;
 
 branch: CondBlock,
 else_ifs: []CondBlock,
