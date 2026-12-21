@@ -5,7 +5,7 @@ const process = std.process;
 
 const ok = @import("ok.zig");
 
-fn testFileCode(comptime name: []const u8, output: []const u8, code: u8) !void {
+fn testFileWithCode(comptime name: []const u8, output: []const u8, code: u8) !void {
     if (!ok.initialized) ok.init(testing.io, testing.allocator);
     const ok_path = fmt.comptimePrint("examples/{s}.ok", .{name});
     try ok.compile(ok_path);
@@ -23,11 +23,11 @@ fn testFileCode(comptime name: []const u8, output: []const u8, code: u8) !void {
 }
 
 fn testFile(comptime name: []const u8, output: []const u8) !void {
-    try testFileCode(name, output, 0);
+    try testFileWithCode(name, output, 0);
 }
 
 test "Empty.ok" {
-    try testFileCode("Empty", "", 123);
+    try testFileWithCode("Empty", "", 123);
 }
 
 test "Simple_Call.ok" {
@@ -214,7 +214,11 @@ test "Enum_Array.ok" {
 }
 
 test "Context.ok" {
-    try testFileCode("Context", "fatal: can't launch rockets cuz I'm not evil\n", 1);
+    try testFileWithCode("Context", "fatal: can't launch rockets cuz I'm not evil\n", 1);
+}
+
+test "Maybe.ok" {
+    try testFile("Maybe", "hello world\n");
 }
 
 test "Std_Test.ok" {

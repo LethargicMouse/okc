@@ -1,0 +1,13 @@
+extern fn write(fd: i32, s: [*]u8, len: u64) void;
+
+fn main() i32 {
+    var mx = none;
+    mx = "hello world\n";
+    if x = mx {
+        write(1, x.ptr, x.len);
+    } else {
+        val x = "bye world\n";
+        write(1, x.ptr, x.len);
+    }
+    return 0;
+}
