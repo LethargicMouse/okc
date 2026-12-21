@@ -17,7 +17,9 @@ pub fn check(self: *None) Error!Expr.Info {
 }
 
 pub fn gen(self: None, ctx: *Codegen) Codegen.Error!Val.Typed {
-    var res = Val.Typed{ .typ = .{ .maybe = .{ .typ = try self.typ.box() } }, .b = .undef };
+    var typ = try self.typ.solve();
+    typ = try self.typ.resolve(ctx.resolve_map);
+    var res = Val.Typed{ .typ = .{ .maybe = .{ .typ = try typ.box() } }, .b = .undef };
     try res.genIV(.{ .typ = .{ .prime = .bool }, .b = .{ .int = 0 } }, 0, ctx);
     return res;
 }
