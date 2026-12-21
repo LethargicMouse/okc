@@ -39,7 +39,7 @@ pub fn parseBody(ctx: Parse) Parse.Error![]Field {
 pub fn gen(self: Struct, ctx: *Codegen) Codegen.Error!Val.Typed {
     std.log.debug("gen expr struct of type `{f}`", .{self.typ});
     var typ = try self.typ.solve();
-    typ = try self.typ.resolve(ctx.resolve_map);
+    typ = try typ.resolve(ctx.resolve_map);
     if (typ == .name) {
         try TypDecl.genNamed(typ.name, ctx);
     }

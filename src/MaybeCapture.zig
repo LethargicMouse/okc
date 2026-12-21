@@ -1,5 +1,4 @@
 const Check = @import("Check.zig");
-const Val = @import("val.zig").Val;
 const Codegen = @import("Codegen.zig");
 const Declare = @import("Declare.zig");
 const Expr = @import("Expr.zig");
