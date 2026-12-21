@@ -2,6 +2,7 @@ const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
 const Declare = @import("Declare.zig");
 const For = @import("For.zig");
+const If = @import("If.zig");
 const Location = @import("Location.zig");
 const ok = @import("ok.zig");
 const Error = ok.Error;
@@ -10,7 +11,6 @@ pub const Assign = @import("Stmt/Assign.zig");
 pub const brek = @import("Stmt/brek.zig");
 pub const Defer = @import("Stmt/Defer.zig");
 pub const Expr = @import("Stmt/Expr.zig");
-pub const Iff = @import("Stmt/Iff.zig");
 pub const Ignore = @import("Stmt/Ignore.zig");
 pub const OpAssign = @import("Stmt/OpAssign.zig");
 pub const Return = @import("Stmt/Return.zig");
@@ -54,7 +54,7 @@ pub fn parse(ctx: Parse) Parse.Error!Stmt {
         brek.parseStmt,
         Return.parseStmt,
         Declare.parseStmt,
-        Iff.parseStmt,
+        If.parseStmt,
         For.parseStmt,
         Ignore.parseStmt,
         Expr.parseStmt,
@@ -92,7 +92,7 @@ pub const Kind = union(enum) {
     deferr: Defer,
     expr: Expr,
     forr: For,
-    iff: Iff,
+    iff: If,
     ignore: Ignore,
     op_assign: OpAssign,
     ret: Return,

@@ -1,12 +1,12 @@
-const Block = @import("../Block.zig");
-const Check = @import("../Check.zig");
-const Codegen = @import("../Codegen.zig");
-const CondBlock = @import("../CondBlock.zig");
-const Location = @import("../Location.zig");
-const ok = @import("../ok.zig");
+const Block = @import("Block.zig");
+const Check = @import("Check.zig");
+const Codegen = @import("Codegen.zig");
+const CondBlock = @import("CondBlock.zig");
+const Location = @import("Location.zig");
+const ok = @import("ok.zig");
 const Error = ok.Error;
-const Parse = @import("../Parse.zig");
-const Stmt = @import("../Stmt.zig");
+const Parse = @import("Parse.zig");
+const Stmt = @import("Stmt.zig");
 
 branch: CondBlock,
 else_ifs: []CondBlock,
