@@ -417,7 +417,7 @@ pub fn checkConst(self: *Expr, hint: Expr.Hint, ctx: Check) Error!Typ {
 
 pub fn check(self: *Expr, hint: Expr.Hint, ctx: Check) Error!Expr.Info {
     return switch (self.kind) {
-        .none => |*none| none.check(hint.typ, self.location, ctx),
+        .none => |*none| none.check(),
         .i_array => |*array| array.check(hint.typ, self.location, ctx),
         .member => |*member| member.check(
             self.location,

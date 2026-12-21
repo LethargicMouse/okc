@@ -9,15 +9,9 @@ typ: Typ = .any,
 
 const None = @This();
 
-pub fn check(self: *None, hint: Typ, location: Location, ctx: Check) Error!Expr.Info {
-    if (hint == .maybe) {
-        self.typ = try hint.maybe.typ.solve();
-    } else {
-        ctx.s.failer.cannotInfer(location, .any);
-        self.typ = .err;
-    }
+pub fn check(self: *None) Error!Expr.Info {
     return .{
-        .typ = .{ .maybe = .{ .typ = try ctx.typ_memo.box(self.typ) } },
+        .typ = .{ .maybe = .{ .typ = try Typ.box(.{ .lazy = .from(&self.typ) }) } },
         .mutable = false,
     };
 }
