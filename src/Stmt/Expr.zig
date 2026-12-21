@@ -1,10 +1,11 @@
 const std = @import("std");
 const log = std.log;
 
-const ok = @import("../ok.zig");
-const Error = ok.Error;
+const Assign = @import("../Assign.zig");
 const Check = @import("../Check.zig");
 const Expr = @import("../Expr.zig");
+const ok = @import("../ok.zig");
+const Error = ok.Error;
 const Parse = @import("../Parse.zig");
 const Stmt = @import("../Stmt.zig");
 
@@ -60,7 +61,7 @@ pub const Postfix = union(enum) {
 
     pub fn parse(ctx: Parse) Parse.Error!Postfix {
         return Parse.either(.{
-            Stmt.Assign.parseStmtPostfix,
+            Assign.parseStmtPostfix,
             Stmt.OpAssign.parsePostfix,
         }, ctx) catch .none;
     }

@@ -4,6 +4,7 @@ const log = std.log;
 const mem = std.mem;
 const StringHashMap = std.StringHashMapUnmanaged;
 
+const Assign = @import("Assign.zig");
 const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
 const Expr = @import("Expr.zig");
@@ -224,7 +225,7 @@ pub const Field = struct {
         const name = try Name.parse(.loud, ctx);
         try Parse.expect(.colon, .loud, ctx);
         const typ: Typ = try .parse(ctx);
-        const default = try Parse.maybe(Stmt.Assign.parsePostfix, .{}, ctx);
+        const default = try Parse.maybe(Assign.parsePostfix, .{}, ctx);
         return .{
             .name = name,
             .typ = typ,

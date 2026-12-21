@@ -5,10 +5,21 @@ const Typ = @import("../typ.zig").Typ;
 const TypDecl = @import("../TypDecl.zig");
 const Val = @import("../val.zig").Val;
 
+const Typed = @This();
 b: Val,
 typ: Typ,
 
-const Typed = @This();
+pub fn maybe(mval: ?Val, typ: Typ, ctx: *Codegen) Codegen.Error!Typed {
+    var res = Val.Typed{ .typ = .{ .maybe = .{ .typ = try typ.box() } }, .b = .undef };
+    try res.genIV(.{
+        .typ = .{ .prime = .bool },
+        .b = .{ .int = if (mval == null) 0 else 1 },
+    }, 0, ctx);
+    if (mval) |val| {
+        try res.genIV(.{ .typ = typ, .b = val }, 1, ctx);
+    }
+    return res;
+}
 
 pub fn toStack(self: Typed, ctx: *Codegen) Codegen.Error!Val.Ref {
     if (self.typ == .name) {
