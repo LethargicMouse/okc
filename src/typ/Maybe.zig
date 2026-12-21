@@ -4,9 +4,8 @@ const Writer = std.Io.Writer;
 const Parse = @import("../Parse.zig");
 const Typ = @import("../typ.zig").Typ;
 
-typ: *const Typ,
-
 const Maybe = @This();
+typ: *const Typ,
 
 pub fn parseTyp(ctx: Parse) Parse.Error!Typ {
     try Parse.expect(.quest, .quiet, ctx);

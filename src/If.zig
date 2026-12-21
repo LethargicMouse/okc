@@ -7,7 +7,9 @@ const MaybeCapture = @import("MaybeCapture.zig");
 const ok = @import("ok.zig");
 const Error = ok.Error;
 const Parse = @import("Parse.zig");
+const Scope = @import("Scope.zig");
 const Stmt = @import("Stmt.zig");
+const Typ = @import("typ.zig").Typ;
 
 branch: CondBlock,
 else_ifs: []CondBlock,
@@ -23,7 +25,7 @@ const Cond = union(enum) {
                 const info = try cond.check(.{}, ctx);
                 _ = info.typ.unify(.{ .prime = .bool }, cond.location, &ctx.s.failer);
             },
-            .maybe => unreachable,
+            .maybe => |*capture| try capture.check(ctx),
         }
     }
 
@@ -72,8 +74,11 @@ const CondBlock = struct {
     }
 
     pub fn check(self: *CondBlock, ctx: Check) Error!Stmt.ControlFlow {
-        try self.condition.check(ctx);
-        return self.body.check(ctx);
+        var scope = Scope.init(ctx.scope);
+        defer scope.deinit(ctx);
+
+        try self.condition.check(ctx.inScope(&scope));
+        return self.body.check(ctx.inScope(&scope));
     }
 };
 

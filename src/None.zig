@@ -1,6 +1,4 @@
-const Check = @import("Check.zig");
 const Expr = @import("Expr.zig");
-const Location = @import("Location.zig");
 const ok = @import("ok.zig");
 const Error = ok.Error;
 const Typ = @import("typ.zig").Typ;
