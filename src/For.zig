@@ -8,9 +8,10 @@ const Codegen = @import("Codegen.zig");
 const Declare = @import("Declare.zig");
 const Expr = @import("Expr.zig");
 const Location = @import("Location.zig");
+const MaybeCapture = @import("MaybeCapture.zig");
+const Name = @import("Name.zig");
 const ok = @import("ok.zig");
 const Error = ok.Error;
-const Name = @import("Name.zig");
 const Parse = @import("Parse.zig");
 const Scope = @import("Scope.zig");
 const Stmt = @import("Stmt.zig");
@@ -20,21 +21,19 @@ const Val = @import("val.zig").Val;
 const For = @This();
 pres: []Declare.LocNamed,
 ranges: []Cond.Range,
-iters: []const Cond.Iter,
+iters: []const MaybeCapture,
 slices: []Cond.Slice,
 conds: []Expr,
 posts: []const Stmt,
 body: Block,
 
 const Cond = union(enum) {
-    iter: Iter,
+    iter: MaybeCapture,
     range: Range,
     simple: Expr,
     slice: Slice,
 
     const Range = struct { name: Name, start: Expr, end: Expr };
-
-    const Iter = struct { name: Name, expr: Expr };
 
     const Slice = struct { name: Name, expr: Expr };
 
@@ -60,9 +59,7 @@ const Cond = union(enum) {
     }
 
     fn parseIter(ctx: Parse) Parse.Error!Cond {
-        const name = try Name.parse(.quiet, ctx);
-        try Parse.expect(.equ, .quiet, ctx);
-        return .{ .iter = .{ .name = name, .expr = try Expr.parse(.loud, ctx) } };
+        return .{ .iter = try .parse(ctx) };
     }
 
     fn parseSlice(ctx: Parse) Parse.Error!Cond {
@@ -83,7 +80,7 @@ pub fn parseStmt(ctx: Parse) Parse.Error!Stmt {
     var ranges = ArrayList(Cond.Range).empty;
     defer ranges.deinit(ok.gpa);
 
-    var iters = ArrayList(Cond.Iter).empty;
+    var iters = ArrayList(MaybeCapture).empty;
     defer iters.deinit(ok.gpa);
 
     var slices = ArrayList(Cond.Slice).empty;
@@ -112,7 +109,7 @@ pub fn parseStmt(ctx: Parse) Parse.Error!Stmt {
         .kind = .{ .forr = .{
             .pres = pres,
             .ranges = try ok.arena.allocator().dupe(Cond.Range, ranges.items),
-            .iters = try ok.arena.allocator().dupe(Cond.Iter, iters.items),
+            .iters = try ok.arena.allocator().dupe(MaybeCapture, iters.items),
             .slices = try ok.arena.allocator().dupe(Cond.Slice, slices.items),
             .conds = try ok.arena.allocator().dupe(Expr, conds.items),
             .posts = try ok.arena.allocator().dupe(Stmt, posts.items),
