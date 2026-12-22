@@ -53,7 +53,7 @@ pub fn getNamed(name: []const u8, ctx: Check) Error!?*Info {
         .{ name, Scope.debugId(ctx.scope), Module.getName(ctx) },
     );
     if (ctx.scope) |scope| if (scope.getItem(name)) |item| return item;
-    return Module.Info.getItem(name, ctx);
+    return Module.getItem(name, ctx);
 }
 
 pub fn getTypDecl(

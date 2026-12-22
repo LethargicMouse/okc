@@ -25,7 +25,6 @@ pub var initialized = false;
 pub var arena: ArenaAllocator = undefined;
 pub var typ_memo: Memo(Typ) = undefined;
 pub var mods: ArrayList(Module) = undefined;
-pub var mods_info: ArrayList(Module.Info) = undefined;
 pub var mods_map: StringHashMap(u32) = undefined;
 
 pub fn init(iio: Io, igpa: Allocator) void {
@@ -45,12 +44,10 @@ pub fn compile(path: []const u8) Error!void {
     defer typ_memo.deinit();
 
     mods = .empty;
-    defer mods.deinit(gpa);
-    defer for (mods.items) |*mod| mod.deinit();
-
-    mods_info = .empty;
-    defer mods_info.deinit(gpa);
-    defer for (mods_info.items) |*info| info.deinit();
+    defer {
+        for (mods.items) |*mod| mod.deinit();
+        mods.deinit(gpa);
+    }
 
     mods_map = .empty;
     defer mods_map.deinit(gpa);
@@ -71,7 +68,6 @@ pub fn compile(path: []const u8) Error!void {
         .root = root,
     };
 
-    try mods_info.append(gpa, try .init(Module.get(0).items.len, gpa));
     try Module.fillMap(0, &ctx.s.failer);
     try Module.check(0, .main, ctx);
 

@@ -1,17 +1,12 @@
 const std = @import("std");
-const log = std.log;
+const File = std.Io.File;
 const StringHashMap = std.StringHashMapUnmanaged;
 const ArrayList = std.ArrayList;
-const ArenaAllocator = std.heap.ArenaAllocator;
-const Allocator = std.mem.Allocator;
-const Io = std.Io;
 const Writer = std.Io.Writer;
 
 const HashMap = @import("hash_map.zig").HashMap;
 const Header = @import("Header.zig");
 const Item = @import("Item.zig");
-const Memo = @import("memo.zig").Memo;
-const Module = @import("Module.zig");
 const ok = @import("ok.zig");
 const Stmt = @import("Stmt.zig");
 const Typ = @import("typ.zig").Typ;
@@ -19,8 +14,8 @@ const TypDecl = @import("TypDecl.zig");
 const util = @import("util.zig");
 const Val = @import("val.zig").Val;
 
-file: Io.File,
-writer: Io.File.Writer,
+file: File,
+writer: File.Writer,
 buffer: ArrayList(u8) = .empty,
 extra_buffer: ArrayList(u8) = .empty,
 mod_id: u32 = 0,

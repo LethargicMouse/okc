@@ -1,4 +1,5 @@
 const std = @import("std");
+const bit_set = std.bit_set;
 const StringHashMap = std.StringHashMapUnmanaged;
 const assert = std.debug.assert;
 const mem = std.mem;
@@ -12,23 +13,56 @@ const Item = @import("Item.zig");
 const Lexeme = @import("lexeme.zig").Lexeme;
 const Lexer = @import("Lexer.zig");
 const Location = @import("Location.zig");
-const Module = @import("Module.zig");
-pub const Info = @import("Module/Info.zig");
 const Name = @import("Name.zig");
 const ok = @import("ok.zig");
 const Error = ok.Error;
 const Parse = @import("Parse.zig");
+const Scope = @import("Scope.zig");
 const Source = @import("Source.zig");
 const Typ = @import("typ.zig").Typ;
 const TypDecl = @import("TypDecl.zig");
 
+const Module = @This();
 name: []const u8,
 items: []Item,
 map: StringHashMap(u32) = .empty,
+registered: bit_set.Dynamic,
+items_info: []Item.Info,
 location: Location,
+
+pub fn checkUsage(id: u32, ctx: Check) void {
+    for (get(id).items_info, 0..) |item, i| {
+        if (get(id).registered.isSet(i)) {
+            item.checkUsage(ctx);
+        } else {
+            ctx.s.failer.unused(get(id).items[i].name);
+        }
+    }
+}
+
+pub fn getItem(name: []const u8, ctx: Check) Error!?*Item.Info {
+    log.debug(
+        "Module.getItem `{s}` scope {x} mod {s}",
+        .{ name, Scope.debugId(ctx.scope), Module.getName(ctx) },
+    );
+    const item_id = Module.get(ctx.mod_id).map.get(name) orelse return null;
+    assert(item_id < get(ctx.mod_id).items.len);
+    log.debug("found #{}", .{item_id});
+    if (!get(ctx.mod_id).registered.isSet(item_id)) {
+        const info = try Module.get(ctx.mod_id).items[item_id].makeInfo(ctx.inScope(null));
+        get(ctx.mod_id).items_info[item_id] = info;
+        get(ctx.mod_id).registered.set(item_id);
+    }
+    return &get(ctx.mod_id).items_info[item_id];
+}
 
 pub fn deinit(self: *Module) void {
     self.map.deinit(ok.gpa);
+    for (self.items_info, 0..) |*item, i| {
+        if (self.registered.isSet(i)) {
+            item.kind.deinit(ok.gpa);
+        }
+    }
 }
 
 pub fn makePath(dirs: []const []const u8, name: []const u8, ctx: Check) Error![]const u8 {
@@ -61,7 +95,7 @@ pub fn load(
     ctx: Check,
 ) Error!void {
     if (ok.mods_map.contains(name.b)) return;
-    const new_id: u32 = @intCast(ok.mods_info.items.len);
+    const new_id: u32 = @intCast(ok.mods.items.len);
     try ok.mods_map.put(ok.gpa, name.b, new_id);
     const path = try makePath(dirs, name.b, ctx);
     log.debug("Module.load {s}", .{path});
@@ -70,7 +104,6 @@ pub fn load(
         try ctx.s.check_queue.pushBack(ok.gpa, new_id);
         try ctx.s.checked_mods.put(ok.gpa, name.b, {});
     }
-    try ok.mods_info.append(ok.gpa, try .init(get(new_id).items.len, ok.gpa));
     try Module.fillMap(new_id, &ctx.s.failer);
 }
 
@@ -102,6 +135,8 @@ fn parse(name: []const u8, ctx: Parse) Parse.Error!Module {
     return .{
         .name = name,
         .items = items,
+        .registered = try .initEmpty(ok.arena.allocator(), items.len),
+        .items_info = try ok.arena.allocator().alloc(Item.Info, items.len),
         .location = location,
     };
 }
@@ -163,7 +198,7 @@ pub fn check(id: u32, kind: Kind, ctx: Check) Error!void {
         try item.check(ctx);
     }
     if (kind == .main) checkMain(id, get(id).location, &ctx.s.failer);
-    Info.checkUsage(ctx.mod_id, ctx);
+    checkUsage(id, ctx);
 }
 
 fn checkMain(id: u32, location: Location, failer: *Failer) void {
@@ -171,7 +206,7 @@ fn checkMain(id: u32, location: Location, failer: *Failer) void {
         failer.fail(location, "`main` function not found", .{});
         return;
     };
-    const item = &Info.get(id).items[main_id];
+    const item = &get(id).items_info[main_id];
     if (item.kind != .fun) {
         failer.fail(item.name.loc, "item `main` is not a function", .{});
     }
