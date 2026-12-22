@@ -79,7 +79,7 @@ pub fn gen(self: Binary, ctx: *Codegen) Codegen.Error!Val.Typed {
 pub fn genOnVals(kind: Kind, typ: Typ, a: Val, b: Val, ctx: *Codegen) Codegen.Error!u32 {
     const tmp = ctx.counter.next();
     try ctx.buffer.print(
-        ctx.gpa,
+        ok.gpa,
         "\n  %t{} = {f} {f} {f}, {f}",
         .{ tmp, kind, Typ.LLPrinter{ .typ = typ }, a, b },
     );

@@ -1,5 +1,6 @@
 const Codegen = @import("../Codegen.zig");
 const Location = @import("../Location.zig");
+const ok = @import("../ok.zig");
 const Parse = @import("../Parse.zig");
 const Stmt = @import("../Stmt.zig");
 
@@ -14,5 +15,5 @@ pub fn parseStmt(ctx: Parse) Parse.Error!Stmt {
 }
 
 pub fn gen(ctx: *Codegen) Codegen.Error!void {
-    try ctx.buffer.appendSlice(ctx.gpa, "\n  unreachable");
+    try ctx.buffer.appendSlice(ok.gpa, "\n  unreachable");
 }

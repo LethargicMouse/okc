@@ -124,7 +124,7 @@ pub fn genNamed(name_typ: Typ.Name, ctx: *Codegen) Codegen.Error!void {
 }
 
 pub fn gen(self: TypDecl, name: Typ.Name, ctx: *Codegen) Codegen.Error!void {
-    const was = try ctx.generated.getOrPut(name);
+    const was = try ctx.generated.getOrPut(ok.gpa, name);
     if (was.found_existing) {
         return;
     }
@@ -173,7 +173,7 @@ pub fn gen(self: TypDecl, name: Typ.Name, ctx: *Codegen) Codegen.Error!void {
         }
     }
     try ctx.writer.interface.print("{s}\n}}", .{buffer.items});
-    try ctx.typ_decls.put(name, .{
+    try ctx.typ_decls.put(ok.gpa, name, .{
         .fields = fields,
         .variants = variants,
         .default_fields = try default_fields_vec.toOwnedSlice(ok.gpa),

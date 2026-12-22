@@ -41,7 +41,7 @@ pub fn gen(self: MaybeCapture, else_label: u32, ctx: *Codegen) Codegen.Error!voi
     const then_label = ctx.counter.next();
     try ctx.cond(.{ .tmp = tag }, then_label, else_label);
     const payload = try ref.genGEPIB(.int(1), ctx);
-    try ctx.vars.put(ctx.gpa, self.name.b, .{
+    try ctx.vars.put(ok.gpa, self.name.b, .{
         .inner_typ = ref.inner_typ.maybe.typ.*,
         .val = .{ .tmp = payload },
     });

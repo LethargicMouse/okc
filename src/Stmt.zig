@@ -31,7 +31,7 @@ const Stmt = @This();
 
 pub fn gen(self: Stmt, ctx: *Codegen) Codegen.Error!void {
     switch (self.kind) {
-        .deferr => |deferr| try ctx.defers.append(ctx.gpa, deferr.inner),
+        .deferr => |deferr| try ctx.defers.append(ok.gpa, deferr.inner),
         .swi => |swi| try swi.gen(ctx),
         .forr => |forr| try forr.gen(ctx),
         .op_assign => |op_assign| try op_assign.gen(ctx),

@@ -6,13 +6,14 @@ const Val = @import("../val.zig").Val;
 const ok = @import("../ok.zig");
 const Error = ok.Error;
 
+const Neg = @This();
 expr: Expr,
 
-pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!Val.Typed {
+pub fn gen(self: Neg, ctx: *Codegen) Codegen.Error!Val.Typed {
     const val = try self.expr.gen(ctx);
     const tmp = ctx.counter.next();
     try ctx.buffer.print(
-        ctx.gpa,
+        ok.gpa,
         "\n  %t{d} = sub {f} 0, {f}",
         .{ tmp, Typ.LLPrinter{ .typ = val.typ }, val.b },
     );
@@ -22,7 +23,7 @@ pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!Val.Typed {
     };
 }
 
-pub fn check(self: *@This(), ctx: Check) Error!Expr.Info {
+pub fn check(self: *Neg, ctx: Check) Error!Expr.Info {
     var info = try self.expr.check(.{}, ctx);
     if (!info.typ.isNumber()) {
         ctx.s.failer.wrongTyp(self.expr.location, .int, info.typ);

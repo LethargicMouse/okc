@@ -2,6 +2,7 @@ const std = @import("std");
 
 const Codegen = @import("../Codegen.zig");
 const Item = @import("../Item.zig");
+const ok = @import("../ok.zig");
 
 name: []const u8,
 items: std.StringHashMap(Item.Kind),
@@ -11,8 +12,8 @@ pub fn get(name: []const u8, ctx: *Codegen) Codegen.Error!*@This() {
         return mod;
     }
     std.log.debug("new gen mod `{s}`", .{name});
-    const new = try ctx.ast_modules[ctx.mods_map.get(name).?].makeGenInfo(ctx.gpa, name);
-    try ctx.modules.put(ctx.gpa, name, new);
+    const new = try ok.mods.items[ok.mods_map.get(name).?].makeGenInfo(ok.gpa, name);
+    try ctx.modules.put(ok.gpa, name, new);
     return new;
 }
 

@@ -22,7 +22,7 @@ pub fn parseItem(ctx: Parse) Parse.Error!Item {
 }
 
 pub fn genNamed(name: []const u8, ctx: *Codegen) Codegen.Error!void {
-    const was = try ctx.generated.getOrPut(.{ .name = name });
+    const was = try ctx.generated.getOrPut(ok.gpa, .{ .name = name });
     if (was.found_existing) {
         return;
     }
@@ -31,12 +31,12 @@ pub fn genNamed(name: []const u8, ctx: *Codegen) Codegen.Error!void {
     const buffer = ctx.buffer;
     ctx.buffer = .empty;
     defer {
-        ctx.buffer.deinit(ctx.gpa);
+        ctx.buffer.deinit(ok.gpa);
         ctx.buffer = buffer;
     }
-    try ctx.buffer.print(ctx.gpa, "\n@{s} = private unnamed_addr constant ", .{name});
+    try ctx.buffer.print(ok.gpa, "\n@{s} = private unnamed_addr constant ", .{name});
     const typ = try expr.genConst(ctx);
-    try ctx.consts.put(ctx.gpa, name, typ);
+    try ctx.consts.put(ok.gpa, name, typ);
     try ctx.writer.interface.writeAll(ctx.buffer.items);
 }
 

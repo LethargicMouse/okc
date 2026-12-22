@@ -1,4 +1,6 @@
 const std = @import("std");
+const ArrayList = std.ArrayList;
+const StringHashMap = std.StringHashMapUnmanaged;
 const assert = std.debug.assert;
 const log = std.log;
 const spawn = std.process.spawn;
@@ -11,7 +13,6 @@ const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
 const Memo = @import("memo.zig").Memo;
 const Module = @import("Module.zig");
-const Program = @import("Program.zig");
 pub const Typ = @import("typ.zig").Typ;
 const util = @import("util.zig");
 
@@ -20,8 +21,12 @@ pub const Error = error{ OutOfMemory, Handled };
 pub var io: Io = undefined;
 pub var gpa: Allocator = undefined;
 pub var initialized = false;
+
 pub var arena: ArenaAllocator = undefined;
 pub var typ_memo: Memo(Typ) = undefined;
+pub var mods: ArrayList(Module) = undefined;
+pub var mods_info: ArrayList(Module.Info) = undefined;
+pub var mods_map: StringHashMap(u32) = undefined;
 
 pub fn init(iio: Io, igpa: Allocator) void {
     assert(!initialized);
@@ -39,14 +44,23 @@ pub fn compile(path: []const u8) Error!void {
     typ_memo = .{};
     defer typ_memo.deinit();
 
+    mods = .empty;
+    defer mods.deinit(gpa);
+
+    mods_info = .empty;
+    defer mods_info.deinit(gpa);
+
+    defer for (mods_info.items) |*info| info.deinit();
+
+    mods_map = .empty;
+    defer mods_map.deinit(gpa);
+
     const root = Dir.path.dirname(path) orelse ".";
     const name = Dir.path.stem(path);
+
     const module = try Module.read(path, name, null);
 
-    var program = Program{};
-    defer program.deinit(gpa);
-
-    try program.ast_modules.append(gpa, module);
+    try mods.append(gpa, module);
 
     var check = Check.State{};
     defer check.deinit(gpa);
@@ -55,30 +69,31 @@ pub fn compile(path: []const u8) Error!void {
         .typ_memo = &typ_memo,
         .s = &check,
         .mod_id = 0,
-        .program = &program,
         .root = root,
     };
+
     try module.makeInfo(ctx);
     try module.check(.main, ctx);
+
     while (ctx.s.check_queue.popFront()) |mod_id| {
-        try program.ast_modules.items[mod_id].check(.simple, ctx.inMod(mod_id));
+        try mods.items[mod_id].check(.simple, ctx.inMod(mod_id));
     }
     try ctx.s.failer.ensureNoErrors();
+
     Io.Dir.cwd().createDirPath(io, build_dir_path) catch {
         log.err("failed to create `" ++ build_dir_path ++ "`", .{});
         return error.Handled;
     };
+
     var write_buf: [4096]u8 = undefined;
-    var codegen_ctx = try Codegen.init(.{
-        .io = io,
-        .gpa = gpa,
-        .arena = &arena,
-        .ast_modules = try program.ast_modules.toOwnedSlice(gpa),
-        .mods_map = program.map,
-        .write_buf = &write_buf,
-        .path = out_ll_path,
-        .typ_memo = &typ_memo,
-    });
+
+    const file = Io.Dir.cwd().createFile(io, out_ll_path, .{}) catch {
+        log.err("failed to create `{s}`", .{out_ll_path});
+        return error.Handled;
+    };
+    defer file.close(io);
+
+    var codegen_ctx = Codegen{ .file = file, .writer = file.writer(io, &write_buf) };
     defer codegen_ctx.deinit();
 
     module.gen(name, &codegen_ctx) catch |err| switch (err) {
@@ -89,6 +104,7 @@ pub fn compile(path: []const u8) Error!void {
         error.OutOfMemory => return error.OutOfMemory,
         error.Handled => return error.Handled,
     };
+
     const code = try runCmd(&.{ "clang", "-o", out_path, out_ll_path });
     // `Checker` should prevent incorrect IR
     assert(code == 0);

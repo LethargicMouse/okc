@@ -1,7 +1,7 @@
 const std = @import("std");
 
 pub fn HashMap(K: type, V: type) type {
-    return std.HashMap(K, V, Context(K), std.hash_map.default_max_load_percentage);
+    return std.HashMap(K, V, Context(K), std.hash_map.default_max_load_percentage).Unmanaged;
 }
 
 fn Context(K: type) type {

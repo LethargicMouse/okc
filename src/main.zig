@@ -20,7 +20,7 @@ pub fn main(init: Init) u8 {
     };
 }
 
-const more_stack_trace_frames = false;
+const more_stack_trace_frames = true;
 
 fn run(ini: Init) !u8 {
     var gpa = ini.gpa;

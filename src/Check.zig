@@ -7,15 +7,14 @@ const Allocator = std.mem.Allocator;
 const Failer = @import("Failer.zig");
 const Header = @import("Header.zig");
 const Memo = @import("memo.zig").Memo;
-const Program = @import("Program.zig");
+const ok = @import("ok.zig");
 const Scope = @import("Scope.zig");
 const Stmt = @import("Stmt.zig");
 const Typ = @import("typ.zig").Typ;
 
 const Check = @This();
-program: *Program,
 root: []const u8,
-mod_id: usize,
+mod_id: u32,
 loops_nested: u16 = 0,
 scope: ?*Scope = null,
 s: *State,
@@ -25,7 +24,7 @@ header: *const Header = undefined,
 pub const State = struct {
     failer: Failer = .{},
     checked_mods: StringHashMap(void) = .empty,
-    check_queue: Deque(usize) = .empty,
+    check_queue: Deque(u32) = .empty,
     defers: ArrayList(Stmt) = .empty,
 
     pub fn deinit(self: *State, gpa: Allocator) void {
@@ -49,10 +48,10 @@ pub fn inLoop(self: Check) Check {
 }
 
 pub fn inModNamed(self: Check, name: []const u8) Check {
-    return self.inMod(self.program.map.get(name).?);
+    return self.inMod(ok.mods_map.get(name).?);
 }
 
-pub fn inMod(self: Check, mod_id: usize) Check {
+pub fn inMod(self: Check, mod_id: u32) Check {
     var res = self;
     res.mod_id = mod_id;
     res.scope = null;

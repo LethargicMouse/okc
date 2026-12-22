@@ -35,9 +35,9 @@ pub fn gen(self: Return, ctx: *Codegen) Codegen.Error!void {
     }
     if (self.expr) |expr| {
         const val = try expr.gen(ctx);
-        try ctx.buffer.print(ctx.gpa, "\n  ret {f}", .{val});
+        try ctx.buffer.print(ok.gpa, "\n  ret {f}", .{val});
     } else {
-        try ctx.buffer.print(ctx.gpa, "\n  ret void", .{});
+        try ctx.buffer.print(ok.gpa, "\n  ret void", .{});
     }
 }
 

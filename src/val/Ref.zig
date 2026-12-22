@@ -12,7 +12,7 @@ const Ref = @This();
 pub fn genGEPIB(self: Ref, index: Val.Typed, ctx: *Codegen) Codegen.Error!u32 {
     const tmp = ctx.counter.next();
     try ctx.buffer.print(
-        ctx.gpa,
+        ok.gpa,
         "\n  %t{} = getelementptr inbounds {f}, ptr {f}, i32 0, {f}",
         .{ tmp, Typ.LLPrinter{ .typ = self.inner_typ }, self.val, index },
     );
@@ -29,7 +29,7 @@ pub fn loadTag(self: Ref, typ: Typ.Prime, ctx: *Codegen) Codegen.Error!u32 {
 pub fn load(self: Ref, ctx: *Codegen) Codegen.Error!u32 {
     const res = ctx.counter.next();
     try ctx.buffer.print(
-        ctx.gpa,
+        ok.gpa,
         "\n  %t{} = load {f}, ptr {f}",
         .{ res, Typ.LLPrinter{ .typ = self.inner_typ }, self.val },
     );

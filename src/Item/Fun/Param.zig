@@ -1,5 +1,6 @@
 const Codegen = @import("../../Codegen.zig");
 const Name = @import("../../Name.zig");
+const ok = @import("../../ok.zig");
 const Parse = @import("../../Parse.zig");
 const Typ = @import("../../typ.zig").Typ;
 const Val = @import("../../val.zig").Val;
@@ -21,7 +22,7 @@ pub fn parse(ctx: Parse) Parse.Error!Param {
 pub fn gen(typ: Typ, ctx: *Codegen) Codegen.Error!Val.Typed {
     const tmp = ctx.counter.next();
     try ctx.extra_buffer.print(
-        ctx.gpa,
+        ok.gpa,
         "{f} %t{}",
         .{ Typ.LLPrinter{ .typ = typ }, tmp },
     );

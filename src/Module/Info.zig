@@ -1,6 +1,6 @@
 const std = @import("std");
 const Allocator = std.mem.Allocator;
-const StringHashMap = std.StringHashMap;
+const StringHashMap = std.StringHashMapUnmanaged;
 const bit_set = std.bit_set;
 const debug = std.debug;
 const log = std.log;
@@ -13,9 +13,8 @@ const Error = ok.Error;
 const Module = @import("../Module.zig");
 const Scope = @import("../Scope.zig");
 
-map: StringHashMap(usize),
+map: StringHashMap(usize) = .empty,
 registered: bit_set.Dynamic,
-ast_items: []Item,
 items: []Item.Info,
 
 const Info = @This();
@@ -25,21 +24,21 @@ pub fn getItem(name: []const u8, ctx: Check) Error!?*Item.Info {
         "Module.getItem `{s}` scope {x} mod {s}",
         .{ name, Scope.debugId(ctx.scope), Module.getName(ctx) },
     );
-    var self = getCurrent(ctx);
-    const item_id = self.map.get(name) orelse return null;
-    debug.assert(item_id < self.items.len);
+    var mod_info = ok.mods_info.items[ctx.mod_id];
+    const mod = ok.mods.items[ctx.mod_id];
+    const item_id = mod_info.map.get(name) orelse return null;
+    debug.assert(item_id < mod_info.items.len);
     log.debug("found #{}", .{item_id});
-    if (!self.registered.isSet(item_id)) {
-        const info = try self.ast_items[item_id].makeInfo(ctx.inScope(null));
-        self = getCurrent(ctx); // in case it was a mod load
-        self.items[item_id] = info;
-        self.registered.set(item_id);
+    if (!mod_info.registered.isSet(item_id)) {
+        const info = try mod.items[item_id].makeInfo(ctx.inScope(null));
+        mod_info.items[item_id] = info;
+        mod_info.registered.set(item_id);
     }
-    return &self.items[item_id];
+    return &mod_info.items[item_id];
 }
 
 pub fn getCurrent(ctx: Check) *Info {
-    return &ctx.program.modules.items[ctx.mod_id];
+    return &ok.mods_info.items[ctx.mod_id];
 }
 
 pub fn getNamed(name: []const u8, ctx: anytype) ?Info {
@@ -59,33 +58,33 @@ pub fn checkMain(self: Info, location: Location, ctx: Check) void {
     item.used = true;
 }
 
-pub fn checkUsage(self: Info, ctx: Check) void {
-    for (self.items, 0..) |item, i| {
-        if (self.registered.isSet(i)) {
+pub fn checkUsage(id: u32, ctx: Check) void {
+    const info = ok.mods_info.items[id];
+    const mod = ok.mods.items[id];
+    for (info.items, 0..) |item, i| {
+        if (info.registered.isSet(i)) {
             item.checkUsage(ctx);
         } else {
-            ctx.s.failer.unused(self.ast_items[i].name);
+            ctx.s.failer.unused(mod.items[i].name);
         }
     }
 }
 
-pub fn init(ast_items: []Item, gpa: Allocator) Allocator.Error!Info {
+pub fn init(len: usize, gpa: Allocator) Allocator.Error!Info {
     return .{
-        .ast_items = ast_items,
-        .map = .init(gpa),
-        .registered = try .initEmpty(gpa, ast_items.len),
-        .items = try gpa.alloc(Item.Info, ast_items.len),
+        .registered = try .initEmpty(gpa, len),
+        .items = try gpa.alloc(Item.Info, len),
     };
 }
 
-pub fn deinit(self: *Info, gpa: Allocator) void {
+pub fn deinit(self: *Info) void {
     for (self.items, 0..) |*item, i| {
         if (self.registered.isSet(i)) {
-            item.kind.deinit(gpa);
+            item.kind.deinit(ok.gpa);
         }
     }
-    gpa.free(self.items);
-    self.registered.deinit(gpa);
-    self.map.deinit();
+    ok.gpa.free(self.items);
+    self.registered.deinit(ok.gpa);
+    self.map.deinit(ok.gpa);
     self.* = undefined;
 }

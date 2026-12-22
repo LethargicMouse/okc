@@ -42,7 +42,7 @@ pub const Named = struct {
     pub fn gen(self: Named, ctx: *Codegen) Codegen.Error!void {
         const typ_val = try self.b.expr.gen(ctx);
         const ref = try typ_val.toStack(ctx);
-        try ctx.vars.put(ctx.gpa, self.name, ref);
+        try ctx.vars.put(ok.gpa, self.name, ref);
     }
 };
 

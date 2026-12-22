@@ -45,7 +45,7 @@ pub const Llvm = struct {
                 }
                 const tmp = ctx.counter.next();
                 try ctx.buffer.print(
-                    ctx.gpa,
+                    ok.gpa,
                     "\n  %t{} = getelementptr {f}, ptr %t{}, {f}",
                     .{ tmp, Typ.LLPrinter{ .typ = slice.typ.* }, ptr, self.index },
                 );

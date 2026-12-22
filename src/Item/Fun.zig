@@ -155,7 +155,7 @@ pub const GenReq = struct {
         const fun = switch (item) {
             .typ_alias, .use => unreachable,
             .ext_fun => |ext_fun| {
-                const was = try ctx.generated.getOrPut(req.name);
+                const was = try ctx.generated.getOrPut(ok.gpa, req.name);
                 if (was.found_existing) {
                     return;
                 }
@@ -165,7 +165,7 @@ pub const GenReq = struct {
             .fun => |fun| fun,
             .constant, .typ_decl => unreachable,
         };
-        const was = try ctx.generated.getOrPut(req.name);
+        const was = try ctx.generated.getOrPut(ok.gpa, req.name);
         if (was.found_existing) {
             return;
         }

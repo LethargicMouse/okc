@@ -10,12 +10,12 @@ const Item = @import("Item.zig");
 const Lexeme = @import("lexeme.zig").Lexeme;
 const Lexer = @import("Lexer.zig");
 const Location = @import("Location.zig");
-const ok = @import("ok.zig");
-const Error = ok.Error;
 const Module = @import("Module.zig");
 pub const GenInfo = @import("Module/GenInfo.zig");
 pub const Info = @import("Module/Info.zig");
 const Name = @import("Name.zig");
+const ok = @import("ok.zig");
+const Error = ok.Error;
 const Parse = @import("Parse.zig");
 const Source = @import("Source.zig");
 const Typ = @import("typ.zig").Typ;
@@ -46,7 +46,7 @@ pub fn makePath(dirs: []const []const u8, name: []const u8, ctx: Check) Error![]
 }
 
 pub fn getName(ctx: Check) []const u8 {
-    return ctx.program.ast_modules.items[ctx.mod_id].name;
+    return ok.mods.items[ctx.mod_id].name;
 }
 
 pub fn load(
@@ -54,15 +54,13 @@ pub fn load(
     name: Name,
     ctx: Check,
 ) Error!void {
-    if (ctx.program.map.contains(name.b)) {
-        return;
-    }
-    const new_id = ctx.program.modules.items.len;
-    try ctx.program.map.put(ok.gpa, name.b, new_id);
+    if (ok.mods_map.contains(name.b)) return;
+    const new_id: u32 = @intCast(ok.mods_info.items.len);
+    try ok.mods_map.put(ok.gpa, name.b, new_id);
     const path = try makePath(dirs, name.b, ctx);
     log.debug("Module.load {s}", .{path});
     const module = try Module.read(path, name.b, name.loc);
-    try ctx.program.ast_modules.append(ok.gpa, module);
+    try ok.mods.append(ok.gpa, module);
     if (!ctx.s.checked_mods.contains(name.b)) {
         try ctx.s.check_queue.pushBack(ok.gpa, new_id);
         try ctx.s.checked_mods.put(ok.gpa, name.b, {});
@@ -136,8 +134,8 @@ pub fn makeGenInfo(self: Module, gpa: Allocator, name: []const u8) Allocator.Err
 }
 
 pub fn makeInfo(self: Module, ctx: Check) Error!void {
-    assert(ctx.mod_id == ctx.program.modules.items.len);
-    var info = try Info.init(self.items, ok.gpa);
+    assert(ctx.mod_id == ok.mods_info.items.len);
+    var info = try Info.init(self.items.len, ok.gpa);
     for (self.items, 0..) |item, i| {
         const name = Name{
             .loc = item.name.loc,
@@ -151,10 +149,10 @@ pub fn makeInfo(self: Module, ctx: Check) Error!void {
         if (info.map.get(name.b)) |prev| {
             ctx.s.failer.alreadyDeclared(name, self.items[prev].name.loc);
         } else {
-            try info.map.put(name.b, i);
+            try info.map.put(ok.gpa, name.b, i);
         }
     }
-    try ctx.program.modules.append(ok.gpa, info);
+    try ok.mods_info.append(ok.gpa, info);
 }
 
 pub fn read(path: []const u8, name: []const u8, location: ?Location) Error!Module {
@@ -176,7 +174,7 @@ pub fn check(self: Module, kind: Kind, ctx: Check) Error!void {
     if (kind == .main) {
         Info.getCurrent(ctx).checkMain(self.location, ctx);
     }
-    Info.getCurrent(ctx).checkUsage(ctx);
+    Info.checkUsage(ctx.mod_id, ctx);
 }
 
 pub const Kind = enum {

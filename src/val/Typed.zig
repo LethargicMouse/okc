@@ -1,6 +1,7 @@
 const std = @import("std");
 
 const Codegen = @import("../Codegen.zig");
+const ok = @import("../ok.zig");
 const Typ = @import("../typ.zig").Typ;
 const TypDecl = @import("../TypDecl.zig");
 const Val = @import("../val.zig").Val;
@@ -27,7 +28,7 @@ pub fn toStack(self: Typed, ctx: *Codegen) Codegen.Error!Val.Ref {
     }
     const tmp = ctx.counter.next();
     try ctx.extra_buffer.print(
-        ctx.gpa,
+        ok.gpa,
         "\n  %t{} = alloca {f}",
         .{ tmp, Typ.LLPrinter{ .typ = self.typ } },
     );
@@ -39,13 +40,13 @@ pub fn toStack(self: Typed, ctx: *Codegen) Codegen.Error!Val.Ref {
 }
 
 pub fn store(self: Typed, val: Val, ctx: *Codegen) Codegen.Error!void {
-    try ctx.buffer.print(ctx.gpa, "\n  store {f}, ptr {f}", .{ self, val });
+    try ctx.buffer.print(ok.gpa, "\n  store {f}, ptr {f}", .{ self, val });
 }
 
 pub fn genIV(self: *Typed, val: Typed, index: u64, ctx: *Codegen) Codegen.Error!void {
     const tmp = ctx.counter.next();
     try ctx.buffer.print(
-        ctx.gpa,
+        ok.gpa,
         "\n  %t{} = insertvalue {f}, {f}, {d}",
         .{ tmp, self, val, index },
     );
