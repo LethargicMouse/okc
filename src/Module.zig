@@ -1,4 +1,5 @@
 const std = @import("std");
+const StringHashMap = std.StringHashMapUnmanaged;
 const assert = std.debug.assert;
 const mem = std.mem;
 const log = std.log;
@@ -6,6 +7,7 @@ const Allocator = std.mem.Allocator;
 
 const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
+const Failer = @import("Failer.zig");
 const Item = @import("Item.zig");
 const Lexeme = @import("lexeme.zig").Lexeme;
 const Lexer = @import("Lexer.zig");
@@ -23,7 +25,12 @@ const TypDecl = @import("TypDecl.zig");
 
 name: []const u8,
 items: []Item,
+map: StringHashMap(usize) = .empty,
 location: Location,
+
+pub fn deinit(self: *Module) void {
+    self.map.deinit(ok.gpa);
+}
 
 pub fn makePath(dirs: []const []const u8, name: []const u8, ctx: Check) Error![]const u8 {
     var len = ctx.root.len + name.len + 4;
@@ -59,13 +66,13 @@ pub fn load(
     try ok.mods_map.put(ok.gpa, name.b, new_id);
     const path = try makePath(dirs, name.b, ctx);
     log.debug("Module.load {s}", .{path});
-    const module = try Module.read(path, name.b, name.loc);
-    try ok.mods.append(ok.gpa, module);
+    try ok.mods.append(ok.gpa, try .read(path, name.b, name.loc));
     if (!ctx.s.checked_mods.contains(name.b)) {
         try ctx.s.check_queue.pushBack(ok.gpa, new_id);
         try ctx.s.checked_mods.put(ok.gpa, name.b, {});
     }
-    try module.makeInfo(ctx.inMod(new_id));
+    try ok.mods_info.append(ok.gpa, try .init(get(new_id).items.len, ok.gpa));
+    try Module.fillMap(new_id, &ctx.s.failer);
 }
 
 fn parseOrDie(name: []const u8, ctx: Parse) Error!Module {
@@ -133,26 +140,23 @@ pub fn makeGenInfo(self: Module, gpa: Allocator, name: []const u8) Allocator.Err
     return res;
 }
 
-pub fn makeInfo(self: Module, ctx: Check) Error!void {
-    assert(ctx.mod_id == ok.mods_info.items.len);
-    var info = try Info.init(self.items.len, ok.gpa);
-    for (self.items, 0..) |item, i| {
+pub fn fillMap(id: u32, failer: *Failer) Error!void {
+    const mod = &ok.mods.items[id];
+    for (mod.items, 0..) |item, i| {
         const name = Name{
             .loc = item.name.loc,
             .b = if (mem.eql(u8, item.name.b, "Self"))
-                self.name
+                mod.name
             else
                 item.name.b,
         };
         assert(!mem.eql(u8, name.b, "Self"));
-        log.debug("load {s}.{s}", .{ self.name, name.b });
-        if (info.map.get(name.b)) |prev| {
-            ctx.s.failer.alreadyDeclared(name, self.items[prev].name.loc);
-        } else {
-            try info.map.put(ok.gpa, name.b, i);
-        }
+        log.debug("load {s}.{s}", .{ mod.name, name.b });
+        if (mod.map.get(name.b)) |prev|
+            failer.alreadyDeclared(name, mod.items[prev].name.loc)
+        else
+            try mod.map.put(ok.gpa, name.b, i);
     }
-    try ok.mods_info.append(ok.gpa, info);
 }
 
 pub fn read(path: []const u8, name: []const u8, location: ?Location) Error!Module {
@@ -171,10 +175,24 @@ pub fn check(self: Module, kind: Kind, ctx: Check) Error!void {
     for (self.items) |*item| {
         try item.check(ctx);
     }
-    if (kind == .main) {
-        Info.getCurrent(ctx).checkMain(self.location, ctx);
-    }
+    if (kind == .main) checkMain(ctx.mod_id, self.location, &ctx.s.failer);
     Info.checkUsage(ctx.mod_id, ctx);
+}
+
+fn checkMain(id: u32, location: Location, failer: *Failer) void {
+    const main_id = get(id).map.get("main") orelse {
+        failer.fail(location, "`main` function not found", .{});
+        return;
+    };
+    const item = &Info.get(id).items[main_id];
+    if (item.kind != .fun) {
+        failer.fail(item.name.loc, "item `main` is not a function", .{});
+    }
+    item.used = true;
+}
+
+pub fn get(id: u32) *Module {
+    return &ok.mods.items[id];
 }
 
 pub const Kind = enum {

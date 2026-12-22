@@ -46,10 +46,10 @@ pub fn compile(path: []const u8) Error!void {
 
     mods = .empty;
     defer mods.deinit(gpa);
+    defer for (mods.items) |*mod| mod.deinit();
 
     mods_info = .empty;
     defer mods_info.deinit(gpa);
-
     defer for (mods_info.items) |*info| info.deinit();
 
     mods_map = .empty;
@@ -58,9 +58,9 @@ pub fn compile(path: []const u8) Error!void {
     const root = Dir.path.dirname(path) orelse ".";
     const name = Dir.path.stem(path);
 
-    const module = try Module.read(path, name, null);
+    const mod = try Module.read(path, name, null);
 
-    try mods.append(gpa, module);
+    try mods.append(gpa, mod);
 
     var check = Check.State{};
     defer check.deinit(gpa);
@@ -72,8 +72,9 @@ pub fn compile(path: []const u8) Error!void {
         .root = root,
     };
 
-    try module.makeInfo(ctx);
-    try module.check(.main, ctx);
+    try mods_info.append(gpa, try .init(mod.items.len, gpa));
+    try Module.fillMap(0, &ctx.s.failer);
+    try mod.check(.main, ctx);
 
     while (ctx.s.check_queue.popFront()) |mod_id| {
         try mods.items[mod_id].check(.simple, ctx.inMod(mod_id));
@@ -96,7 +97,7 @@ pub fn compile(path: []const u8) Error!void {
     var codegen_ctx = Codegen{ .file = file, .writer = file.writer(io, &write_buf) };
     defer codegen_ctx.deinit();
 
-    module.gen(name, &codegen_ctx) catch |err| switch (err) {
+    mod.gen(name, &codegen_ctx) catch |err| switch (err) {
         error.WriteFailed => {
             log.err("failed to write to `" ++ out_ll_path ++ "`", .{});
             return error.Handled;

@@ -13,49 +13,29 @@ const Error = ok.Error;
 const Module = @import("../Module.zig");
 const Scope = @import("../Scope.zig");
 
-map: StringHashMap(usize) = .empty,
 registered: bit_set.Dynamic,
 items: []Item.Info,
 
 const Info = @This();
+
+pub fn get(id: u32) *Info {
+    return &ok.mods_info.items[id];
+}
 
 pub fn getItem(name: []const u8, ctx: Check) Error!?*Item.Info {
     log.debug(
         "Module.getItem `{s}` scope {x} mod {s}",
         .{ name, Scope.debugId(ctx.scope), Module.getName(ctx) },
     );
-    var mod_info = ok.mods_info.items[ctx.mod_id];
-    const mod = ok.mods.items[ctx.mod_id];
-    const item_id = mod_info.map.get(name) orelse return null;
-    debug.assert(item_id < mod_info.items.len);
+    const item_id = Module.get(ctx.mod_id).map.get(name) orelse return null;
+    debug.assert(item_id < get(ctx.mod_id).items.len);
     log.debug("found #{}", .{item_id});
-    if (!mod_info.registered.isSet(item_id)) {
-        const info = try mod.items[item_id].makeInfo(ctx.inScope(null));
-        mod_info.items[item_id] = info;
-        mod_info.registered.set(item_id);
+    if (!get(ctx.mod_id).registered.isSet(item_id)) {
+        const info = try Module.get(ctx.mod_id).items[item_id].makeInfo(ctx.inScope(null));
+        get(ctx.mod_id).items[item_id] = info;
+        get(ctx.mod_id).registered.set(item_id);
     }
-    return &mod_info.items[item_id];
-}
-
-pub fn getCurrent(ctx: Check) *Info {
-    return &ok.mods_info.items[ctx.mod_id];
-}
-
-pub fn getNamed(name: []const u8, ctx: anytype) ?Info {
-    const index = ctx.program.map.get(name) orelse return null;
-    return ctx.program.modules.items[index];
-}
-
-pub fn checkMain(self: Info, location: Location, ctx: Check) void {
-    const main_id = self.map.get("main") orelse {
-        ctx.s.failer.fail(location, "`main` function not found", .{});
-        return;
-    };
-    const item = &self.items[main_id];
-    if (item.kind != .fun) {
-        ctx.s.failer.fail(item.name.loc, "item `main` is not a function", .{});
-    }
-    item.used = true;
+    return &get(ctx.mod_id).items[item_id];
 }
 
 pub fn checkUsage(id: u32, ctx: Check) void {
@@ -85,6 +65,5 @@ pub fn deinit(self: *Info) void {
     }
     ok.gpa.free(self.items);
     self.registered.deinit(ok.gpa);
-    self.map.deinit(ok.gpa);
     self.* = undefined;
 }
