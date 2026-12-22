@@ -28,7 +28,7 @@ variants: []const Name,
 
 pub const Variant = struct { used: bool = false, loc: Location };
 
-pub fn checkTyped(typ: Typ.Name.Located, ctx: Check) Error!?Typ {
+pub fn checkTyped(typ: Typ.Name.Located, ctx: Check) Error!Typ {
     log.debug("TypDecl.checkTyped {f}", .{typ.bare});
     const name = if (mem.eql(u8, typ.bare.name, "Self"))
         Module.getName(ctx)
@@ -57,7 +57,7 @@ pub fn checkTyped(typ: Typ.Name.Located, ctx: Check) Error!?Typ {
             if (vari.typ == .typ) {
                 item.used = true;
                 log.debug("item {s} used", .{name});
-                return .{ .name = .{ .name = name } };
+                return .{ .generic = name };
             }
             ctx.s.failer.notTyp(typ.location, typ.bare.name);
             return .err;
@@ -72,11 +72,9 @@ pub fn checkTyped(typ: Typ.Name.Located, ctx: Check) Error!?Typ {
             if (decl.generics.len != typ.bare.generics.len) {
                 ctx.s.failer.wrongCount(typ.location, decl.generics.len, typ.bare.generics.len);
             }
-            if (mem.eql(u8, typ.bare.name, "Self")) {
+            if (mem.eql(u8, typ.bare.name, "Self"))
                 return .{ .name = .{ .name = Module.getName(ctx), .generics = typ.bare.generics } };
-            } else {
-                return null;
-            }
+            return .{ .name = typ.bare };
         },
     }
 }
@@ -127,30 +125,41 @@ pub fn gen(self: TypDecl, name: Typ.Name, ctx: *Codegen) Codegen.Error!void {
     if (was.found_existing) {
         return;
     }
+
     var buffer: ArrayList(u8) = .empty;
     defer buffer.deinit(ok.gpa);
+
     var fields = StringHashMap(Field.GenInfo).empty;
     errdefer fields.deinit(ok.gpa);
+
     var variants = StringHashMap(usize).empty;
     errdefer variants.deinit(ok.gpa);
+
     var default_fields_vec = ArrayList(Field.DefaultedGenInfo).empty;
     errdefer default_fields_vec.deinit(ok.gpa);
+
     var map = StringHashMap(Typ).empty;
     defer map.deinit(ok.gpa);
+
     for (self.generics, name.generics) |generic, g_typ| {
         try map.put(ok.gpa, generic.b, g_typ);
     }
+
     var struct_layout = Layout{ .size = 0, .alig = 1 };
+
     const field_typs = try ok.gpa.alloc(Typ, self.fields.len + @intFromBool(self.variants.len != 0));
     defer ok.gpa.free(field_typs);
+
     var field_typs_to_init = field_typs;
     if (self.variants.len != 0) {
         field_typs[0] = .{ .prime = .u32 };
         field_typs_to_init = field_typs[1..];
+
         for (self.variants, 0..) |variant, i| {
             try variants.put(ok.gpa, variant.b, i);
         }
     }
+
     for (field_typs_to_init, self.fields, 0..) |*f_typ, field, i| {
         f_typ.* = try field.typ.resolve(map);
         const layout = try f_typ.getLayout(ctx);
@@ -164,14 +173,18 @@ pub fn gen(self: TypDecl, name: Typ.Name, ctx: *Codegen) Codegen.Error!void {
             });
         }
     }
+
     try buffer.print(ok.gpa, "\n%\"{f}\" = type {{", .{name});
+
     if (field_typs.len != 0) {
         try buffer.print(ok.gpa, "\n  {f}", .{Typ.LLPrinter{ .typ = field_typs[0] }});
         for (field_typs[1..]) |f_typ| {
             try buffer.print(ok.gpa, ",\n  {f}", .{Typ.LLPrinter{ .typ = f_typ }});
         }
     }
+
     try ctx.writer.interface.print("{s}\n}}", .{buffer.items});
+
     try ctx.typ_decls.put(ok.gpa, name, .{
         .fields = fields,
         .variants = variants,

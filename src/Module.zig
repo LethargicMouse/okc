@@ -4,7 +4,6 @@ const StringHashMap = std.StringHashMapUnmanaged;
 const assert = std.debug.assert;
 const mem = std.mem;
 const log = std.log;
-const Allocator = std.mem.Allocator;
 
 const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");

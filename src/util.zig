@@ -59,8 +59,8 @@ pub const Counter = struct {
     }
 };
 
-pub fn box(val: anytype, gpa: Allocator) *@TypeOf(val) {
-    const ptr = gpa.create(@TypeOf(val));
+pub fn box(val: anytype, gpa: Allocator) Allocator.Error!*@TypeOf(val) {
+    const ptr = try gpa.create(@TypeOf(val));
     ptr.* = val;
     return ptr;
 }

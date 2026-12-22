@@ -1,8 +1,10 @@
 const std = @import("std");
 const Writer = std.Io.Writer;
 
+const ok = @import("../ok.zig");
 const Parse = @import("../Parse.zig");
 const Typ = @import("../typ.zig").Typ;
+const util = @import("../util.zig");
 
 typ: *const Typ,
 mutable: bool,
@@ -16,7 +18,7 @@ pub fn parseTyp(ctx: Parse) Parse.Error!Typ {
         mutable = true;
     }
     const typ: Typ = try .parse(ctx);
-    const ptr = try typ.box();
+    const ptr = try util.box(typ, ok.arena.allocator());
     return .{ .ptr = .{
         .typ = ptr,
         .mutable = mutable,

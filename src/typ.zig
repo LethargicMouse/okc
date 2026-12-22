@@ -27,6 +27,7 @@ pub const Typ = union(enum) {
     array: Array.Typ,
     err,
     fun: Fun,
+    generic: []const u8,
     int,
     lazy: Lazy,
     loc_name: Name.Located,
@@ -129,14 +130,10 @@ pub const Typ = union(enum) {
         }
         if (self == .loc_name) {
             const res = try updateRec(.{ .name = self.loc_name.bare }, check, .{ctx});
-            if (try TypDecl.checkTyped(.{
+            return TypDecl.checkTyped(.{
                 .bare = res.name,
                 .location = self.loc_name.location,
-            }, ctx)) |resolved| {
-                return resolved;
-            }
-            debug.assert(res != .loc_name);
-            return res;
+            }, ctx);
         }
         const res = try self.updateRec(check, .{ctx});
         debug.assert(res != .loc_name);
@@ -144,8 +141,8 @@ pub const Typ = union(enum) {
     }
 
     pub fn resolve(self: Typ, map: StringHashMap(Typ)) Error!Typ {
-        if (self == .name) {
-            if (map.get(self.name.name)) |resolved| {
+        if (self == .generic) {
+            if (map.get(self.generic)) |resolved| {
                 return resolved;
             }
         }
@@ -163,10 +160,9 @@ pub const Typ = union(enum) {
     }
 
     pub fn eql(a: Typ, b: Typ) bool {
-        if (@backingInt(a) != @backingInt(b)) {
-            return false;
-        }
+        if (@backingInt(a) != @backingInt(b)) return false;
         return switch (a) {
+            .generic => |generic| mem.eql(u8, generic, b.generic),
             .loc_name => |located| located.location.eql(b.loc_name.location),
             .prime => |aprime| aprime == b.prime,
             .name => |aname| aname.eql(b.name),
@@ -183,7 +179,8 @@ pub const Typ = union(enum) {
     pub fn hashIn(self: Typ, hasher: *Wyhash) void {
         hasher.update(&.{@backingInt(self)});
         switch (self) {
-            .loc_name => |located| located.location.hashIn(hasher),
+            .generic => |generic| hasher.update(generic),
+            .loc_name => unreachable,
             .prime => |prime| prime.hashIn(hasher),
             .name => |name| name.hashIn(hasher),
             .fun => |fun| fun.hashIn(hasher),
@@ -198,9 +195,10 @@ pub const Typ = union(enum) {
 
     pub fn format(self: Typ, writer: *Writer) Writer.Error!void {
         switch (self) {
+            .generic => |generic| try writer.writeAll(generic),
             .maybe => |maybe| try maybe.format(writer),
             .prime => |prime| try prime.format(writer),
-            .loc_name => |located| try located.bare.format(writer),
+            .loc_name => unreachable,
             .name => |name| try name.format(writer),
             .fun => |fun| try fun.format(writer),
             .ptr => |ptr| try ptr.format(writer),
@@ -337,6 +335,7 @@ pub const Typ = union(enum) {
             return null;
         }
         switch (a) {
+            .generic => |ag| if (mem.eql(u8, ag, b.generic)) return a else return null,
             .prime => |aprime| if (aprime == b.prime) {
                 return b;
             } else {
@@ -439,7 +438,7 @@ pub const Typ = union(enum) {
                 return .{ .maybe = .{ .typ = try new.box() } };
             },
             .loc_name => unreachable,
-            .any, .err, .prime, .int, .lazy, .typ, .never => return self,
+            .any, .err, .prime, .int, .lazy, .typ, .never, .generic => return self,
         }
     }
 

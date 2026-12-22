@@ -1,9 +1,11 @@
 const std = @import("std");
 const Writer = std.Io.Writer;
 
+const Item = @import("../Item.zig");
+const ok = @import("../ok.zig");
 const Parse = @import("../Parse.zig");
 const Typ = @import("../typ.zig").Typ;
-const Item = @import("../Item.zig");
+const util = @import("../util.zig");
 
 params: []const Typ,
 context: []Item.Fun.Param = &.{},
@@ -17,7 +19,7 @@ pub fn parseTyp(ctx: Parse) Parse.Error!Typ {
     const params = try Parse.sepCollect(Typ.parse, .{}, ctx);
     try Parse.expect(.parr, .loud, ctx);
     const ret_typ: Typ = try .parse(ctx);
-    const ptr = try ret_typ.box();
+    const ptr = try util.box(ret_typ, ok.arena.allocator());
     return .{ .fun = .{
         .params = params,
         .ret_typ = ptr,

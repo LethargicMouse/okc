@@ -14,6 +14,7 @@ const Error = ok.Error;
 const Parse = @import("Parse.zig");
 const parseName = Parse.parseName;
 const TypDecl = @import("TypDecl.zig");
+const util = @import("util.zig");
 const Val = @import("val.zig").Val;
 
 const Array = @This();
@@ -93,7 +94,7 @@ pub fn parseTyp(ctx: Parse) Parse.Error!ok.Typ {
     const index: Index = try .parse(ctx);
     try Parse.expect(.brar, .loud, ctx);
     const typ = try Parse.maybe(ok.Typ.parse, .{}, ctx) orelse .any;
-    const ptr = try ok.typ_memo.box(typ);
+    const ptr = try util.box(typ, ok.arena.allocator());
     return .{ .array = .{
         .index = index,
         .typ = ptr,

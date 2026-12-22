@@ -13,6 +13,7 @@ const debug = true;
 pub fn format(self: LLPrinter, writer: *Writer) Writer.Error!void {
     if (debug) log.debug("llprint {f}", .{self.typ});
     switch (self.typ) {
+        .generic => |generic| try writer.writeAll(generic),
         .prime => |prime| {
             const sprime = switch (prime) {
                 .u8 => "i8",
