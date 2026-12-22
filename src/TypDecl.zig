@@ -111,13 +111,12 @@ pub fn genSlice(ctx: *Codegen) Codegen.Error!void {
 }
 
 pub fn genNamed(name_typ: Typ.Name, ctx: *Codegen) Codegen.Error!void {
-    log.debug("gen typ decl `{f}` in mod `{s}`", .{ name_typ, ctx.module.name });
-    const item = ctx.module.items.get(name_typ.name).?;
-    switch (item) {
+    log.debug("gen typ decl `{f}` in mod `{s}`", .{ name_typ, Module.get(ctx.mod_id).name });
+    switch (Item.getNamed(name_typ.name, ctx.mod_id).?.kind) {
         .typ_decl => |decl| try decl.gen(name_typ, ctx),
         .use => {
-            const module: *Module.GenInfo = try .get(name_typ.name, ctx);
-            try module.items.get(name_typ.name).?.typ_decl.gen(name_typ, ctx);
+            const id = ok.mods_map.get(name_typ.name).?;
+            try Item.getNamed(name_typ.name, id).?.kind.typ_decl.gen(name_typ, ctx);
         },
         else => unreachable,
     }

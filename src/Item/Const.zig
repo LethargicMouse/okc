@@ -27,7 +27,7 @@ pub fn genNamed(name: []const u8, ctx: *Codegen) Codegen.Error!void {
         return;
     }
     std.log.debug("gen const `{s}`", .{name});
-    const expr = ctx.module.items.get(name).?.constant.declare.expr;
+    const expr = Item.getNamed(name, ctx.mod_id).?.kind.constant.declare.expr;
     const buffer = ctx.buffer;
     ctx.buffer = .empty;
     defer {

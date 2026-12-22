@@ -50,8 +50,7 @@ pub fn parse(ctx: Parse, mode: Parse.Mode) Parse.Error!Var {
 }
 
 pub fn genRefIn(self: Var, typ: Typ.Name, ctx: *Codegen) Codegen.Error!Val.Ref {
-    const item = ctx.module.items.get(typ.name).?;
-    switch (item) {
+    switch (Item.getNamed(typ.name, ctx.mod_id).?.kind) {
         .typ_decl => |decl| {
             try decl.gen(typ, ctx);
             const index = ctx.typ_decls.get(typ).?
@@ -67,9 +66,9 @@ pub fn genRefIn(self: Var, typ: Typ.Name, ctx: *Codegen) Codegen.Error!Val.Ref {
             return res.toStack(ctx);
         },
         .use => {
-            const old = ctx.module;
-            defer ctx.module = old;
-            ctx.module = try .get(typ.name, ctx);
+            const old = ctx.mod_id;
+            defer ctx.mod_id = old;
+            ctx.mod_id = ok.mods_map.get(typ.name).?;
             return self.genRef(ctx);
         },
         else => unreachable,

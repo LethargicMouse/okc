@@ -13,7 +13,6 @@ const Lexeme = @import("lexeme.zig").Lexeme;
 const Lexer = @import("Lexer.zig");
 const Location = @import("Location.zig");
 const Module = @import("Module.zig");
-pub const GenInfo = @import("Module/GenInfo.zig");
 pub const Info = @import("Module/Info.zig");
 const Name = @import("Name.zig");
 const ok = @import("ok.zig");
@@ -25,7 +24,7 @@ const TypDecl = @import("TypDecl.zig");
 
 name: []const u8,
 items: []Item,
-map: StringHashMap(usize) = .empty,
+map: StringHashMap(u32) = .empty,
 location: Location,
 
 pub fn deinit(self: *Module) void {
@@ -107,14 +106,12 @@ fn parse(name: []const u8, ctx: Parse) Parse.Error!Module {
     };
 }
 
-pub fn gen(self: Module, name: []const u8, ctx: *Codegen) Codegen.Error!void {
-    const info = try self.makeGenInfo(ok.gpa, name);
-    try ctx.modules.put(ok.gpa, name, info);
-    ctx.module = info;
+pub fn gen(id: u32, ctx: *Codegen) Codegen.Error!void {
+    ctx.mod_id = id;
     try ctx.writer.interface.writeAll("target triple = \"x86_64-pc-linux-gnu\"");
     try TypDecl.genSlice(ctx);
     try Item.Fun.GenReq.handle(.{
-        .module = ctx.module,
+        .mod_id = ctx.mod_id,
         .name = .{ .name = "main" },
         .fun = .{
             .params = &.{.{ .name = .{ .name = "Args" } }},
@@ -128,16 +125,6 @@ pub fn gen(self: Module, name: []const u8, ctx: *Codegen) Codegen.Error!void {
     }
     try ctx.writer.interface.print("\n", .{});
     try ctx.writer.interface.flush();
-}
-
-pub fn makeGenInfo(self: Module, gpa: Allocator, name: []const u8) Allocator.Error!*GenInfo {
-    const res = try gpa.create(GenInfo);
-    res.* = .init(gpa, name);
-    for (self.items) |item| {
-        const item_name = if (mem.eql(u8, item.name.b, "Self")) name else item.name.b;
-        try res.items.put(item_name, item.kind);
-    }
-    return res;
 }
 
 pub fn fillMap(id: u32, failer: *Failer) Error!void {
@@ -155,7 +142,7 @@ pub fn fillMap(id: u32, failer: *Failer) Error!void {
         if (mod.map.get(name.b)) |prev|
             failer.alreadyDeclared(name, mod.items[prev].name.loc)
         else
-            try mod.map.put(ok.gpa, name.b, i);
+            try mod.map.put(ok.gpa, name.b, @intCast(i));
     }
 }
 
@@ -170,12 +157,12 @@ pub fn read(path: []const u8, name: []const u8, location: ?Location) Error!Modul
     return parseOrDie(name, parse_ctx);
 }
 
-pub fn check(self: Module, kind: Kind, ctx: Check) Error!void {
+pub fn check(id: u32, kind: Kind, ctx: Check) Error!void {
     log.debug("Module.check {s}", .{getName(ctx)});
-    for (self.items) |*item| {
+    for (get(id).items) |*item| {
         try item.check(ctx);
     }
-    if (kind == .main) checkMain(ctx.mod_id, self.location, &ctx.s.failer);
+    if (kind == .main) checkMain(id, get(id).location, &ctx.s.failer);
     Info.checkUsage(ctx.mod_id, ctx);
 }
 

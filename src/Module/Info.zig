@@ -1,13 +1,11 @@
 const std = @import("std");
 const Allocator = std.mem.Allocator;
-const StringHashMap = std.StringHashMapUnmanaged;
 const bit_set = std.bit_set;
 const debug = std.debug;
 const log = std.log;
 
 const Check = @import("../Check.zig");
 const Item = @import("../Item.zig");
-const Location = @import("../Location.zig");
 const ok = @import("../ok.zig");
 const Error = ok.Error;
 const Module = @import("../Module.zig");

@@ -38,10 +38,10 @@ pub fn parsePostfix(ctx: Parse) Parse.Error!Expr.Postfix {
 }
 
 pub fn gen(self: Method, ctx: *Codegen) Codegen.Error!Val.Typed {
-    const old = ctx.module;
-    ctx.module = try .get(self.caller.name, ctx);
+    const old = ctx.mod_id;
+    ctx.mod_id = ok.mods_map.get(self.caller.name).?;
     const callee = try self.vari.kind.fun.gen(self.vari.name, ctx);
-    ctx.module = old;
+    ctx.mod_id = old;
     const first = if (self.call.args.len != callee.typ.fun.params.len)
         try self.expr.gen(ctx)
     else

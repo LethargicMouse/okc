@@ -144,15 +144,14 @@ pub fn check(
 }
 
 pub const GenReq = struct {
-    module: *Module.GenInfo,
+    mod_id: u32,
     name: Typ.Name,
     fun: Typ.Fun,
 
     pub fn handle(req: Item.Fun.GenReq, ctx: *Codegen) Codegen.Error!void {
         log.debug("Fun.GenReq.handle `{f}`", .{req.name});
-        ctx.module = req.module;
-        const item = ctx.module.items.get(req.name.name).?;
-        const fun = switch (item) {
+        ctx.mod_id = req.mod_id;
+        const fun = switch (Item.getNamed(req.name.name, ctx.mod_id).?.kind) {
             .typ_alias, .use => unreachable,
             .ext_fun => |ext_fun| {
                 const was = try ctx.generated.getOrPut(ok.gpa, req.name);

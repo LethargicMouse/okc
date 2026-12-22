@@ -6,6 +6,7 @@ const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
 const Expr = @import("Expr.zig");
 const Header = @import("Header.zig");
+const Item = @import("Item.zig");
 const ok = @import("ok.zig");
 const Error = ok.Error;
 const Typ = @import("typ.zig").Typ;
@@ -25,19 +26,12 @@ pub fn gen(self: FunPtr, fun_name: []const u8, ctx: *Codegen) Codegen.Error!Val.
         typ.* = try typ.resolve(ctx.resolve_map);
     }
     var name = Typ.Name{ .name = fun_name, .generics = try ok.typ_memo.save(generics) };
-    if (ctx.module.items.get(fun_name).? == .ext_fun) name.generics = &.{};
+    if (Item.getNamed(fun_name, ctx.mod_id).?.kind == .ext_fun) name.generics = &.{};
     const typ: Typ = .{ .fun = self.typ };
     const solved = try typ.solve();
     const resolved = try solved.resolve(ctx.resolve_map);
-    try ctx.fun_queue.append(ok.gpa, .{
-        .module = ctx.module,
-        .name = name,
-        .fun = resolved.fun,
-    });
-    return .{
-        .typ = solved,
-        .b = .{ .global = name },
-    };
+    try ctx.fun_queue.append(ok.gpa, .{ .mod_id = ctx.mod_id, .name = name, .fun = resolved.fun });
+    return .{ .typ = solved, .b = .{ .global = name } };
 }
 
 pub fn check(self: *FunPtr, header: *const Header, ctx: Check) Error!Expr.Info {

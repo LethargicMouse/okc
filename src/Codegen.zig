@@ -23,7 +23,7 @@ file: Io.File,
 writer: Io.File.Writer,
 buffer: ArrayList(u8) = .empty,
 extra_buffer: ArrayList(u8) = .empty,
-module: *Module.GenInfo = undefined,
+mod_id: u32 = 0,
 consts: StringHashMap(Typ) = .empty,
 typ_decls: HashMap(Typ.Name, TypDecl.GenInfo) = .empty,
 vars: StringHashMap(Val.Ref) = .empty,
@@ -32,7 +32,6 @@ fun_queue: ArrayList(Item.Fun.GenReq) = .empty,
 generated: HashMap(Typ.Name, void) = .empty,
 resolve_map: StringHashMap(Typ) = .empty,
 counter: util.Counter = .{},
-modules: StringHashMap(*Module.GenInfo) = .empty,
 header: Header = .empty,
 defers: ArrayList(*const Stmt) = .empty,
 
@@ -41,17 +40,11 @@ pub const Error = Writer.Error || ok.Error;
 const Codegen = @This();
 
 pub fn deinit(self: *Codegen) void {
-    var iter = self.modules.valueIterator();
-    while (iter.next()) |module| {
-        module.*.deinit();
-        ok.gpa.destroy(module.*);
-    }
     var structs_iter = self.typ_decls.valueIterator();
     while (structs_iter.next()) |info| {
         info.deinit(ok.gpa);
     }
     self.typ_decls.deinit(ok.gpa);
-    self.modules.deinit(ok.gpa);
     self.vars.deinit(ok.gpa);
     self.loop_ends.deinit(ok.gpa);
     self.fun_queue.deinit(ok.gpa);

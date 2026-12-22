@@ -17,11 +17,15 @@ const parseName = Parse.parseName;
 const Scope = @import("Scope.zig");
 const TypDecl = @import("TypDecl.zig");
 
+const Item = @This();
 name: Name,
 public: bool,
 kind: Kind,
 
-const Item = @This();
+pub fn getNamed(name: []const u8, mod_id: u32) ?*Item {
+    const id = Module.get(mod_id).map.get(name) orelse return null;
+    return &Module.get(mod_id).items[id];
+}
 
 pub fn parseGenerics(ctx: Parse) Parse.Error![]const Name {
     try Parse.expect(.les, .quiet, ctx);
