@@ -43,7 +43,7 @@ pub const Variant = struct {
 
 const GenericsMode = enum { fake, real };
 
-pub fn checkTyped(typ: Typ.Name.Located, gmode: GenericsMode, ctx: Check) Error!Typ {
+pub fn checkTyped(typ: Typ.Id.Located, gmode: GenericsMode, ctx: Check) Error!Typ {
     log.debug("TypDecl.checkTyped {f}", .{typ.bare});
     const name = if (mem.eql(u8, typ.bare.name, "Self")) Module.getName(ctx) else typ.bare.name;
     const item = try Item.getNamed(name, ctx) orelse {
@@ -114,7 +114,7 @@ pub fn genSlice(ctx: *Codegen) Codegen.Error!void {
     try ctx.writer.interface.writeAll("\n%\"[]\" = type { ptr, i64 }");
 }
 
-pub fn genNamed(name_typ: Typ.Name, ctx: *Codegen) Codegen.Error!void {
+pub fn genNamed(name_typ: Typ.Id, ctx: *Codegen) Codegen.Error!void {
     log.debug("gen typ decl `{f}` in mod `{s}`", .{ name_typ, ok.mods.items[ctx.mod_id].name });
     switch (Item.getTopNamed(name_typ.name, ctx.mod_id).?.kind) {
         .typ_decl => |decl| try decl.gen(name_typ, ctx),
@@ -126,7 +126,7 @@ pub fn genNamed(name_typ: Typ.Name, ctx: *Codegen) Codegen.Error!void {
     }
 }
 
-pub fn gen(self: TypDecl, name: Typ.Name, ctx: *Codegen) Codegen.Error!void {
+pub fn gen(self: TypDecl, name: Typ.Id, ctx: *Codegen) Codegen.Error!void {
     const was = try ctx.generated.getOrPut(ok.gpa, name);
     if (was.found_existing) return;
 

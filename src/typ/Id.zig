@@ -11,11 +11,11 @@ name: []const u8,
 generics: []const Typ = &.{},
 
 pub const Located = struct {
-    bare: Name,
+    bare: Id,
     location: Location,
 };
 
-const Name = @This();
+const Id = @This();
 
 pub fn parseGenericTyp(ctx: Parse) Parse.Error!Typ {
     const location = Location.get(ctx);
@@ -32,7 +32,7 @@ pub fn parseGenericTyp(ctx: Parse) Parse.Error!Typ {
     } };
 }
 
-pub fn updateGenerics(self: Name, fun: anytype, args: anytype) Typ.UpdateError(fun)!Name {
+pub fn updateGenerics(self: Id, fun: anytype, args: anytype) Typ.UpdateError(fun)!Id {
     const generics = try ok.gpa.alloc(Typ, self.generics.len);
     defer ok.gpa.free(generics);
     for (generics, self.generics) |*target, generic| {
@@ -41,7 +41,7 @@ pub fn updateGenerics(self: Name, fun: anytype, args: anytype) Typ.UpdateError(f
     return .{ .name = self.name, .generics = try ok.typ_memo.save(generics) };
 }
 
-pub fn eql(a: Name, b: Name) bool {
+pub fn eql(a: Id, b: Id) bool {
     if (!std.mem.eql(u8, a.name, b.name)) {
         return false;
     }
@@ -53,7 +53,7 @@ pub fn eql(a: Name, b: Name) bool {
     return true;
 }
 
-pub fn hashIn(self: Name, hasher: *std.hash.Wyhash) void {
+pub fn hashIn(self: Id, hasher: *std.hash.Wyhash) void {
     hasher.update(self.name);
     // `self.name` determines number of `self.generics`
     for (self.generics) |gen| {
@@ -61,7 +61,7 @@ pub fn hashIn(self: Name, hasher: *std.hash.Wyhash) void {
     }
 }
 
-pub fn format(self: Name, writer: *Writer) Writer.Error!void {
+pub fn format(self: Id, writer: *Writer) Writer.Error!void {
     try writer.writeAll(self.name);
     if (self.generics.len != 0) {
         try writer.print("<{f}", .{self.generics[0]});

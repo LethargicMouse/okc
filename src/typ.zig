@@ -30,9 +30,9 @@ pub const Typ = union(enum) {
     generic: []const u8,
     int,
     lazy: Lazy,
-    loc_name: Name.Located,
+    loc_name: Id.Located,
     maybe: Maybe,
-    name: Name,
+    name: Id,
     never,
     prime: Prime,
     ptr: Ptr,
@@ -43,7 +43,7 @@ pub const Typ = union(enum) {
     pub const Lazy = @import("typ/Lazy.zig");
     pub const LLPrinter = @import("typ/LLPrinter.zig");
     pub const Maybe = @import("typ/Maybe.zig");
-    pub const Name = @import("typ/Name.zig");
+    pub const Id = @import("typ/Id.zig");
     pub const Prime = @import("typ/prime.zig").Prime;
     pub const Ptr = @import("typ/Ptr.zig");
     pub const Slice = @import("typ/Slice.zig");
@@ -86,7 +86,7 @@ pub const Typ = union(enum) {
             parseNever,
             Maybe.parseTyp,
             Fun.parseTyp,
-            Name.parseGenericTyp,
+            Id.parseGenericTyp,
             Typ.parseVerbal,
             Ptr.parseTyp,
             Array.parseTyp,

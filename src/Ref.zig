@@ -53,7 +53,7 @@ pub fn parse(ctx: Parse, mode: Parse.Mode) Parse.Error!Ref {
     return .{ .name = name };
 }
 
-pub fn genRefIn(self: Ref, typ: Typ.Name, ctx: *Codegen) Codegen.Error!Val.Ref {
+pub fn genRefIn(self: Ref, typ: Typ.Id, ctx: *Codegen) Codegen.Error!Val.Ref {
     switch (Item.getTopNamed(typ.name, ctx.mod_id).?.kind) {
         .typ_decl => |decl| {
             try decl.gen(typ, ctx);

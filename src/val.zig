@@ -6,7 +6,7 @@ const Codegen = @import("Codegen.zig");
 const Typ = @import("typ.zig").Typ;
 
 pub const Val = union(enum) {
-    global: Typ.Name,
+    global: Typ.Id,
     int: u64,
     nullptr,
     str: usize,

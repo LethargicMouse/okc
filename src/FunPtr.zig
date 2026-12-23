@@ -25,7 +25,7 @@ pub fn gen(self: FunPtr, fun_name: []const u8, ctx: *Codegen) Codegen.Error!Val.
         typ.* = try typ.solve();
         typ.* = try typ.resolve(ctx.resolve_map);
     }
-    var name = Typ.Name{ .name = fun_name, .generics = try ok.typ_memo.save(generics) };
+    var name = Typ.Id{ .name = fun_name, .generics = try ok.typ_memo.save(generics) };
     if (Item.getTopNamed(fun_name, ctx.mod_id).?.kind == .ext_fun) name.generics = &.{};
     const typ: Typ = .{ .fun = self.typ };
     const solved = try typ.solve();

@@ -15,7 +15,7 @@ expr: Expr,
 ref: Ref,
 call: Call,
 name_location: Location,
-caller: Typ.Name = .{ .name = "<unknown>" },
+caller: Typ.Id = .{ .name = "<unknown>" },
 
 pub const Postfix = struct {
     ref: Ref,

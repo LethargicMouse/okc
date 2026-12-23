@@ -88,8 +88,8 @@ pub fn genConst(self: Struct, ctx: *Codegen) Codegen.Error!Typ {
         const info = try TypDecl.Field.Mono.get(self.typ, field.name, ctx);
         fields[info.id] = field.expr;
     }
-    try ctx.buffer.print(ok.gpa, "\n  ", .{});
     if (fields.len != 0) {
+        try ctx.buffer.print(ok.gpa, "\n  ", .{});
         _ = try fields[0].genConst(ctx);
         for (fields[1..]) |expr| {
             try ctx.buffer.print(ok.gpa, ",\n  ", .{});

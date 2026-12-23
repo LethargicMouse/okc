@@ -37,7 +37,7 @@ pub fn parseItem(ctx: Parse) Parse.Error!Item {
 
 pub fn gen(
     self: Fun,
-    name: Typ.Name,
+    name: Typ.Id,
     fun_typ: Typ.Fun,
     ctx: *Codegen,
 ) Codegen.Error!void {
@@ -137,7 +137,7 @@ pub fn check(self: *Fun, location: Location, ctx: Check) Error!void {
 
 pub const GenReq = struct {
     mod_id: u32,
-    name: Typ.Name,
+    name: Typ.Id,
     fun: Typ.Fun,
 
     pub fn handle(req: Item.Fun.GenReq, ctx: *Codegen) Codegen.Error!void {
