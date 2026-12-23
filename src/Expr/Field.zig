@@ -52,7 +52,7 @@ pub fn genRef(self: Field, ctx: *Codegen) Codegen.Error!Val.Ref {
         }, ctx);
     }
     const info = try TypDecl.Field.Mono.get(vari.inner_typ, self.vari.name, ctx);
-    const tmp = try vari.genGEPIB(.int(info.index), ctx);
+    const tmp = try vari.genGEPIB(.int(info.id), ctx);
     return .{
         .inner_typ = info.typ,
         .val = .{ .tmp = tmp },

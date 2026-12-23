@@ -27,7 +27,8 @@ vmap: StringHashMap(u32) = .empty,
 
 pub const Mono = struct {
     b: TypDecl,
-    fields: []const Field.Mono,
+    field_typs: []const Typ,
+    field_ids: []const u32,
     layout: Layout,
 };
 
@@ -141,25 +142,28 @@ pub fn gen(self: TypDecl, name: Typ.Name, ctx: *Codegen) Codegen.Error!void {
 
     var struct_layout = Layout{ .size = 0, .alig = 1 };
 
-    const fields = try ok.arena.allocator()
-        .alloc(Field.Mono, self.fields.len + @intFromBool(self.variants.len != 0));
-    var start_index: u32 = 0;
+    const field_typs = try ok.gpa
+        .alloc(Typ, self.fields.len + @intFromBool(self.variants.len != 0));
+    defer ok.gpa.free(field_typs);
+    const field_ids = try ok.arena.allocator().alloc(u32, self.fields.len);
+    var start: u32 = 0;
     if (self.variants.len != 0) {
-        fields[fields.len - 1] = .{ .typ = .{ .prime = .u32 }, .index = 0 };
-        start_index = 1;
+        field_typs[0] = .{ .prime = .u32 };
+        start = 1;
     }
 
-    for (self.fields, fields[0..self.fields.len], start_index..) |field, *target, index| {
-        target.* = .{ .typ = try field.typ.resolve(map), .index = @intCast(index) };
-        const layout = try target.typ.getLayout(ctx);
+    for (self.fields, field_typs[start..], field_ids, start..) |field, *ttyp, *tid, id| {
+        ttyp.* = try field.typ.resolve(map);
+        tid.* = @intCast(id);
+        const layout = try ttyp.getLayout(ctx);
         struct_layout.add(layout);
     }
 
     try buffer.print(ok.gpa, "\n%\"{f}\" = type {{", .{name});
-    if (fields.len != 0) {
-        try buffer.print(ok.gpa, "\n  {f}", .{Typ.LLPrinter{ .typ = fields[0].typ }});
-        for (fields[1..]) |field| {
-            try buffer.print(ok.gpa, ",\n  {f}", .{Typ.LLPrinter{ .typ = field.typ }});
+    if (field_typs.len != 0) {
+        try buffer.print(ok.gpa, "\n  {f}", .{Typ.LLPrinter{ .typ = field_typs[0] }});
+        for (field_typs[1..]) |typ| {
+            try buffer.print(ok.gpa, ",\n  {f}", .{Typ.LLPrinter{ .typ = typ }});
         }
     }
     try ctx.writer.interface.print("{s}\n}}", .{buffer.items});
@@ -167,7 +171,8 @@ pub fn gen(self: TypDecl, name: Typ.Name, ctx: *Codegen) Codegen.Error!void {
     try ctx.typ_decls.put(ok.gpa, name, .{
         .b = self,
         .layout = struct_layout,
-        .fields = fields,
+        .field_typs = field_typs,
+        .field_ids = field_ids,
     });
 }
 
@@ -216,7 +221,7 @@ pub const Field = struct {
     }
 
     pub const Mono = struct {
-        index: u32,
+        id: u32,
         typ: Typ,
 
         pub fn get(typ: Typ, name: []const u8, ctx: *Codegen) Codegen.Error!Field.Mono {
@@ -224,15 +229,15 @@ pub const Field = struct {
             if (typ == .name) {
                 try TypDecl.genNamed(typ.name, ctx);
                 const decl = ctx.typ_decls.get(typ.name).?;
-                const id = decl.b.fmap.get(name).?;
-                return decl.fields[id];
+                const id = decl.field_ids[decl.b.fmap.get(name).?];
+                return .{ .typ = decl.field_typs[id], .id = id };
             } else if (mem.eql(u8, name, "ptr")) {
                 return .{ .typ = .{ .slice = .{
                     .typ = typ.slice.typ,
                     .mutable = typ.slice.mutable,
                     .sized = false,
-                } }, .index = 0 };
-            } else return .{ .typ = .{ .prime = .u64 }, .index = 1 };
+                } }, .id = 0 };
+            } else return .{ .typ = .{ .prime = .u64 }, .id = 1 };
         }
     };
 };

@@ -49,13 +49,13 @@ pub fn gen(self: Struct, ctx: *Codegen) Codegen.Error!Val.Typed {
     };
     if (typ == .name) {
         const decl = ctx.typ_decls.get(typ.name).?;
-        for (decl.b.fields, decl.fields) |field, fmono| {
+        for (decl.b.fields, decl.field_ids) |field, id| {
             if (field.default) |expr| {
                 var typ_val = try expr.gen(ctx);
-                if (fmono.typ == .slice and typ_val.typ == .ptr) {
+                if (decl.field_typs[id] == .slice and typ_val.typ == .ptr) {
                     typ_val = try typ_val.b.castArrayToSlice(typ_val.typ.ptr.typ.array, ctx);
                 }
-                try res.genIV(typ_val, fmono.index, ctx);
+                try res.genIV(typ_val, id, ctx);
             }
         }
     }
@@ -65,7 +65,7 @@ pub fn gen(self: Struct, ctx: *Codegen) Codegen.Error!Val.Typed {
         if (info.typ == .slice and typ_val.typ == .ptr) {
             typ_val = try typ_val.b.castArrayToSlice(typ_val.typ.ptr.typ.array, ctx);
         }
-        try res.genIV(typ_val, info.index, ctx);
+        try res.genIV(typ_val, info.id, ctx);
     }
     return res;
 }
@@ -85,7 +85,7 @@ pub fn genConst(self: Struct, ctx: *Codegen) Codegen.Error!Typ {
         }
         for (self.fields) |field| {
             const info = try TypDecl.Field.Mono.get(self.typ, field.name, ctx);
-            fields[info.index] = field.expr;
+            fields[info.id] = field.expr;
         }
         try ctx.buffer.print(ok.gpa, "\n  ", .{});
         _ = try fields[0].genConst(ctx);
