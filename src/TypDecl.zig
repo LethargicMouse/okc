@@ -28,7 +28,7 @@ variants: []const Name,
 
 pub const Variant = struct { used: bool = false, loc: Location };
 
-pub fn checkTyped(typ: Typ.Name.Located, ctx: Check) Error!Typ {
+pub fn checkTyped(typ: Typ.Name.Located, greal: bool, ctx: Check) Error!Typ {
     log.debug("TypDecl.checkTyped {f}", .{typ.bare});
     const name = if (mem.eql(u8, typ.bare.name, "Self"))
         Module.getName(ctx)
@@ -69,12 +69,10 @@ pub fn checkTyped(typ: Typ.Name.Located, ctx: Check) Error!Typ {
         .typ_decl => |decl| {
             item.used = true;
             log.debug("item {s} used", .{name});
-            if (decl.generics.len != typ.bare.generics.len) {
-                ctx.s.failer.wrongCount(typ.location, decl.generics.len, typ.bare.generics.len);
-            }
-            if (mem.eql(u8, typ.bare.name, "Self"))
-                return .{ .name = .{ .name = Module.getName(ctx), .generics = typ.bare.generics } };
-            return .{ .name = typ.bare };
+            if (greal or typ.bare.generics.len != 0)
+                if (decl.generics.len != typ.bare.generics.len)
+                    ctx.s.failer.wrongCount(typ.location, decl.generics.len, typ.bare.generics.len);
+            return .{ .name = .{ .name = name, .generics = typ.bare.generics } };
         },
     }
 }

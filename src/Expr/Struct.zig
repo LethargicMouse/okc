@@ -105,9 +105,9 @@ pub fn check(
         .typ = .err,
         .mutable = false,
     };
-    const name = switch (hint) {
-        .loc_name => |located| located.bare,
-        .name => |name| name,
+    switch (hint) {
+        .loc_name => unreachable,
+        .name => |name| return self.typed(.{ .name = name }).check(location, ctx),
         .slice => |slice| return self.checkSlice(slice, location, ctx),
         .err => return err,
         .lazy => unreachable,
@@ -118,11 +118,10 @@ pub fn check(
             }
             return err;
         },
-    };
-    return self.typed(name).check(location, ctx);
+    }
 }
 
-pub fn typed(self: *Struct, typ: Typ.Name) Typed {
+pub fn typed(self: *Struct, typ: Typ) Typed {
     return .{ .bare = self, .typ = typ };
 }
 

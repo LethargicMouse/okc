@@ -76,10 +76,7 @@ pub const Typ = union(enum) {
                 try TypDecl.genNamed(name, ctx);
                 return ctx.typ_decls.get(name).?.layout;
             },
-            .loc_name => |name| {
-                try TypDecl.genNamed(name.bare, ctx);
-                return ctx.typ_decls.get(name.bare).?.layout;
-            },
+            .loc_name => unreachable,
             else => unreachable,
         }
     }
@@ -133,7 +130,7 @@ pub const Typ = union(enum) {
             return TypDecl.checkTyped(.{
                 .bare = res.name,
                 .location = self.loc_name.location,
-            }, ctx);
+            }, true, ctx);
         }
         const res = try self.updateRec(check, .{ctx});
         debug.assert(res != .loc_name);
@@ -163,7 +160,7 @@ pub const Typ = union(enum) {
         if (@backingInt(a) != @backingInt(b)) return false;
         return switch (a) {
             .generic => |generic| mem.eql(u8, generic, b.generic),
-            .loc_name => |located| located.location.eql(b.loc_name.location),
+            .loc_name => unreachable,
             .prime => |aprime| aprime == b.prime,
             .name => |aname| aname.eql(b.name),
             .fun => |afun| afun.eql(b.fun),

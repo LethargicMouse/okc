@@ -128,7 +128,7 @@ pub fn checkIn(
     const item = mitem.?;
     log.debug("item `{s}` used", .{name_typ.name});
     item.used = true;
-    if (try item.getTypDecl(name_typ, ctx)) |decl| {
+    if (try item.getTypDecl(ctx)) |decl| {
         if (decl.variants.getPtr(self.name)) |variant| {
             variant.used = true;
             return .{ .typ = typ, .mutable = false };

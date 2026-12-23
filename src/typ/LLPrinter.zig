@@ -13,7 +13,6 @@ const debug = true;
 pub fn format(self: LLPrinter, writer: *Writer) Writer.Error!void {
     if (debug) log.debug("llprint {f}", .{self.typ});
     switch (self.typ) {
-        .generic => |generic| try writer.writeAll(generic),
         .prime => |prime| {
             const sprime = switch (prime) {
                 .u8 => "i8",
@@ -40,6 +39,6 @@ pub fn format(self: LLPrinter, writer: *Writer) Writer.Error!void {
         .loc_name => |located| try writer.print("%\"{f}\"", .{located.bare}),
         .never => try writer.writeAll("void"),
         .maybe => |maybe| try writer.print("{{ i1, {f} }}", .{LLPrinter{ .typ = maybe.typ.* }}),
-        .lazy, .any, .int, .err, .typ => unreachable,
+        .lazy, .any, .int, .err, .typ, .generic => unreachable,
     }
 }

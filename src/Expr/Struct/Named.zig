@@ -4,8 +4,9 @@ const Location = @import("../../Location.zig");
 const ok = @import("../../ok.zig");
 const Error = ok.Error;
 const Parse = @import("../../Parse.zig");
-
 const parseName = Parse.parseName;
+const TypDecl = @import("../../TypDecl.zig");
+
 bare: Expr.Struct,
 name: []const u8,
 
@@ -25,5 +26,8 @@ pub fn parseExpr(ctx: Parse) Parse.Error!Expr {
 }
 
 pub fn check(self: *Named, location: Location, ctx: Check) Error!Expr.Info {
-    return self.bare.typed(.{ .name = self.name }).check(location, ctx);
+    return self.bare.typed(try TypDecl.checkTyped(.{
+        .location = location,
+        .bare = .{ .name = self.name, .generics = &.{} },
+    }, false, ctx)).check(location, ctx);
 }

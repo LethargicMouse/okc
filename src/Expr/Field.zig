@@ -100,11 +100,9 @@ pub fn check(
         ctx.s.failer.noField(location, self.vari.name, norm);
         return err;
     };
-    const item = try Item.Info.getNamed(name.name, ctx) orelse {
-        ctx.s.failer.noField(location, self.vari.name, norm);
-        return err;
-    };
-    const struc = try item.getTypDecl(name, ctx) orelse {
+    const mitem = try Item.Info.getNamed(name.name, ctx);
+    const item = mitem.?;
+    const struc = try item.getTypDecl(ctx) orelse {
         ctx.s.failer.noField(location, self.vari.name, norm);
         return err;
     };

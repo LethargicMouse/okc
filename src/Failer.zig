@@ -14,7 +14,7 @@ pub fn notTyp(self: *Failer, location: Location, name: []const u8) void {
     self.fail(location, "item `{s}` is not a type", .{name});
 }
 
-pub fn notCompound(self: *Failer, location: Location, typ: Typ.Name) void {
+pub fn notCompound(self: *Failer, location: Location, typ: Typ) void {
     self.fail(location, "`{f}` is not a compound type", .{typ});
 }
 

@@ -14,6 +14,7 @@ const Scope = @import("../Scope.zig");
 const Typ = @import("../typ.zig").Typ;
 const TypDecl = @import("../TypDecl.zig");
 
+const Info = @This();
 name: Name,
 kind: Kind,
 public: bool,
@@ -36,8 +37,6 @@ pub const Kind = union(enum) {
     }
 };
 
-const Info = @This();
-
 pub fn reg(self: Info, ctx: Check) Error!void {
     if (try Item.Info.getNamed(self.name.b, ctx)) |prev| {
         ctx.s.failer.alreadyDeclared(self.name, prev.name.loc);
@@ -58,19 +57,18 @@ pub fn getNamed(name: []const u8, ctx: Check) Error!?*Info {
 
 pub fn getTypDecl(
     self: Info,
-    typ: Typ.Name,
     ctx: Check,
 ) Error!?TypDecl.Info {
     log.debug(
-        "getTypDecl {f} scope {x} mod {s}",
-        .{ typ, Scope.debugId(ctx.scope), Module.getName(ctx) },
+        "getTypDecl {s} scope {x} mod {s}",
+        .{ self.name.b, Scope.debugId(ctx.scope), Module.getName(ctx) },
     );
     if (self.kind == .typ_decl) {
         return self.kind.typ_decl;
     } else if (self.kind == .module) {
-        const item = try getNamed(typ.name, ctx.inModNamed(typ.name)) orelse
+        const item = try getNamed(self.name.b, ctx.inModNamed(self.name.b)) orelse
             return null;
-        return item.getTypDecl(typ, ctx);
+        return item.getTypDecl(ctx);
     } else {
         return null;
     }
