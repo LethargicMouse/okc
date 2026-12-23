@@ -15,8 +15,8 @@ else_ifs: []CondBlock,
 else_block: Block,
 
 const Cond = union(enum) {
-    simple: Expr,
     maybe: MaybeCapture,
+    simple: Expr,
 
     fn check(self: *Cond, ctx: Check) Error!void {
         switch (self.*) {

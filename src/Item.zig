@@ -28,12 +28,12 @@ kind: Kind,
 
 pub const Kind = union(enum) {
     decl: Declare,
-    vari: Var,
     ext_fun: Extern,
     fun: Fun,
     typ_alias: TypAlias,
     typ_decl: TypDecl,
     use: []const []const u8,
+    vari: Var,
 };
 
 pub fn parseGenerics(ctx: Parse) Parse.Error![]const Name {
@@ -153,7 +153,7 @@ pub fn reg(self: Item, ctx: Check) Error!void {
     } else if (ctx.scope) |scope| {
         log.debug("reg `{s}` in scope {x}", .{ self.name.b, @intFromPtr(scope) & 0xffff });
         try scope.map.put(ok.gpa, self.name.b, self);
-    } else fail.bug("Declare.Info.reg out of scope", .{});
+    } else fail.bug("Item.reg out of scope", .{});
 }
 
 pub fn getTypDecl(self: Item, ctx: Check) Error!?TypDecl {

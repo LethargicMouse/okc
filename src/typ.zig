@@ -128,7 +128,7 @@ pub const Typ = union(enum) {
             return TypDecl.checkTyped(.{
                 .bare = res.name,
                 .location = self.loc_name.location,
-            }, true, ctx);
+            }, .real, ctx);
         }
         const res = try self.updateRec(check, .{ctx});
         assert(res != .loc_name);

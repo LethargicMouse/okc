@@ -108,15 +108,15 @@ pub const Kind = union(enum) {
     method: *Method,
     named_struc: Struct.Named,
     neg: *Neg,
-    notb: *Notb,
     none: None,
+    notb: *Notb,
     ptr: *Ptr,
+    ref: Ref,
     sizeof: Sizeof,
     str: Str,
     struc: Struct,
     subslice: *Subslice,
     undef: Undef,
-    ref: Ref,
 
     pub fn makeUnary(unary: Unary, expr: Expr) Allocator.Error!Kind {
         switch (unary) {

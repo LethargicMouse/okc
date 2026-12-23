@@ -29,5 +29,5 @@ pub fn check(self: *Named, location: Location, ctx: Check) Error!Expr.Info {
     return self.bare.typed(try TypDecl.checkTyped(.{
         .location = location,
         .bare = .{ .name = self.name, .generics = &.{} },
-    }, false, ctx)).check(location, ctx);
+    }, .fake, ctx)).check(location, ctx);
 }

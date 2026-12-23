@@ -1,6 +1,5 @@
 const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
-const Declare = @import("Declare.zig");
 const Expr = @import("Expr.zig");
 const Location = @import("Location.zig");
 const Name = @import("Name.zig");

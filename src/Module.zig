@@ -1,5 +1,4 @@
 const std = @import("std");
-const bit_set = std.bit_set;
 const StringHashMap = std.StringHashMapUnmanaged;
 const assert = std.debug.assert;
 const mem = std.mem;

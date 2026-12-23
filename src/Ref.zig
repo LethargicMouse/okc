@@ -192,8 +192,9 @@ fn checkSimple(vari: *Var, loc: Location, mut: Mutability) Expr.Info {
     if (mut == .mutable) {
         if (vari.mutable) {
             vari.mutated = true;
-        } else if (vari.can_be_mutable)
+        } else if (vari.can_be_mutable) {
             log.info("add `mut` before name in {f}", .{loc});
+        }
     }
     return .{ .typ = vari.typ, .mutable = vari.mutable };
 }

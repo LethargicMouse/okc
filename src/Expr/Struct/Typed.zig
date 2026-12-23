@@ -9,7 +9,6 @@ const Item = @import("../../Item.zig");
 const Location = @import("../../Location.zig");
 const ok = @import("../../ok.zig");
 const Error = ok.Error;
-const Module = @import("../../Module.zig");
 const Typ = @import("../../typ.zig").Typ;
 
 bare: *Expr.Struct,
@@ -35,10 +34,9 @@ pub fn check(self: Typed, loc: Location, ctx: Check) Error!Expr.Info {
         return err;
     };
     const generics = try ok.arena.allocator().alloc(Typ, decl.generics.len);
-    if (nametyp.generics.len == 0)
-        @memset(generics, .any)
-    else
-        @memcpy(generics, nametyp.generics);
+    if (nametyp.generics.len == 0) {
+        @memset(generics, .any);
+    } else @memcpy(generics, nametyp.generics);
 
     var resolve_map = StringHashMap(Typ).empty;
     defer resolve_map.deinit(ok.gpa);

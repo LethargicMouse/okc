@@ -10,7 +10,6 @@ const Codegen = @import("Codegen.zig");
 const Expr = @import("Expr.zig");
 const Item = @import("Item.zig");
 const Layout = @import("Layout.zig");
-const Location = @import("Location.zig");
 const Module = @import("Module.zig");
 const Name = @import("Name.zig");
 const ok = @import("ok.zig");
@@ -36,7 +35,9 @@ pub const Variant = struct {
     }
 };
 
-pub fn checkTyped(typ: Typ.Name.Located, greal: bool, ctx: Check) Error!Typ {
+const GenericsMode = enum { fake, real };
+
+pub fn checkTyped(typ: Typ.Name.Located, gmode: GenericsMode, ctx: Check) Error!Typ {
     log.debug("TypDecl.checkTyped {f}", .{typ.bare});
     const name = if (mem.eql(u8, typ.bare.name, "Self")) Module.getName(ctx) else typ.bare.name;
     const item = try Item.getNamed(name, ctx) orelse {
@@ -67,9 +68,15 @@ pub fn checkTyped(typ: Typ.Name.Located, greal: bool, ctx: Check) Error!Typ {
         .typ_decl => |decl| {
             item.used = true;
             log.debug("item {s} used", .{name});
-            if (greal or typ.bare.generics.len != 0)
-                if (decl.generics.len != typ.bare.generics.len)
-                    ctx.s.failer.wrongCount(typ.location, decl.generics.len, typ.bare.generics.len);
+            if (gmode == .real or typ.bare.generics.len != 0) {
+                if (decl.generics.len != typ.bare.generics.len) {
+                    ctx.s.failer.wrongCount(
+                        typ.location,
+                        decl.generics.len,
+                        typ.bare.generics.len,
+                    );
+                }
+            }
             return .{ .name = .{ .name = name, .generics = typ.bare.generics } };
         },
     }

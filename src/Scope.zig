@@ -1,11 +1,9 @@
 const std = @import("std");
 const log = std.log;
-const Allocator = std.mem.Allocator;
 const StringHashMap = std.StringHashMapUnmanaged;
 const debug = std.debug;
 
 const Check = @import("Check.zig");
-const fail = @import("fail.zig");
 const Item = @import("Item.zig");
 const ok = @import("ok.zig");
 
@@ -23,10 +21,6 @@ pub fn init(parent: ?*Scope) Scope {
     return .{ .parent = parent };
 }
 
-pub fn newLayer(self: *Scope, gpa: Allocator) Allocator.Error!void {
-    try self.layers.append(gpa, .init(gpa));
-}
-
 pub fn deinit(self: *Scope, ctx: Check) void {
     var iter = self.map.valueIterator();
     while (iter.next()) |item| {
@@ -34,17 +28,6 @@ pub fn deinit(self: *Scope, ctx: Check) void {
     }
     self.map.deinit(ok.gpa);
     self.* = undefined;
-}
-
-pub fn reg(
-    self: Scope,
-    item: Item.Info,
-) Allocator.Error!void {
-    if (self.layers.lastPtr()) |layer| {
-        try layer.put(item.name, item);
-    } else {
-        fail.bug("Scope.reg with no layer", .{});
-    }
 }
 
 pub fn getItem(self: *Scope, name: []const u8) ?*Item {
