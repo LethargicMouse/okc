@@ -171,7 +171,7 @@ pub fn gen(self: TypDecl, name: Typ.Name, ctx: *Codegen) Codegen.Error!void {
     try ctx.typ_decls.put(ok.gpa, name, .{
         .b = self,
         .layout = struct_layout,
-        .field_typs = field_typs,
+        .field_typs = try ok.typ_memo.save(field_typs),
         .field_ids = field_ids,
     });
 }
