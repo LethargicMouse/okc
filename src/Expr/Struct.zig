@@ -41,15 +41,15 @@ pub fn gen(self: Struct, ctx: *Codegen) Codegen.Error!Val.Typed {
     std.log.debug("gen expr struct of type `{f}`", .{self.typ});
     var typ = try self.typ.solve();
     typ = try typ.resolve(ctx.resolve_map);
-    if (typ == .name) {
-        try TypDecl.genNamed(typ.name, ctx);
+    if (typ == .id) {
+        try TypDecl.genById(typ.id, ctx);
     }
     var res = Val.Typed{
         .typ = typ,
         .b = .undef,
     };
-    if (typ == .name) {
-        const decl = ctx.typ_decls.get(typ.name).?;
+    if (typ == .id) {
+        const decl = ctx.typ_decls.get(typ.id).?;
         for (decl.b.fields, decl.field_ids) |field, id| {
             if (field.default) |expr| {
                 var typ_val = try expr.gen(ctx);
@@ -72,12 +72,12 @@ pub fn gen(self: Struct, ctx: *Codegen) Codegen.Error!Val.Typed {
 }
 
 pub fn genConst(self: Struct, ctx: *Codegen) Codegen.Error!Typ {
-    if (self.typ == .name) try TypDecl.genNamed(self.typ.name, ctx);
+    if (self.typ == .id) try TypDecl.genById(self.typ.id, ctx);
     try ctx.buffer.print(ok.gpa, "{f} {{", .{Typ.LLPrinter{ .typ = self.typ }});
     var fields: []Expr = &.{};
     defer ok.gpa.free(fields);
-    if (self.typ == .name) {
-        const decl = ctx.typ_decls.get(self.typ.name).?;
+    if (self.typ == .id) {
+        const decl = ctx.typ_decls.get(self.typ.id).?;
         assert(decl.b.variants.len == 0);
         fields = try ok.gpa.alloc(Expr, decl.field_typs.len);
         for (decl.b.fields, decl.field_ids) |field, id| {
@@ -112,8 +112,8 @@ pub fn check(
         .mutable = false,
     };
     switch (hint) {
-        .loc_name => unreachable,
-        .name => |name| return self.typed(.{ .name = name }).check(location, ctx),
+        .named => unreachable,
+        .id => |name| return self.typed(.{ .id = name }).check(location, ctx),
         .slice => |slice| return self.checkSlice(slice, location, ctx),
         .err => return err,
         .lazy => unreachable,

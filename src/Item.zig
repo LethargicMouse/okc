@@ -14,9 +14,9 @@ const Name = @import("Name.zig");
 const ok = @import("ok.zig");
 const Error = ok.Error;
 const Parse = @import("Parse.zig");
-const parseName = Parse.parseName;
 const Scope = @import("Scope.zig");
 const TypDecl = @import("TypDecl.zig");
+const Use = @import("Use.zig");
 const Var = @import("Var.zig");
 
 const Item = @This();
@@ -32,7 +32,7 @@ pub const Kind = union(enum) {
     fun: Fun,
     typ_alias: TypAlias,
     typ_decl: TypDecl,
-    use: []const []const u8,
+    use: Use,
     vari: Var,
 };
 
@@ -43,27 +43,6 @@ pub fn parseGenerics(ctx: Parse) Parse.Error![]const Name {
     return res;
 }
 
-fn parseUsePath(ctx: Parse) ![]const u8 {
-    const name = try parseName(.quiet, ctx);
-    try Parse.expect(.dot, .quiet, ctx);
-    return name;
-}
-
-fn parseUse(ctx: Parse) !Item {
-    var public = false;
-    if (try Parse.maybe(Parse.expect, .{ .pubb, .quiet }, ctx) != null) public = true;
-    try Parse.expect(.use, .quiet, ctx);
-    const path = try Parse.many(parseUsePath, .{}, ctx);
-    const name = try Name.parse(.loud, ctx);
-    try Parse.expect(.semi, .loud, ctx);
-    return .{
-        .name = name,
-        .public = public,
-        .used = public,
-        .kind = .{ .use = path },
-    };
-}
-
 pub fn parse(ctx: Parse) Parse.Error!Item {
     return Parse.either(.{
         Fun.parseItem,
@@ -71,7 +50,7 @@ pub fn parse(ctx: Parse) Parse.Error!Item {
         Extern.parseItem,
         Var.parseItem,
         TypAlias.parseItem,
-        parseUse,
+        Use.parseItem,
     }, ctx) catch |err| {
         try Parse.fail("<item>", ctx);
         return err;
@@ -93,7 +72,7 @@ pub fn precheck(self: *Item, ctx: Check) Error!void {
         .fun => |*fun| try fun.header.check(ctx),
         .decl => |*decl| try decl.checkTop(ctx),
         .vari => unreachable,
-        .use => |path| try Module.load(path, self.name, ctx),
+        .use => |*use| use.mod_id = try Module.load(use.path, self.name, ctx),
     }
     self.prechecked = true;
 }
@@ -104,7 +83,11 @@ pub fn regGenerics(generics: []const Name, musage: ?bit_set.Dynamic, ctx: Check)
             .name = generic,
             .public = false,
             .used = if (musage) |usage| usage.isSet(i) else false,
-            .kind = .{ .vari = .{ .typ = .typ, .can_be_mutable = false, .mutable = false } },
+            .kind = .{ .vari = .{
+                .typ = .{ .typ = null },
+                .can_be_mutable = false,
+                .mutable = false,
+            } },
         }, ctx);
     }
 }
@@ -154,20 +137,4 @@ pub fn reg(self: Item, ctx: Check) Error!void {
         log.debug("reg `{s}` in scope {x}", .{ self.name.b, @intFromPtr(scope) & 0xffff });
         try scope.map.put(ok.gpa, self.name.b, self);
     } else fail.bug("Item.reg out of scope", .{});
-}
-
-pub fn getTypDecl(self: Item, ctx: Check) Error!?TypDecl {
-    log.debug(
-        "getTypDecl {s} scope {x} mod {s}",
-        .{ self.name.b, Scope.debugId(ctx.scope), Module.getName(ctx) },
-    );
-    if (self.kind == .typ_decl) {
-        return self.kind.typ_decl;
-    } else if (self.kind == .use) {
-        const item = try getNamed(self.name.b, ctx.inModNamed(self.name.b)) orelse
-            return null;
-        return item.getTypDecl(ctx);
-    } else {
-        return null;
-    }
 }

@@ -17,7 +17,6 @@ const Error = ok.Error;
 const Parse = @import("Parse.zig");
 const Scope = @import("Scope.zig");
 const Source = @import("Source.zig");
-const Typ = @import("typ.zig").Typ;
 const TypDecl = @import("TypDecl.zig");
 
 const Module = @This();
@@ -77,8 +76,8 @@ pub fn load(
     dirs: []const []const u8,
     name: Name,
     ctx: Check,
-) Error!void {
-    if (ok.mods_map.contains(name.b)) return;
+) Error!u32 {
+    if (ok.mods_map.get(name.b)) |id| return id;
     const new_id: u32 = @intCast(ok.mods.items.len);
     try ok.mods_map.put(ok.gpa, name.b, new_id);
     const path = try makePath(dirs, name.b, ctx);
@@ -89,6 +88,7 @@ pub fn load(
         try ctx.s.checked_mods.put(ok.gpa, name.b, {});
     }
     try Module.fillMap(new_id, &ctx.s.failer);
+    return new_id;
 }
 
 fn parseOrDie(name: []const u8, ctx: Parse) Error!Module {
@@ -121,17 +121,25 @@ fn parse(name: []const u8, ctx: Parse) Parse.Error!Module {
 
 pub fn gen(id: u32, ctx: *Codegen) Codegen.Error!void {
     ctx.mod_id = id;
+    const main = ok.mods.items[id].map.get("main").?;
+    const need_args = main.kind.fun.header.params.len == 1;
+    const args_str = if (need_args) "%\"Args.Args\" %args" else "";
     try ctx.writer.interface.writeAll("target triple = \"x86_64-pc-linux-gnu\"");
+    if (need_args) try TypDecl.genById(main.kind.fun.header.params[0].typ.id, ctx);
+    try ctx.writer.interface.print(
+        \\
+        \\define i32 @main({s}) {{
+        \\entry:
+        \\  %ecode = call i32 @"{s}.main"({s})
+        \\  ret i32 %ecode
+        \\}}
+    , .{ args_str, ok.mods.items[ctx.mod_id].name, args_str });
     try TypDecl.genSlice(ctx);
-    try Item.Fun.GenReq.handle(.{
-        .mod_id = ctx.mod_id,
-        .name = .{ .name = "main" },
-        .fun = .{
-            .params = &.{.{ .name = .{ .name = "Args" } }},
-            .context = &.{},
-            .ret_typ = try Typ.box(.{ .prime = .i32 }),
-        },
-    }, ctx);
+    try Item.Fun.GenReq.handle(.{ .id = .{
+        .item = main,
+        .mod_id = id,
+        .generics = &.{},
+    }, .fun = null }, ctx);
     while (ctx.fun_queue.items.len != 0) {
         const req = ctx.fun_queue.pop().?;
         try req.handle(ctx);

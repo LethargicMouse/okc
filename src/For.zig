@@ -133,16 +133,12 @@ pub fn gen(self: For, ctx: *Codegen) Codegen.Error!void {
     const ends = try ok.gpa.alloc(Val.Typed, self.ranges.len);
     defer ok.gpa.free(ends);
 
-    for (ends, self.ranges) |*end, range| {
-        end.* = try range.end.gen(ctx);
-    }
+    for (ends, self.ranges) |*end, range| end.* = try range.end.gen(ctx);
 
     const slices = try ok.gpa.alloc(Val.Ref, self.slices.len);
     defer ok.gpa.free(slices);
 
-    for (self.slices, slices) |slice, *target| {
-        target.* = try slice.expr.genRef(ctx);
-    }
+    for (self.slices, slices) |slice, *target| target.* = try slice.expr.genRef(ctx);
 
     const irefs = try ok.gpa.alloc(Val.Ref, self.slices.len);
     defer ok.gpa.free(irefs);
@@ -177,7 +173,7 @@ pub fn gen(self: For, ctx: *Codegen) Codegen.Error!void {
         const ival = try iref.loadTypVal(ctx);
         const len_field = Expr.Field{
             .expr = slice.expr,
-            .vari = .{ .name = "len" },
+            .ref = .{ .name = "len" },
         };
         const len = try len_field.gen(ctx);
         const next_label = ctx.counter.next();
@@ -192,6 +188,7 @@ pub fn gen(self: For, ctx: *Codegen) Codegen.Error!void {
         const next_label = ctx.counter.next();
         try ctx.cond(.{ .tmp = at_end }, next_label, end_label);
     }
+    for (self.iters) |capture| try capture.gen(end_label, ctx);
     for (self.conds) |cond| {
         const val = try cond.gen(ctx);
         const next_label = ctx.counter.next();
@@ -226,9 +223,7 @@ pub fn check(self: *For, ctx: Check) Error!Stmt.ControlFlow {
             .can_be_mutable = false,
         }, slice.name, ctx.inScope(&scope));
     }
-    for (self.iters) |*capture| {
-        try capture.check(ctx.inScope(&scope));
-    }
+    for (self.iters) |*capture| try capture.check(ctx.inScope(&scope));
     for (self.conds) |*cond| {
         const info = try cond.check(.{}, ctx.inScope(&scope));
         _ = info.typ.unify(.{ .prime = .bool }, cond.location, &ctx.s.failer);

@@ -28,15 +28,15 @@ pub fn parseStmt(ctx: Parse) Parse.Error!Stmt {
 }
 
 pub fn gen(self: Return, ctx: *Codegen) Codegen.Error!void {
-    var i = ctx.defers.items.len;
-    while (i > 0) {
-        i -= 1;
-        try ctx.defers.items[i].gen(ctx);
-    }
     if (self.expr) |expr| {
-        const val = try expr.gen(ctx);
+        var val = try expr.gen(ctx);
+        try ctx.genDefers();
+        if (ctx.header.ret_typ == .maybe and val.typ != .maybe) {
+            val = try .maybe(val.b, val.typ, ctx);
+        }
         try ctx.buffer.print(ok.gpa, "\n  ret {f}", .{val});
     } else {
+        try ctx.genDefers();
         try ctx.buffer.print(ok.gpa, "\n  ret void", .{});
     }
 }

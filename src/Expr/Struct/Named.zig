@@ -25,9 +25,9 @@ pub fn parseExpr(ctx: Parse) Parse.Error!Expr {
     };
 }
 
-pub fn check(self: *Named, location: Location, ctx: Check) Error!Expr.Info {
+pub fn check(self: *Named, loc: Location, ctx: Check) Error!Expr.Info {
     return self.bare.typed(try TypDecl.checkTyped(.{
-        .location = location,
-        .bare = .{ .name = self.name, .generics = &.{} },
-    }, .fake, ctx)).check(location, ctx);
+        .name = .{ .loc = loc, .b = self.name },
+        .generics = &.{},
+    }, .fake, ctx)).check(loc, ctx);
 }

@@ -76,7 +76,7 @@ fn pregen(self: Subscript, ctx: *Codegen) Codegen.Error!Llvm {
     const ref = try self.expr.genRef(ctx);
     var index_ref = try self.index.genRef(ctx);
     var index: Val.Typed = undefined;
-    if (index_ref.inner_typ == .name) {
+    if (index_ref.inner_typ == .id) {
         index = .{
             .typ = .{ .prime = .u32 },
             .b = .{ .tmp = try index_ref.loadTag(.i32, ctx) },

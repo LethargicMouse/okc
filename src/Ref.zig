@@ -1,9 +1,9 @@
 const std = @import("std");
 const log = std.log;
-const mem = std.mem;
 
 const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
+const Declare = @import("Declare.zig");
 const Expr = @import("Expr.zig");
 const FunPtr = @import("FunPtr.zig");
 const Item = @import("Item.zig");
@@ -15,6 +15,7 @@ const Parse = @import("Parse.zig");
 const parseName = Parse.parseName;
 const Scope = @import("Scope.zig");
 const Typ = @import("typ.zig").Typ;
+const TypDecl = @import("TypDecl.zig");
 const Val = @import("val.zig").Val;
 const Var = @import("Var.zig");
 
@@ -25,7 +26,7 @@ kind: Kind = undefined,
 pub const Kind = union(enum) {
     fun: FunPtr,
     simple,
-    typ,
+    typ: Typ,
 };
 
 pub const Mutability = enum {
@@ -53,14 +54,14 @@ pub fn parse(ctx: Parse, mode: Parse.Mode) Parse.Error!Ref {
     return .{ .name = name };
 }
 
-pub fn genRefIn(self: Ref, typ: Typ.Id, ctx: *Codegen) Codegen.Error!Val.Ref {
-    switch (Item.getTopNamed(typ.name, ctx.mod_id).?.kind) {
+pub fn genRefIn(self: Ref, idtyp: Typ.Id, ctx: *Codegen) Codegen.Error!Val.Ref {
+    switch (idtyp.item.kind) {
         .typ_decl => |decl| {
-            try decl.gen(typ, ctx);
-            const index = ctx.typ_decls.get(typ).?
+            try decl.gen(idtyp, ctx);
+            const index = ctx.typ_decls.get(idtyp).?
                 .b.vmap.get(self.name).?;
             var res: Val.Typed = .{
-                .typ = .{ .name = typ },
+                .typ = .{ .id = idtyp },
                 .b = .undef,
             };
             try res.genIV(.{
@@ -72,7 +73,7 @@ pub fn genRefIn(self: Ref, typ: Typ.Id, ctx: *Codegen) Codegen.Error!Val.Ref {
         .use => {
             const old = ctx.mod_id;
             defer ctx.mod_id = old;
-            ctx.mod_id = ok.mods_map.get(typ.name).?;
+            ctx.mod_id = idtyp.mod_id;
             return self.genRef(ctx);
         },
         else => unreachable,
@@ -82,20 +83,21 @@ pub fn genRefIn(self: Ref, typ: Typ.Id, ctx: *Codegen) Codegen.Error!Val.Ref {
 pub fn genRef(self: Ref, ctx: *Codegen) Codegen.Error!Val.Ref {
     switch (self.kind) {
         .fun => |fun| {
-            const val = try fun.gen(self.name, ctx);
+            const val = try fun.gen(ctx);
             return val.toStack(ctx);
         },
-        .typ => return .{
-            .inner_typ = .typ,
-            .val = .undef,
-        },
+        .typ => |typ| return .{ .inner_typ = .{ .typ = try typ.box() }, .val = .undef },
         .simple => {
             log.debug("var ref `{s}`", .{self.name});
             return ctx.vars.get(self.name) orelse {
-                try Var.genNamed(self.name, ctx);
+                const item = try Declare.genTopNamed(self.name, ctx);
                 return .{
                     .inner_typ = ctx.consts.get(self.name).?,
-                    .val = .{ .global = .{ .name = self.name } },
+                    .val = .{ .global = .{
+                        .mod_id = ctx.mod_id,
+                        .item = item,
+                        .generics = &.{},
+                    } },
                 };
             };
         },
@@ -104,9 +106,9 @@ pub fn genRef(self: Ref, ctx: *Codegen) Codegen.Error!Val.Ref {
 
 pub fn gen(self: Ref, ctx: *Codegen) Codegen.Error!Val.Typed {
     switch (self.kind) {
-        .fun => |fun| return fun.gen(self.name, ctx),
-        .typ => return .{
-            .typ = .typ,
+        .fun => |fun| return fun.gen(ctx),
+        .typ => |typ| return .{
+            .typ = .{ .typ = try typ.box() },
             .b = .undef,
         },
         .simple => {
@@ -124,30 +126,22 @@ pub fn checkIn(
     ctx: Check,
 ) Error!Expr.Info {
     log.debug("check var `{s}` in type `{f}`", .{ self.name, typ });
-    const name_typ = if (typ == .name) typ.name else {
-        ctx.s.failer.noMember(location, self.name, typ);
-        return .{ .typ = .err, .mutable = true };
-    };
-    const mitem = try Item.getNamed(name_typ.name, ctx);
-    const item = mitem.?;
-    log.debug("item `{s}` used", .{name_typ.name});
-    item.used = true;
-    if (try item.getTypDecl(ctx)) |decl| {
+    if (typ == .err) return .{ .typ = .err, .mutable = true };
+    const mod_id = typ.getMod() orelse return .{ .typ = .err, .mutable = true };
+    if (typ == .id and typ.id.item.kind == .typ_decl) {
+        const decl = typ.id.item.kind.typ_decl;
         if (decl.vmap.get(self.name)) |id| {
             decl.variants[id].used = true;
             return .{ .typ = typ, .mutable = false };
         }
     }
-    if (mem.eql(u8, name_typ.name, Module.getName(ctx))) {
-        return self.check(location, mutability, .local, ctx);
-    }
-    const inner = ctx.inModNamed(name_typ.name);
-    return self.check(location, mutability, .external, inner);
+    if (mod_id == ctx.mod_id) return self.check(location, mutability, .local, ctx);
+    return self.check(location, mutability, .external, ctx.inMod(mod_id));
 }
 
 pub fn check(
     self: *Ref,
-    location: Location,
+    loc: Location,
     mutability: Mutability,
     access: Access,
     ctx: Check,
@@ -157,25 +151,29 @@ pub fn check(
         .{ self.name, Scope.debugId(ctx.scope), Module.getName(ctx) },
     );
     const item = try Item.getNamed(self.name, ctx) orelse {
-        ctx.s.failer.notDeclared(location, self.name, Module.getName(ctx));
+        ctx.s.failer.notDeclared(loc, self.name, Module.getName(ctx));
         return .{ .typ = .err, .mutable = true };
     };
     switch (access) {
-        .external => if (!item.public) ctx.s.failer.private(location, self.name),
+        .external => if (!item.public) ctx.s.failer.private(loc, self.name),
         .local => item.used = true,
     }
     switch (item.kind) {
         .fun => |fun| {
             self.kind = .{ .fun = undefined };
-            return self.kind.fun.check(fun.header, ctx);
+            return self.kind.fun.check(fun.header, item, ctx);
         },
         .ext_fun => |fun| {
             self.kind = .{ .fun = undefined };
-            return self.kind.fun.check(fun.header, ctx);
+            return self.kind.fun.check(fun.header, item, ctx);
         },
         .typ_decl, .typ_alias, .use => {
-            self.kind = .typ;
-            return .{ .typ = .typ, .mutable = false };
+            const typ = try TypDecl.checkTyped(.{
+                .name = .{ .b = self.name, .loc = loc },
+                .generics = &.{},
+            }, .fake, ctx);
+            self.kind = .{ .typ = typ };
+            return .{ .typ = .{ .typ = try typ.box() }, .mutable = false };
         },
         .vari => |*vari| {
             self.kind = .simple;

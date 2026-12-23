@@ -29,6 +29,17 @@ pub const empty = Header{
     .ret_typ = .any,
 };
 
+pub fn getTyp(self: Header) Error!Typ.Fun {
+    const params = try ok.gpa.alloc(Typ, self.params.len);
+    defer ok.gpa.free(params);
+    for (self.params, params) |param, *ttyp| ttyp.* = param.typ;
+    return .{
+        .params = try ok.typ_memo.save(params),
+        .ret_typ = try self.ret_typ.box(),
+        .context = self.context,
+    };
+}
+
 pub fn parse(mode: Parse.Mode, ctx: Parse) Parse.Error!Named {
     try Parse.expect(.fun, mode, ctx);
     const name = try Name.parse(.loud, ctx);

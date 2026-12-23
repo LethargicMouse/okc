@@ -7,7 +7,6 @@ const Allocator = std.mem.Allocator;
 const Failer = @import("Failer.zig");
 const Header = @import("Header.zig");
 const Memo = @import("memo.zig").Memo;
-const ok = @import("ok.zig");
 const Scope = @import("Scope.zig");
 const Stmt = @import("Stmt.zig");
 const Typ = @import("typ.zig").Typ;
@@ -45,10 +44,6 @@ pub fn inLoop(self: Check) Check {
     var res = self;
     res.loops_nested += 1;
     return res;
-}
-
-pub fn inModNamed(self: Check, name: []const u8) Check {
-    return self.inMod(ok.mods_map.get(name).?);
 }
 
 pub fn inMod(self: Check, mod_id: u32) Check {

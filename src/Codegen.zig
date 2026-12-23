@@ -14,6 +14,7 @@ const TypDecl = @import("TypDecl.zig");
 const util = @import("util.zig");
 const Val = @import("val.zig").Val;
 
+const Codegen = @This();
 file: File,
 writer: File.Writer,
 buffer: ArrayList(u8) = .empty,
@@ -32,8 +33,6 @@ defers: ArrayList(*const Stmt) = .empty,
 
 pub const Error = Writer.Error || ok.Error;
 
-const Codegen = @This();
-
 pub fn deinit(self: *Codegen) void {
     self.typ_decls.deinit(ok.gpa);
     self.vars.deinit(ok.gpa);
@@ -49,12 +48,12 @@ pub fn deinit(self: *Codegen) void {
 }
 
 pub fn cond(
-    self: *Codegen,
+    ctx: *Codegen,
     condition: Val,
     then_label: u32,
     else_label: u32,
 ) Codegen.Error!void {
-    try self.buffer.print(ok.gpa,
+    try ctx.buffer.print(ok.gpa,
         \\
         \\  br i1 {f}, label %l{}, label %l{}
         \\l{}:
@@ -66,10 +65,18 @@ pub fn cond(
     });
 }
 
-pub fn uncond(self: *Codegen, to: u32, next: u32) Codegen.Error!void {
-    try self.buffer.print(ok.gpa,
+pub fn uncond(ctx: *Codegen, to: u32, next: u32) Codegen.Error!void {
+    try ctx.buffer.print(ok.gpa,
         \\
         \\  br label %l{}
         \\l{}:
     , .{ to, next });
+}
+
+pub fn genDefers(ctx: *Codegen) Codegen.Error!void {
+    var i = ctx.defers.items.len;
+    while (i > 0) {
+        i -= 1;
+        try ctx.defers.items[i].gen(ctx);
+    }
 }

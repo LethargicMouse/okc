@@ -5,7 +5,6 @@ const mem = std.mem;
 
 const Check = @import("../../Check.zig");
 const Expr = @import("../../Expr.zig");
-const Item = @import("../../Item.zig");
 const Location = @import("../../Location.zig");
 const ok = @import("../../ok.zig");
 const Error = ok.Error;
@@ -22,21 +21,19 @@ pub fn check(self: Typed, loc: Location, ctx: Check) Error!Expr.Info {
         .typ = .err,
         .mutable = false,
     };
-    const nametyp = if (self.typ == .name) self.typ.name else {
+    const idtyp = if (self.typ == .id) self.typ.id else {
         ctx.s.failer.notCompound(loc, self.typ);
         return err;
     };
-    const mitem = try Item.getNamed(nametyp.name, ctx);
-    const item = mitem.?;
-    item.used = true;
-    const decl = try item.getTypDecl(ctx) orelse {
+    idtyp.item.used = true;
+    const decl = if (idtyp.item.kind == .typ_decl) idtyp.item.kind.typ_decl else {
         ctx.s.failer.notCompound(loc, self.typ);
         return err;
     };
     const generics = try ok.arena.allocator().alloc(Typ, decl.generics.len);
-    if (nametyp.generics.len == 0) {
+    if (idtyp.generics.len == 0) {
         @memset(generics, .any);
-    } else @memcpy(generics, nametyp.generics);
+    } else @memcpy(generics, idtyp.generics);
 
     var resolve_map = StringHashMap(Typ).empty;
     defer resolve_map.deinit(ok.gpa);
@@ -55,11 +52,12 @@ pub fn check(self: Typed, loc: Location, ctx: Check) Error!Expr.Info {
                 break;
             }
         }
-        if (not_init) ctx.s.failer.notInit(loc, fdecl.name.b, nametyp.name);
+        if (not_init) ctx.s.failer.notInit(loc, fdecl.name.b, idtyp.item.name.b);
     }
-    self.bare.typ = Typ{ .name = .{
+    self.bare.typ = .{ .id = .{
+        .mod_id = idtyp.mod_id,
+        .item = idtyp.item,
         .generics = try ctx.typ_memo.save(generics),
-        .name = self.typ.name.name,
     } };
     return .{
         .typ = self.bare.typ,

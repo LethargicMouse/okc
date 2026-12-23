@@ -17,10 +17,35 @@ const Val = @import("../val.zig").Val;
 const Var = @import("../Var.zig");
 pub const Param = @import("Fun/Param.zig");
 
+const Fun = @This();
 header: Header,
 body: Block,
 
-const Fun = @This();
+pub const GenReq = struct {
+    id: Typ.Id,
+    fun: ?Typ.Fun,
+
+    pub fn handle(self: GenReq, ctx: *Codegen) Codegen.Error!void {
+        log.debug("Fun.GenReq.handle `{f}`", .{self.id});
+        ctx.mod_id = self.id.mod_id;
+        const fun = switch (self.id.item.kind) {
+            .typ_alias, .use, .decl, .typ_decl, .vari => unreachable,
+            .ext_fun => |ext_fun| {
+                const was = try ctx.generated.getOrPut(ok.gpa, self.id);
+                if (!was.found_existing) try ext_fun.gen(self.id.item.name.b, ctx);
+                return;
+            },
+            .fun => |fun| fun,
+        };
+        const was = try ctx.generated.getOrPut(ok.gpa, self.id);
+        if (was.found_existing) return;
+        const glen = fun.header.generics.len;
+        for (fun.header.generics, self.id.generics[0..glen]) |generic, typ| {
+            try ctx.resolve_map.put(ok.gpa, generic.b, typ);
+        }
+        try fun.gen(self.id, self.fun orelse try fun.header.getTyp(), ctx);
+    }
+};
 
 pub fn parseItem(ctx: Parse) Parse.Error!Item {
     var public = false;
@@ -134,35 +159,3 @@ pub fn check(self: *Fun, location: Location, ctx: Check) Error!void {
         ctx.s.failer.fail(location, "function may return", .{});
     }
 }
-
-pub const GenReq = struct {
-    mod_id: u32,
-    name: Typ.Id,
-    fun: Typ.Fun,
-
-    pub fn handle(req: Item.Fun.GenReq, ctx: *Codegen) Codegen.Error!void {
-        log.debug("Fun.GenReq.handle `{f}`", .{req.name});
-        ctx.mod_id = req.mod_id;
-        const fun = switch (Item.getTopNamed(req.name.name, ctx.mod_id).?.kind) {
-            .typ_alias, .use, .decl, .typ_decl, .vari => unreachable,
-            .ext_fun => |ext_fun| {
-                const was = try ctx.generated.getOrPut(ok.gpa, req.name);
-                if (was.found_existing) {
-                    return;
-                }
-                try ext_fun.gen(req.name.name, ctx);
-                return;
-            },
-            .fun => |fun| fun,
-        };
-        const was = try ctx.generated.getOrPut(ok.gpa, req.name);
-        if (was.found_existing) {
-            return;
-        }
-        const glen = fun.header.generics.len;
-        for (fun.header.generics, req.name.generics[0..glen]) |generic, typ| {
-            try ctx.resolve_map.put(ok.gpa, generic.b, typ);
-        }
-        try fun.gen(req.name, req.fun, ctx);
-    }
-};

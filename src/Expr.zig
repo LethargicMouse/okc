@@ -178,7 +178,7 @@ pub fn parsePosted(mode: Parse.Mode, ctx: Parse) Parse.Error!Expr {
                 const field = try ok.arena.allocator().create(Field);
                 field.* = .{
                     .expr = res,
-                    .vari = name,
+                    .ref = name,
                 };
                 res = .{
                     .location = res.location.combine(postfix.location),
@@ -355,17 +355,17 @@ pub fn genConst(self: Expr, ctx: *Codegen) Codegen.Error!Typ {
     }
 }
 
-pub fn genInt(self: Expr, ctx: *Codegen) Codegen.Error!u64 {
+pub fn getTag(self: Expr, ctx: *Codegen) Codegen.Error!u64 {
     switch (self.kind) {
         .field => |field| {
+            const val = try field.expr.gen(ctx);
             // it is enum
-            const name = field.expr.kind.ref.name;
-            return ctx.typ_decls.get(.{ .name = name }).?
-                .b.vmap.get(field.vari.name).?;
+            return ctx.typ_decls.get(val.typ.typ.?.id).?
+                .b.vmap.get(field.ref.name).?;
         },
         .member => |member| {
             // it is enum
-            return ctx.typ_decls.get(member.typ.name).?
+            return ctx.typ_decls.get(member.typ.id).?
                 .b.vmap.get(member.vari.name).?;
         },
         else => unreachable,

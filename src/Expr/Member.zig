@@ -9,20 +9,21 @@ const Typ = @import("../typ.zig").Typ;
 const Val = @import("../val.zig").Val;
 const Ref = @import("../Ref.zig");
 
+const Member = @This();
 vari: Ref,
 typ: Typ = .any,
 
-pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!Val.Typed {
+pub fn gen(self: Member, ctx: *Codegen) Codegen.Error!Val.Typed {
     const ref = try self.genRef(ctx);
     return ref.loadTypVal(ctx);
 }
 
-pub fn genRef(self: @This(), ctx: *Codegen) Codegen.Error!Val.Ref {
-    return self.vari.genRefIn(self.typ.name, ctx);
+pub fn genRef(self: Member, ctx: *Codegen) Codegen.Error!Val.Ref {
+    return self.vari.genRefIn(self.typ.id, ctx);
 }
 
 pub fn check(
-    self: *@This(),
+    self: *Member,
     location: Location,
     hint: Typ,
     mutability: Ref.Mutability,

@@ -44,47 +44,50 @@ pub const Variant = struct {
 const GenericsMode = enum { fake, real };
 
 pub fn checkTyped(typ: Typ.Id.Named, gmode: GenericsMode, ctx: Check) Error!Typ {
-    log.debug("TypDecl.checkTyped {f}", .{typ.bare});
-    const name = if (mem.eql(u8, typ.bare.name, "Self")) Module.getName(ctx) else typ.bare.name;
-    const item = try Item.getNamed(name, ctx) orelse {
-        ctx.s.failer.notDeclared(typ.location, typ.bare.name, Module.getName(ctx));
+    log.debug("TypDecl.checkTyped {f}", .{typ});
+    const name = if (mem.eql(u8, typ.name.b, "Self")) Module.getName(ctx) else typ.name.b;
+    var item = try Item.getNamed(name, ctx) orelse {
+        ctx.s.failer.notDeclared(typ.name.loc, typ.name.b, Module.getName(ctx));
         return .err;
     };
-    sw: switch (item.kind) {
-        .use => {
-            if (try Item.getNamed(name, ctx.inModNamed(name))) |inner| {
+    var mod_id = ctx.mod_id;
+    while (true) {
+        switch (item.kind) {
+            .use => |use| {
+                mod_id = use.mod_id;
+                if (try Item.getNamed(name, ctx.inMod(mod_id))) |inner| {
+                    item.used = true;
+                    log.debug("item {s} used", .{name});
+                    item = inner;
+                    continue;
+                } else {
+                    return .{ .mod = mod_id };
+                }
+            },
+            .fun, .ext_fun, .decl => {
+                ctx.s.failer.notTyp(.{ .loc = typ.name.loc, .b = typ.name.b });
+                return .err;
+            },
+            .vari => |vari| return vari.getTyp(.{ .loc = typ.name.loc, .b = typ.name.b }, item, ctx),
+            .typ_alias => |alias| {
+                item.used = true;
+                return alias.typ;
+            },
+            .typ_decl => |decl| {
                 item.used = true;
                 log.debug("item {s} used", .{name});
-                continue :sw inner.kind;
-            } else {
-                ctx.s.failer.notTyp(.{ .loc = typ.location, .b = typ.bare.name });
-                return .err;
-            }
-        },
-        .fun, .ext_fun => {
-            ctx.s.failer.notTyp(.{ .loc = typ.location, .b = typ.bare.name });
-            return .err;
-        },
-        .decl => |decl| return decl.vari.getTyp(.{ .loc = typ.location, .b = typ.bare.name }, item, ctx),
-        .vari => |vari| return vari.getTyp(.{ .loc = typ.location, .b = typ.bare.name }, item, ctx),
-        .typ_alias => |alias| {
-            item.used = true;
-            return alias.typ;
-        },
-        .typ_decl => |decl| {
-            item.used = true;
-            log.debug("item {s} used", .{name});
-            if (gmode == .real or typ.bare.generics.len != 0) {
-                if (decl.generics.len != typ.bare.generics.len) {
-                    ctx.s.failer.wrongCount(
-                        typ.location,
-                        decl.generics.len,
-                        typ.bare.generics.len,
-                    );
+                if (gmode == .real or typ.generics.len != 0) {
+                    if (decl.generics.len != typ.generics.len) {
+                        ctx.s.failer.wrongCount(
+                            typ.name.loc,
+                            decl.generics.len,
+                            typ.generics.len,
+                        );
+                    }
                 }
-            }
-            return .{ .name = .{ .name = name, .generics = typ.bare.generics } };
-        },
+                return .{ .id = .{ .mod_id = mod_id, .item = item, .generics = typ.generics } };
+            },
+        }
     }
 }
 
@@ -114,14 +117,11 @@ pub fn genSlice(ctx: *Codegen) Codegen.Error!void {
     try ctx.writer.interface.writeAll("\n%\"[]\" = type { ptr, i64 }");
 }
 
-pub fn genNamed(name_typ: Typ.Id, ctx: *Codegen) Codegen.Error!void {
-    log.debug("gen typ decl `{f}` in mod `{s}`", .{ name_typ, ok.mods.items[ctx.mod_id].name });
-    switch (Item.getTopNamed(name_typ.name, ctx.mod_id).?.kind) {
-        .typ_decl => |decl| try decl.gen(name_typ, ctx),
-        .use => {
-            const id = ok.mods_map.get(name_typ.name).?;
-            try Item.getTopNamed(name_typ.name, id).?.kind.typ_decl.gen(name_typ, ctx);
-        },
+pub fn genById(idtyp: Typ.Id, ctx: *Codegen) Codegen.Error!void {
+    log.debug("gen typ decl `{f}` in mod `{s}`", .{ idtyp, ok.mods.items[ctx.mod_id].name });
+    switch (idtyp.item.kind) {
+        .typ_decl => |decl| try decl.gen(idtyp, ctx),
+        .use => try idtyp.item.kind.typ_decl.gen(idtyp, ctx),
         else => unreachable,
     }
 }
@@ -227,9 +227,9 @@ pub const Field = struct {
 
         pub fn get(typ: Typ, name: []const u8, ctx: *Codegen) Codegen.Error!Field.Mono {
             log.debug("get field `{s}` of `{f}`", .{ name, typ });
-            if (typ == .name) {
-                try TypDecl.genNamed(typ.name, ctx);
-                const decl = ctx.typ_decls.get(typ.name).?;
+            if (typ == .id) {
+                try TypDecl.genById(typ.id, ctx);
+                const decl = ctx.typ_decls.get(typ.id).?;
                 const id = decl.field_ids[decl.b.fmap.get(name).?];
                 return .{ .typ = decl.field_typs[id], .id = id };
             } else if (mem.eql(u8, name, "ptr")) {

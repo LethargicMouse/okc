@@ -23,8 +23,8 @@ pub fn maybe(mval: ?Val, typ: Typ, ctx: *Codegen) Codegen.Error!Typed {
 }
 
 pub fn toStack(self: Typed, ctx: *Codegen) Codegen.Error!Val.Ref {
-    if (self.typ == .name) {
-        try TypDecl.genNamed(self.typ.name, ctx);
+    if (self.typ == .id) {
+        try TypDecl.genById(self.typ.id, ctx);
     }
     const tmp = ctx.counter.next();
     try ctx.extra_buffer.print(

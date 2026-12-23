@@ -35,10 +35,10 @@ pub fn format(self: LLPrinter, writer: *Writer) Writer.Error!void {
             try writer.writeAll("ptr");
         },
         .ptr, .fun => try writer.writeAll("ptr"),
-        .name => |name| try writer.print("%\"{f}\"", .{name}),
-        .loc_name => unreachable,
+        .id => |name| try writer.print("%\"{f}\"", .{name}),
+        .named => unreachable,
         .never => try writer.writeAll("void"),
         .maybe => |maybe| try writer.print("{{ i1, {f} }}", .{LLPrinter{ .typ = maybe.typ.* }}),
-        .lazy, .any, .int, .err, .typ, .generic => unreachable,
+        .lazy, .any, .int, .err, .typ, .mod, .generic => unreachable,
     }
 }

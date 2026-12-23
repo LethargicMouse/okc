@@ -9,10 +9,10 @@ const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
 const Expr = @import("Expr.zig");
 const Location = @import("Location.zig");
+const Name = @import("Name.zig");
 const ok = @import("ok.zig");
 const Error = ok.Error;
 const Parse = @import("Parse.zig");
-const parseName = Parse.parseName;
 const TypDecl = @import("TypDecl.zig");
 const util = @import("util.zig");
 const Val = @import("val.zig").Val;
@@ -29,9 +29,9 @@ pub const Typ = struct {
     pub fn getLen(self: Typ, ctx: *Codegen) Codegen.Error!u64 {
         switch (self.index) {
             .len => |len| return len,
-            .enumm => |name| {
-                try TypDecl.genNamed(.{ .name = name }, ctx);
-                return ctx.typ_decls.get(.{ .name = name }).?.b.variants.len;
+            .enumm => |typ| {
+                try TypDecl.genById(typ.id, ctx);
+                return ctx.typ_decls.get(typ.id).?.b.variants.len;
             },
         }
     }
@@ -50,20 +50,20 @@ pub const Typ = struct {
 };
 
 pub const Index = union(enum) {
-    enumm: []const u8,
+    enumm: *const ok.Typ,
     len: u64,
 
     pub fn getTyp(self: Index) ok.Typ {
         return switch (self) {
             .len => .{ .prime = .u64 },
-            .enumm => |name| .{ .name = .{ .name = name } },
+            .enumm => |typ| typ.*,
         };
     }
 
     pub fn eql(self: Index, other: Index) bool {
         return switch (self) {
             .len => |len| other == .len and other.len == len,
-            .enumm => |name| other == .enumm and mem.eql(u8, other.enumm, name),
+            .enumm => |enumm| other == .enumm and enumm == other.enumm,
         };
     }
 
@@ -77,14 +77,17 @@ pub const Index = union(enum) {
     }
 
     fn parseEnumm(ctx: Parse) Parse.Error!Index {
-        const enumm = try parseName(.quiet, ctx);
-        return .{ .enumm = enumm };
+        const name = try Name.parse(.quiet, ctx);
+        return .{ .enumm = try util.box(ok.Typ{ .named = .{
+            .name = name,
+            .generics = &.{},
+        } }, ok.arena.allocator()) };
     }
 
     pub fn format(self: Index, writer: *Writer) Writer.Error!void {
         switch (self) {
             .len => |len| try writer.print("{}", .{len}),
-            .enumm => |enumm| try writer.print("{s}", .{enumm}),
+            .enumm => |enumm| try writer.print("{f}", .{enumm}),
         }
     }
 };
@@ -202,16 +205,16 @@ pub const Indexed = struct {
         };
         switch (res.typ.array.index) {
             .len => {},
-            .enumm => |name| {
-                try TypDecl.genNamed(.{ .name = name }, ctx);
+            .enumm => |typ| {
+                try TypDecl.genById(typ.id, ctx);
                 res.typ.array.index =
-                    .{ .len = ctx.typ_decls.get(.{ .name = name }).?.b.variants.len };
+                    .{ .len = ctx.typ_decls.get(typ.id).?.b.variants.len };
             },
         }
         for (self.assocs) |assoc| {
             const val = try assoc.expr.gen(ctx);
             for (assoc.indices) |index_expr| {
-                const index = try index_expr.genInt(ctx);
+                const index = try index_expr.getTag(ctx);
                 try res.genIV(val, index, ctx);
             }
         }
@@ -247,13 +250,13 @@ pub const Indexed = struct {
             ctx.s.failer.cannotInfer(location, norm);
             return .{ .typ = .err, .mutable = false };
         }
-        const name_typ = if (norm == .name) norm.name else {
+        if (norm != .id) {
             ctx.s.failer.fail(location, "array cannot be indexed by `{f}`", .{norm});
             return .{ .typ = .err, .mutable = false };
-        };
+        }
         self.typ = .{ .array = .{
             .typ = try inner_typ.box(),
-            .index = .{ .enumm = name_typ.name },
+            .index = .{ .enumm = try index_typ.box() },
         } };
         return .{
             .typ = self.typ,

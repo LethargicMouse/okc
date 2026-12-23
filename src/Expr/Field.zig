@@ -6,7 +6,6 @@ const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
 const Expr = @import("../Expr.zig");
 const Failer = @import("../Failer.zig");
-const Item = @import("../Item.zig");
 const Location = @import("../Location.zig");
 const ok = @import("../ok.zig");
 const Error = ok.Error;
@@ -16,10 +15,9 @@ const TypDecl = @import("../TypDecl.zig");
 const Val = @import("../val.zig").Val;
 const Ref = @import("../Ref.zig");
 
-expr: Expr,
-vari: Ref,
-
 const Field = @This();
+expr: Expr,
+ref: Ref,
 
 pub fn parsePostfix(ctx: Parse) Parse.Error!Expr.Postfix {
     try Parse.expect(.dot, .quiet, ctx);
@@ -34,8 +32,7 @@ pub fn parsePostfix(ctx: Parse) Parse.Error!Expr.Postfix {
 pub fn genRef(self: Field, ctx: *Codegen) Codegen.Error!Val.Ref {
     var vari = try self.expr.genRef(ctx);
     if (vari.inner_typ == .typ) {
-        const name = self.expr.kind.ref.name;
-        return try self.vari.genRefIn(.{ .name = name }, ctx);
+        return try self.ref.genRefIn(vari.inner_typ.typ.?.id, ctx);
     }
     if (vari.inner_typ == .ptr) {
         const tmp = try vari.load(ctx);
@@ -45,13 +42,13 @@ pub fn genRef(self: Field, ctx: *Codegen) Codegen.Error!Val.Ref {
         };
     }
     if (vari.inner_typ == .array) {
-        std.debug.assert(std.mem.eql(u8, self.vari.name, "len"));
+        std.debug.assert(std.mem.eql(u8, self.ref.name, "len"));
         return Val.Typed.toStack(.{
             .typ = .{ .prime = .u64 },
             .b = .{ .int = try vari.inner_typ.array.getLen(ctx) },
         }, ctx);
     }
-    const info = try TypDecl.Field.Mono.get(vari.inner_typ, self.vari.name, ctx);
+    const info = try TypDecl.Field.Mono.get(vari.inner_typ, self.ref.name, ctx);
     const tmp = try vari.genGEPIB(.int(info.id), ctx);
     return .{
         .inner_typ = info.typ,
@@ -81,42 +78,42 @@ pub fn check(
         norm = norm.ptr.typ.normalise();
     }
     if (norm == .slice and norm.slice.sized) {
-        return checkForSlice(norm.slice, info.mutable, self.vari.name, location, &ctx.s.failer);
+        return checkForSlice(norm.slice, info.mutable, self.ref.name, location, &ctx.s.failer);
     }
     if (norm == .err) {
         return err;
     }
     if (norm == .typ) {
-        const name = self.expr.kind.ref.name;
-        return self.vari.checkIn(
-            .{ .name = .{ .name = name } },
+        return self.ref.checkIn(
+            try TypDecl.checkTyped(.{ .name = .{
+                .b = self.expr.kind.ref.name,
+                .loc = self.expr.location,
+            }, .generics = &.{} }, .fake, ctx),
             location,
             if (hint_mutable) .mutable else .constant,
             ctx,
         );
     }
     std.log.debug("getting field of {f}", .{norm});
-    const name = if (norm == .name) norm.name else {
-        ctx.s.failer.noField(location, self.vari.name, norm);
+    const idtyp = if (norm == .id) norm.id else {
+        ctx.s.failer.noField(location, self.ref.name, norm);
         return err;
     };
-    const mitem = try Item.getNamed(name.name, ctx);
-    const item = mitem.?;
-    const struc = try item.getTypDecl(ctx) orelse {
-        ctx.s.failer.noField(location, self.vari.name, norm);
+    const decl = if (idtyp.item.kind == .typ_decl) idtyp.item.kind.typ_decl else {
+        ctx.s.failer.noField(location, self.ref.name, norm);
         return err;
     };
-    const id = struc.fmap.get(self.vari.name) orelse {
-        ctx.s.failer.noField(location, self.vari.name, norm);
+    const id = decl.fmap.get(self.ref.name) orelse {
+        ctx.s.failer.noField(location, self.ref.name, norm);
         return err;
     };
-    struc.fields[id].used = true;
+    decl.fields[id].used = true;
     var map = StringHashMap(Typ).empty;
     defer map.deinit(ok.gpa);
-    for (struc.generics, name.generics) |generic, typ| {
+    for (decl.generics, idtyp.generics) |generic, typ| {
         try map.put(ok.gpa, generic.b, typ);
     }
-    return .{ .typ = try struc.fields[id].typ.resolve(map), .mutable = info.mutable };
+    return .{ .typ = try decl.fields[id].typ.resolve(map), .mutable = info.mutable };
 }
 
 fn checkForSlice(

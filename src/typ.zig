@@ -16,10 +16,10 @@ const Failer = @import("Failer.zig");
 const Layout = @import("Layout.zig");
 const Location = @import("Location.zig");
 const Memo = @import("memo.zig").Memo;
+const Name = @import("Name.zig");
 const ok = @import("ok.zig");
 const Error = ok.Error;
 const Parse = @import("Parse.zig");
-const parseName = Parse.parseName;
 const TypDecl = @import("TypDecl.zig");
 
 pub const Typ = union(enum) {
@@ -28,16 +28,17 @@ pub const Typ = union(enum) {
     err,
     fun: Fun,
     generic: []const u8,
+    id: Id,
     int,
     lazy: Lazy,
-    loc_name: Id.Named,
     maybe: Maybe,
-    name: Id,
+    mod: u32,
+    named: Id.Named,
     never,
     prime: Prime,
     ptr: Ptr,
     slice: Slice,
-    typ,
+    typ: ?*const Typ,
 
     pub const Fun = @import("typ/Fun.zig");
     pub const Lazy = @import("typ/Lazy.zig");
@@ -48,14 +49,20 @@ pub const Typ = union(enum) {
     pub const Ptr = @import("typ/Ptr.zig");
     pub const Slice = @import("typ/Slice.zig");
 
+    pub fn getMod(self: Typ) ?u32 {
+        return switch (self) {
+            .id => |id| id.mod_id,
+            .mod => |mod_id| mod_id,
+            else => null,
+        };
+    }
+
     pub fn box(self: Typ) Error!*const Typ {
         return ok.typ_memo.box(self);
     }
 
     pub fn parseVerbal(ctx: Parse) Parse.Error!Typ {
-        const location = Location.get(ctx);
-        const name = try parseName(.quiet, ctx);
-        return Typ.fromName(name, location);
+        return fromName(try .parse(.quiet, ctx));
     }
 
     pub fn getLayout(self: Typ, ctx: *Codegen) Codegen.Error!Layout {
@@ -72,11 +79,11 @@ pub const Typ = union(enum) {
             },
             .fun, .ptr => return .new(8, 8),
             .slice => return .new(16, 8),
-            .name => |name| {
-                try TypDecl.genNamed(name, ctx);
+            .id => |name| {
+                try TypDecl.genById(name, ctx);
                 return ctx.typ_decls.get(name).?.layout;
             },
-            .loc_name => unreachable,
+            .named => unreachable,
             else => unreachable,
         }
     }
@@ -122,45 +129,43 @@ pub const Typ = union(enum) {
 
     pub fn check(self: Typ, ctx: Check) Error!Typ {
         log.debug("Typ.check {f}", .{self});
-        assert(self != .name);
-        if (self == .loc_name) {
-            const res = try updateRec(.{ .name = self.loc_name.bare }, check, .{ctx});
+        assert(self != .id);
+        if (self == .named) {
+            const generics = try ok.gpa.alloc(Typ, self.named.generics.len);
+            defer ok.gpa.free(generics);
+            for (self.named.generics, generics) |typ, *ttyp| {
+                ttyp.* = try typ.check(ctx);
+            }
             return TypDecl.checkTyped(.{
-                .bare = res.name,
-                .location = self.loc_name.location,
+                .name = self.named.name,
+                .generics = try ok.typ_memo.save(generics),
             }, .real, ctx);
         }
         const res = try self.updateRec(check, .{ctx});
-        assert(res != .loc_name);
+        assert(res != .named);
         return res;
     }
 
     pub fn resolve(self: Typ, map: StringHashMap(Typ)) Error!Typ {
         if (self == .generic) {
-            if (map.get(self.generic)) |resolved| {
-                return resolved;
-            }
+            if (map.get(self.generic)) |resolved| return resolved;
         }
         return self.updateRec(resolve, .{map});
     }
 
-    pub fn fromName(name: []const u8, location: Location) Typ {
-        if (meta.stringToEnum(Prime, name)) |prime| {
-            return .{ .prime = prime };
-        }
-        return .{ .loc_name = .{
-            .bare = .{ .name = name },
-            .location = location,
-        } };
+    pub fn fromName(name: Name) Typ {
+        if (meta.stringToEnum(Prime, name.b)) |prime| return .{ .prime = prime };
+        return .{ .named = .{ .name = name, .generics = &.{} } };
     }
 
     pub fn eql(a: Typ, b: Typ) bool {
         if (@backingInt(a) != @backingInt(b)) return false;
         return switch (a) {
-            .generic => |generic| mem.eql(u8, generic, b.generic),
-            .loc_name => unreachable,
+            .generic => |ag| mem.eql(u8, ag, b.generic),
+            .mod => |aid| aid == b.mod,
+            .named => unreachable,
             .prime => |aprime| aprime == b.prime,
-            .name => |aname| aname.eql(b.name),
+            .id => |aname| aname.eql(b.id),
             .fun => |afun| afun.eql(b.fun),
             .slice => |aslice| aslice.eql(b.slice),
             .ptr => |aptr| aptr.eql(b.ptr),
@@ -175,9 +180,10 @@ pub const Typ = union(enum) {
         hasher.update(&.{@backingInt(self)});
         switch (self) {
             .generic => |generic| hasher.update(generic),
-            .loc_name => unreachable,
+            .mod => |id| hasher.update(mem.asBytes(&id)),
+            .named => unreachable,
             .prime => |prime| prime.hashIn(hasher),
-            .name => |name| name.hashIn(hasher),
+            .id => |name| name.hashIn(hasher),
             .fun => |fun| fun.hashIn(hasher),
             .ptr => |ptr| ptr.hashIn(hasher),
             .array => |array| array.hashIn(hasher),
@@ -191,10 +197,11 @@ pub const Typ = union(enum) {
     pub fn format(self: Typ, writer: *Writer) Writer.Error!void {
         switch (self) {
             .generic => |generic| try writer.writeAll(generic),
+            .mod => |id| try writer.writeAll(ok.mods.items[id].name),
             .maybe => |maybe| try maybe.format(writer),
             .prime => |prime| try prime.format(writer),
-            .loc_name => |located| try writer.print("unchecked {f}", .{located.bare}),
-            .name => |name| try name.format(writer),
+            .named => |named| try writer.print("unchecked {f}", .{named}),
+            .id => |name| try name.format(writer),
             .fun => |fun| try fun.format(writer),
             .ptr => |ptr| try ptr.format(writer),
             .array => |array| try array.format(writer),
@@ -253,8 +260,8 @@ pub const Typ = union(enum) {
 
     pub fn unifyOrNull(a: Typ, b: Typ, mode: UnifyMode) ?Typ {
         log.debug("unify {f} vs {f}", .{ a, b });
-        assert(a != .loc_name);
-        assert(b != .loc_name);
+        assert(a != .named);
+        assert(b != .named);
         if (a.eql(b)) {
             return a;
         }
@@ -311,16 +318,6 @@ pub const Typ = union(enum) {
         if (b == .int and a.isNumber()) {
             return a;
         }
-        if (a == .name) {
-            const bname = if (b == .name) b.name else return null;
-            if (!mem.eql(u8, a.name.name, bname.name)) {
-                return null;
-            }
-            for (a.name.generics, bname.generics) |ag, bg| {
-                _ = ag.unifyOrNull(bg, mode) orelse return null;
-            }
-            return b;
-        }
         if (a == .maybe and b != .maybe) {
             if (a.maybe.typ.unifyOrNull(b, mode) != null) {
                 return a;
@@ -330,7 +327,15 @@ pub const Typ = union(enum) {
             return null;
         }
         switch (a) {
-            .generic => |ag| if (mem.eql(u8, ag, b.generic)) return a else return null,
+            .generic => |ag| return if (mem.eql(u8, ag, b.generic)) a else null,
+            .id => |aid| {
+                if (aid.item != b.id.item) return null;
+                for (aid.generics, b.id.generics) |ag, bg| {
+                    _ = ag.unifyOrNull(bg, mode) orelse return null;
+                }
+                return b;
+            },
+            .mod => |aid| return if (aid == b.mod) a else null,
             .prime => |aprime| if (aprime == b.prime) {
                 return b;
             } else {
@@ -379,7 +384,7 @@ pub const Typ = union(enum) {
                 }
                 return a;
             },
-            .lazy, .any, .err, .int, .loc_name, .name, .typ, .never => unreachable,
+            .lazy, .any, .err, .int, .named, .typ, .never => unreachable,
         }
     }
 
@@ -397,9 +402,15 @@ pub const Typ = union(enum) {
         switch (self) {
             .array => |array| {
                 const new = try @call(.auto, fun, .{array.typ.*} ++ args);
+                const index: Array.Index = switch (array.index) {
+                    .len => |len| .{ .len = len },
+                    .enumm => |typ| .{
+                        .enumm = try Typ.box(try @call(.auto, fun, .{typ.*} ++ args)),
+                    },
+                };
                 return .{ .array = .{
                     .typ = try new.box(),
-                    .index = array.index,
+                    .index = index,
                 } };
             },
             .fun => |fun_typ| {
@@ -415,7 +426,18 @@ pub const Typ = union(enum) {
                     .context = fun_typ.context,
                 } };
             },
-            .name => |name| return .{ .name = try name.updateGenerics(fun, args) },
+            .id => |id| {
+                const generics = try ok.gpa.alloc(Typ, id.generics.len);
+                defer ok.gpa.free(generics);
+                for (generics, id.generics) |*target, generic| {
+                    target.* = try @call(.auto, fun, .{generic} ++ args);
+                }
+                return .{ .id = .{
+                    .mod_id = id.mod_id,
+                    .item = id.item,
+                    .generics = try ok.typ_memo.save(generics),
+                } };
+            },
             .ptr => |ptr| {
                 const new = try @call(.auto, fun, .{ptr.typ.*} ++ args);
                 return .{ .ptr = .{ .typ = try new.box(), .mutable = ptr.mutable } };
@@ -432,8 +454,8 @@ pub const Typ = union(enum) {
                 const new = try @call(.auto, fun, .{maybe.typ.*} ++ args);
                 return .{ .maybe = .{ .typ = try new.box() } };
             },
-            .loc_name => unreachable,
-            .any, .err, .prime, .int, .lazy, .typ, .never, .generic => return self,
+            .named => unreachable,
+            .any, .err, .prime, .int, .lazy, .typ, .never, .mod, .generic => return self,
         }
     }
 

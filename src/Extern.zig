@@ -1,9 +1,13 @@
+const std = @import("std");
+const log = std.log;
+
 const Codegen = @import("Codegen.zig");
 const Header = @import("Header.zig");
 const Item = @import("Item.zig");
 const Parse = @import("Parse.zig");
 const Typ = @import("typ.zig").Typ;
 
+const Extern = @This();
 header: Header,
 
 pub fn parseItem(ctx: Parse) Parse.Error!Item {
@@ -20,7 +24,8 @@ pub fn parseItem(ctx: Parse) Parse.Error!Item {
     };
 }
 
-pub fn gen(self: @This(), name: []const u8, ctx: *Codegen) Codegen.Error!void {
+pub fn gen(self: Extern, name: []const u8, ctx: *Codegen) Codegen.Error!void {
+    log.debug("gen ext {s}", .{name});
     try ctx.writer.interface.print("\ndeclare {f} @{s}(", .{
         Typ.LLPrinter{ .typ = self.header.ret_typ },
         name,

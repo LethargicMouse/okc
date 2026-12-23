@@ -6,6 +6,7 @@ const Codegen = @import("Codegen.zig");
 const Typ = @import("typ.zig").Typ;
 
 pub const Val = union(enum) {
+    ext: []const u8,
     global: Typ.Id,
     int: u64,
     nullptr,
@@ -39,6 +40,7 @@ pub const Val = union(enum) {
 
     pub fn format(val: Val, writer: *Writer) Writer.Error!void {
         switch (val) {
+            .ext => |ext| try writer.print("@{s}", .{ext}),
             .int => |int| try writer.print("{d}", .{int}),
             .str => |str| try writer.print("@.s{}", .{str}),
             .tmp => |tmp| try writer.print("%t{}", .{tmp}),

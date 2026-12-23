@@ -24,7 +24,7 @@ pub fn gen(self: Switch, ctx: *Codegen) Codegen.Error!void {
         label.* = ctx.counter.next();
         for (branch.variants) |variant| {
             try ctx.buffer.appendSlice(ok.gpa, "\n    ");
-            const index = try variant.genInt(ctx);
+            const index = try variant.getTag(ctx);
             try ctx.buffer.print(ok.gpa, "\n    i32 {}, label %l{}", .{ index, label.* });
         }
     }

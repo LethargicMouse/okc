@@ -1,68 +1,54 @@
 const std = @import("std");
+const meta = std.meta;
+const autoHashStrat = std.hash.autoHashStrat;
+const Wyhash = std.hash.Wyhash;
 const Writer = std.Io.Writer;
 
-const Location = @import("../Location.zig");
+const Item = @import("../Item.zig");
+const Name = @import("../Name.zig");
 const ok = @import("../ok.zig");
 const Parse = @import("../Parse.zig");
-const parseName = Parse.parseName;
 const Typ = @import("../typ.zig").Typ;
 
-name: []const u8,
-generics: []const Typ = &.{},
+const Id = @This();
+mod_id: u32,
+item: *Item,
+generics: []const Typ,
 
 pub const Named = struct {
-    bare: Id,
-    location: Location,
+    name: Name,
+    generics: []const Typ,
+
+    pub fn format(self: Named, writer: *Writer) Writer.Error!void {
+        try writer.writeAll(self.name.b);
+        if (self.generics.len != 0) {
+            try writer.print("<{f}", .{self.generics[0]});
+            for (self.generics[1..]) |generic| {
+                try writer.print(", {f}", .{generic});
+            }
+            try writer.writeByte('>');
+        }
+    }
 };
 
-const Id = @This();
-
 pub fn parseGenericTyp(ctx: Parse) Parse.Error!Typ {
-    const location = Location.get(ctx);
-    const name = try parseName(.quiet, ctx);
+    const name = try Name.parse(.quiet, ctx);
     try Parse.expect(.les, .quiet, ctx);
     const generics = try Parse.sepCollect(Typ.parse, .{}, ctx);
     try Parse.expect(.mor, .loud, ctx);
-    return .{ .loc_name = .{
-        .bare = .{
-            .name = name,
-            .generics = generics,
-        },
-        .location = location,
-    } };
-}
-
-pub fn updateGenerics(self: Id, fun: anytype, args: anytype) Typ.UpdateError(fun)!Id {
-    const generics = try ok.gpa.alloc(Typ, self.generics.len);
-    defer ok.gpa.free(generics);
-    for (generics, self.generics) |*target, generic| {
-        target.* = try @call(.auto, fun, .{generic} ++ args);
-    }
-    return .{ .name = self.name, .generics = try ok.typ_memo.save(generics) };
+    return .{ .named = .{ .name = name, .generics = generics } };
 }
 
 pub fn eql(a: Id, b: Id) bool {
-    if (!std.mem.eql(u8, a.name, b.name)) {
-        return false;
-    }
-    for (a.generics, b.generics) |atyp, btyp| {
-        if (!atyp.eql(btyp)) {
-            return false;
-        }
-    }
-    return true;
+    return meta.eql(a, b);
 }
 
-pub fn hashIn(self: Id, hasher: *std.hash.Wyhash) void {
-    hasher.update(self.name);
-    // `self.name` determines number of `self.generics`
-    for (self.generics) |gen| {
-        gen.hashIn(hasher);
-    }
+pub fn hashIn(self: Id, hasher: *Wyhash) void {
+    autoHashStrat(hasher, self, .Shallow);
 }
 
 pub fn format(self: Id, writer: *Writer) Writer.Error!void {
-    try writer.writeAll(self.name);
+    try writer.print("{s}.{s}", .{ ok.mods.items[self.mod_id].name, self.item.name.b });
     if (self.generics.len != 0) {
         try writer.print("<{f}", .{self.generics[0]});
         for (self.generics[1..]) |generic| {

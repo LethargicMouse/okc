@@ -18,7 +18,7 @@ fn main(args: Args) i32 {
     }
 
     // args usage
-    val iter = args.iter();
+    var iter = args.iter();
     for arg = iter.next() {
         Std.putsln(arg);
     }
