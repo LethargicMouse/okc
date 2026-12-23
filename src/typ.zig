@@ -30,7 +30,7 @@ pub const Typ = union(enum) {
     generic: []const u8,
     int,
     lazy: Lazy,
-    loc_name: Id.Located,
+    loc_name: Id.Named,
     maybe: Maybe,
     name: Id,
     never,

@@ -10,7 +10,7 @@ const Typ = @import("../typ.zig").Typ;
 name: []const u8,
 generics: []const Typ = &.{},
 
-pub const Located = struct {
+pub const Named = struct {
     bare: Id,
     location: Location,
 };

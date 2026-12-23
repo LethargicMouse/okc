@@ -43,7 +43,7 @@ pub const Variant = struct {
 
 const GenericsMode = enum { fake, real };
 
-pub fn checkTyped(typ: Typ.Id.Located, gmode: GenericsMode, ctx: Check) Error!Typ {
+pub fn checkTyped(typ: Typ.Id.Named, gmode: GenericsMode, ctx: Check) Error!Typ {
     log.debug("TypDecl.checkTyped {f}", .{typ.bare});
     const name = if (mem.eql(u8, typ.bare.name, "Self")) Module.getName(ctx) else typ.bare.name;
     const item = try Item.getNamed(name, ctx) orelse {
