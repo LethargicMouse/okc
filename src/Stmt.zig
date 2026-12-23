@@ -76,7 +76,8 @@ pub fn check(self: *Stmt, ctx: Check) Error!ControlFlow {
             return .ret;
         },
         .expr => |*expr| return expr.check(ctx),
-        .declare => |*named| try named.b.check(.{ .b = named.name, .loc = self.location }, ctx),
+        .declare => |*named| try named.b
+            .checkAndReg(.{ .b = named.name, .loc = self.location }, ctx),
         .op_assign => |*op_assign| try op_assign.check(ctx),
         .assign => |*assign| try assign.check(ctx),
         .iff => |*iff| return iff.check(ctx),

@@ -28,7 +28,7 @@ pub const LocNamed = struct {
     }
 
     pub fn check(self: *LocNamed, ctx: Check) Error!void {
-        try self.b.check(self.name, ctx);
+        try self.b.checkAndReg(self.name, ctx);
     }
 };
 
@@ -47,11 +47,15 @@ pub const Named = struct {
     }
 };
 
-pub fn check(self: *Declare, name: Name, ctx: Check) Error!void {
-    log.debug("Declare.check {s}: {f}", .{ name.b, self.vari.typ });
+fn check(self: *Declare, ctx: Check) Error!void {
     self.vari.typ = try self.vari.typ.check(ctx);
     const info = try self.expr.check(.{ .typ = self.vari.typ }, ctx);
     self.vari.typ = info.typ.unify(self.vari.typ, self.expr.location, &ctx.s.failer);
+}
+
+pub fn checkAndReg(self: *Declare, name: Name, ctx: Check) Error!void {
+    log.debug("Declare.checkAndReg {s}: {f}", .{ name.b, self.vari.typ });
+    try self.check(ctx);
     try self.vari.reg(name, ctx);
 }
 
@@ -81,7 +85,7 @@ fn parseTypAnnot(ctx: Parse) Parse.Error!Typ {
     return typ;
 }
 
-pub fn checkComptime(self: *Declare, name: Name, ctx: Check) Error!void {
-    try self.check(name, ctx);
+pub fn checkTop(self: *Declare, ctx: Check) Error!void {
+    try self.check(ctx);
     self.expr.ensureComptime(&ctx.s.failer);
 }

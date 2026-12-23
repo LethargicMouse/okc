@@ -91,7 +91,7 @@ pub fn precheck(self: *Item, ctx: Check) Error!void {
         .ext_fun => |*ext_fun| try ext_fun.header.check(ctx),
         .typ_decl => |*decl| try decl.check(self.public or is_self, ctx),
         .fun => |*fun| try fun.header.check(ctx),
-        .decl => |*decl| try decl.checkComptime(self.name, ctx),
+        .decl => |*decl| try decl.checkTop(ctx),
         .vari => unreachable,
         .use => |path| try Module.load(path, self.name, ctx),
     }
