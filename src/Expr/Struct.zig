@@ -1,4 +1,5 @@
 const std = @import("std");
+const assert = std.debug.assert;
 
 const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
@@ -77,6 +78,7 @@ pub fn genConst(self: Struct, ctx: *Codegen) Codegen.Error!Typ {
     defer ok.gpa.free(fields);
     if (self.typ == .name) {
         const decl = ctx.typ_decls.get(self.typ.name).?;
+        assert(decl.b.variants.len == 0);
         fields = try ok.gpa.alloc(Expr, decl.field_typs.len);
         for (decl.b.fields, decl.field_ids) |field, id| {
             if (field.default) |expr| fields[id] = expr;
@@ -87,10 +89,12 @@ pub fn genConst(self: Struct, ctx: *Codegen) Codegen.Error!Typ {
         fields[info.id] = field.expr;
     }
     try ctx.buffer.print(ok.gpa, "\n  ", .{});
-    _ = try fields[0].genConst(ctx);
-    for (fields[1..]) |expr| {
-        try ctx.buffer.print(ok.gpa, ",\n  ", .{});
-        _ = try expr.genConst(ctx);
+    if (fields.len != 0) {
+        _ = try fields[0].genConst(ctx);
+        for (fields[1..]) |expr| {
+            try ctx.buffer.print(ok.gpa, ",\n  ", .{});
+            _ = try expr.genConst(ctx);
+        }
     }
 
     try ctx.buffer.print(ok.gpa, "\n}}", .{});
