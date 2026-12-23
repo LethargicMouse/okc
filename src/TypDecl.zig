@@ -150,6 +150,7 @@ pub fn gen(self: TypDecl, name: Typ.Name, ctx: *Codegen) Codegen.Error!void {
     if (self.variants.len != 0) {
         field_typs[0] = .{ .prime = .u32 };
         start = 1;
+        struct_layout.add(.new(4, 4));
     }
 
     for (self.fields, field_typs[start..], field_ids, start..) |field, *ttyp, *tid, id| {
