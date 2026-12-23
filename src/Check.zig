@@ -19,7 +19,7 @@ loops_nested: u16 = 0,
 scope: ?*Scope = null,
 s: *State,
 typ_memo: *Memo(Typ),
-header: *const Header = undefined,
+header: *const Header = &.empty,
 
 pub const State = struct {
     failer: Failer = .{},

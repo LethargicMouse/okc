@@ -7,9 +7,9 @@ const Error = ok.Error;
 const Parse = @import("../Parse.zig");
 const Typ = @import("../typ.zig").Typ;
 const Val = @import("../val.zig").Val;
-const Var = @import("../Var.zig");
+const Ref = @import("../Ref.zig");
 
-vari: Var,
+vari: Ref,
 typ: Typ = .any,
 
 pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!Val.Typed {
@@ -25,7 +25,7 @@ pub fn check(
     self: *@This(),
     location: Location,
     hint: Typ,
-    mutability: Var.Mutability,
+    mutability: Ref.Mutability,
     ctx: Check,
 ) Error!Expr.Info {
     if (hint == .any) {
@@ -39,9 +39,9 @@ pub fn check(
 pub fn parseExpr(ctx: Parse) Parse.Error!Expr {
     try Parse.expect(.dot, .quiet, ctx);
     const location = Location.get(ctx);
-    const vari: Var = try .parse(ctx, .quiet);
+    const ref = try Ref.parse(ctx, .quiet);
     return .{
         .location = location,
-        .kind = .{ .member = .{ .vari = vari } },
+        .kind = .{ .member = .{ .vari = ref } },
     };
 }

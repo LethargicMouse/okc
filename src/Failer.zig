@@ -10,8 +10,8 @@ errors_cnt: u16 = 0,
 
 const Failer = @This();
 
-pub fn notTyp(self: *Failer, location: Location, name: []const u8) void {
-    self.fail(location, "item `{s}` is not a type", .{name});
+pub fn notTyp(self: *Failer, name: Name) void {
+    self.fail(name.loc, "item `{s}` is not a type", .{name.b});
 }
 
 pub fn notCompound(self: *Failer, location: Location, typ: Typ) void {
@@ -66,8 +66,8 @@ pub fn newFieldSecond(self: *Failer, location: Location, name: []const u8) void 
     self.fail(location, "field `{s}` is already initialized", .{name});
 }
 
-pub fn notInit(self: *Failer, location: Location, name: []const u8, struc_name: []const u8) void {
-    self.fail(location, "field `{s}` of `{s}` is not initialized", .{ name, struc_name });
+pub fn notInit(self: *Failer, loc: Location, name: []const u8, struc_name: []const u8) void {
+    self.fail(loc, "field `{s}` of `{s}` is not initialized", .{ name, struc_name });
 }
 
 pub fn noField(

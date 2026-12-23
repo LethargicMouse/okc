@@ -17,6 +17,7 @@ const Scope = @import("Scope.zig");
 const Stmt = @import("Stmt.zig");
 const Subscript = @import("Subscript.zig");
 const Val = @import("val.zig").Val;
+const Var = @import("Var.zig");
 
 const For = @This();
 pres: []Declare.LocNamed,
@@ -123,10 +124,10 @@ pub fn gen(self: For, ctx: *Codegen) Codegen.Error!void {
         try decl.toNamed().gen(ctx);
     }
     for (self.ranges) |range| {
-        try Declare.Named.gen(.{
-            .name = range.name.b,
-            .b = .{ .expr = range.start, .typ = null, .mutable = false },
-        }, ctx);
+        try Declare.Named.gen(.{ .name = range.name.b, .b = .{
+            .vari = .{ .typ = .any, .mutable = false },
+            .expr = range.start,
+        } }, ctx);
     }
 
     const ends = try ok.gpa.alloc(Val.Typed, self.ranges.len);
@@ -211,7 +212,7 @@ pub fn check(self: *For, ctx: Check) Error!Stmt.ControlFlow {
         const start = try range.start.check(.{}, ctx);
         const end = try range.end.check(.{}, ctx);
         const typ = start.typ.unify(end.typ, range.end.location, &ctx.s.failer);
-        try Declare.Info.reg(.{
+        try Var.reg(.{
             .typ = typ,
             .mutable = false,
             .can_be_mutable = false,
@@ -219,7 +220,7 @@ pub fn check(self: *For, ctx: Check) Error!Stmt.ControlFlow {
     }
     for (self.slices) |*slice| {
         const info = try slice.expr.check(.{}, ctx);
-        try Declare.Info.reg(.{
+        try Var.reg(.{
             .typ = Subscript.makeInfo(info, slice.expr.location, &ctx.s.failer).typ,
             .mutable = false,
             .can_be_mutable = false,

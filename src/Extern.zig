@@ -15,6 +15,7 @@ pub fn parseItem(ctx: Parse) Parse.Error!Item {
     return .{
         .name = header.name,
         .public = public,
+        .used = public,
         .kind = .{ .ext_fun = .{ .header = header.b } },
     };
 }

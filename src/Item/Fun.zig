@@ -5,17 +5,18 @@ const Block = @import("../Block.zig");
 const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
 const Declare = @import("../Declare.zig");
+const Header = @import("../Header.zig");
 const Item = @import("../Item.zig");
 const Location = @import("../Location.zig");
+const Module = @import("../Module.zig");
 const ok = @import("../ok.zig");
 const Error = ok.Error;
-const Module = @import("../Module.zig");
 const Parse = @import("../Parse.zig");
 const Scope = @import("../Scope.zig");
 const Stmt = @import("../Stmt.zig");
 const Typ = @import("../typ.zig").Typ;
 const Val = @import("../val.zig").Val;
-const Header = @import("../Header.zig");
+const Var = @import("../Var.zig");
 pub const Param = @import("Fun/Param.zig");
 
 header: Header,
@@ -31,10 +32,8 @@ pub fn parseItem(ctx: Parse) Parse.Error!Item {
     return .{
         .name = header.name,
         .public = public,
-        .kind = .{ .fun = .{
-            .header = header.b,
-            .body = body,
-        } },
+        .used = public,
+        .kind = .{ .fun = .{ .header = header.b, .body = body } },
     };
 }
 
@@ -107,25 +106,20 @@ pub fn gen(
     ctx.buffer.clearRetainingCapacity();
 }
 
-pub fn check(
-    self: *Fun,
-    location: Location,
-    generics_usage: std.bit_set.Dynamic,
-    ctx: Check,
-) Error!void {
+pub fn check(self: *Fun, location: Location, ctx: Check) Error!void {
     log.debug("check fun in {f}\n", .{location});
     var scope = Scope.init(ctx.scope);
     defer scope.deinit(ctx);
-    try Item.regGenerics(self.header.generics, generics_usage, ctx.inScope(&scope));
+    try Item.regGenerics(self.header.generics, self.header.generics_usage, ctx.inScope(&scope));
     for (self.header.params) |param| {
-        try Declare.Info.reg(.{
+        try Var.reg(.{
             .typ = param.typ,
             .mutable = false,
             .can_be_mutable = false,
         }, param.name, ctx.inScope(&scope));
     }
     for (self.header.context) |param| {
-        try Declare.Info.reg(.{
+        try Var.reg(.{
             .typ = param.typ,
             .mutable = false,
             .can_be_mutable = false,
@@ -151,8 +145,8 @@ pub const GenReq = struct {
     pub fn handle(req: Item.Fun.GenReq, ctx: *Codegen) Codegen.Error!void {
         log.debug("Fun.GenReq.handle `{f}`", .{req.name});
         ctx.mod_id = req.mod_id;
-        const fun = switch (Item.getNamed(req.name.name, ctx.mod_id).?.kind) {
-            .typ_alias, .use => unreachable,
+        const fun = switch (Item.getTopNamed(req.name.name, ctx.mod_id).?.kind) {
+            .typ_alias, .use, .decl, .typ_decl, .vari => unreachable,
             .ext_fun => |ext_fun| {
                 const was = try ctx.generated.getOrPut(ok.gpa, req.name);
                 if (was.found_existing) {
@@ -162,7 +156,6 @@ pub const GenReq = struct {
                 return;
             },
             .fun => |fun| fun,
-            .constant, .typ_decl => unreachable,
         };
         const was = try ctx.generated.getOrPut(ok.gpa, req.name);
         if (was.found_existing) {

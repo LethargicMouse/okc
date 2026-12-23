@@ -126,7 +126,7 @@ pub const Applied = struct {
                 for (ctx.header.context) |outer| {
                     if (mem.eql(u8, outer.name.b, param.name.b)) {
                         _ = outer.typ.unify(param.typ, location, &ctx.s.failer);
-                        const item = try Item.Info.getNamed(outer.name.b, ctx);
+                        const item = try Item.getNamed(outer.name.b, ctx);
                         item.?.used = true;
                         break;
                     }

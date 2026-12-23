@@ -26,7 +26,7 @@ pub fn gen(self: FunPtr, fun_name: []const u8, ctx: *Codegen) Codegen.Error!Val.
         typ.* = try typ.resolve(ctx.resolve_map);
     }
     var name = Typ.Name{ .name = fun_name, .generics = try ok.typ_memo.save(generics) };
-    if (Item.getNamed(fun_name, ctx.mod_id).?.kind == .ext_fun) name.generics = &.{};
+    if (Item.getTopNamed(fun_name, ctx.mod_id).?.kind == .ext_fun) name.generics = &.{};
     const typ: Typ = .{ .fun = self.typ };
     const solved = try typ.solve();
     const resolved = try solved.resolve(ctx.resolve_map);
@@ -34,7 +34,7 @@ pub fn gen(self: FunPtr, fun_name: []const u8, ctx: *Codegen) Codegen.Error!Val.
     return .{ .typ = solved, .b = .{ .global = name } };
 }
 
-pub fn check(self: *FunPtr, header: *const Header, ctx: Check) Error!Expr.Info {
+pub fn check(self: *FunPtr, header: Header, ctx: Check) Error!Expr.Info {
     var map = StringHashMap(Typ).empty;
     defer map.deinit(ok.gpa);
     self.generics = try ok.arena.allocator().alloc(Typ, header.generics.len);

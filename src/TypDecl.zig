@@ -19,50 +19,48 @@ const Parse = @import("Parse.zig");
 const Scope = @import("Scope.zig");
 const Typ = @import("typ.zig").Typ;
 pub const GenInfo = @import("TypDecl/GenInfo.zig");
-pub const Info = @import("TypDecl/Info.zig");
 
 const TypDecl = @This();
 generics: []const Name,
 fields: []Field,
-variants: []const Name,
+variants: []Variant,
+fmap: StringHashMap(*Field) = .empty,
+vmap: StringHashMap(*Variant) = .empty,
 
-pub const Variant = struct { used: bool = false, loc: Location };
+pub const Variant = struct {
+    name: Name,
+    used: bool = false,
+
+    fn parse(ctx: Parse) Parse.Error!Variant {
+        return .{ .name = try .parse(.quiet, ctx) };
+    }
+};
 
 pub fn checkTyped(typ: Typ.Name.Located, greal: bool, ctx: Check) Error!Typ {
     log.debug("TypDecl.checkTyped {f}", .{typ.bare});
-    const name = if (mem.eql(u8, typ.bare.name, "Self"))
-        Module.getName(ctx)
-    else
-        typ.bare.name;
-    const item = try Item.Info.getNamed(name, ctx) orelse {
+    const name = if (mem.eql(u8, typ.bare.name, "Self")) Module.getName(ctx) else typ.bare.name;
+    const item = try Item.getNamed(name, ctx) orelse {
         ctx.s.failer.notDeclared(typ.location, typ.bare.name, Module.getName(ctx));
         return .err;
     };
     sw: switch (item.kind) {
-        .module => {
-            if (try Item.Info.getNamed(name, ctx.inModNamed(name))) |inner| {
+        .use => {
+            if (try Item.getNamed(name, ctx.inModNamed(name))) |inner| {
                 item.used = true;
                 log.debug("item {s} used", .{name});
                 continue :sw inner.kind;
             } else {
-                ctx.s.failer.notTyp(typ.location, typ.bare.name);
+                ctx.s.failer.notTyp(.{ .loc = typ.location, .b = typ.bare.name });
                 return .err;
             }
         },
-        .fun => {
-            ctx.s.failer.notTyp(typ.location, typ.bare.name);
+        .fun, .ext_fun => {
+            ctx.s.failer.notTyp(.{ .loc = typ.location, .b = typ.bare.name });
             return .err;
         },
-        .vari => |vari| {
-            if (vari.typ == .typ) {
-                item.used = true;
-                log.debug("item {s} used", .{name});
-                return .{ .generic = name };
-            }
-            ctx.s.failer.notTyp(typ.location, typ.bare.name);
-            return .err;
-        },
-        .alias => |alias| {
+        .decl => |decl| return decl.vari.getTyp(.{ .loc = typ.location, .b = typ.bare.name }, item, ctx),
+        .vari => |vari| return vari.getTyp(.{ .loc = typ.location, .b = typ.bare.name }, item, ctx),
+        .typ_alias => |alias| {
             item.used = true;
             return alias.typ;
         },
@@ -85,20 +83,17 @@ pub fn parseItem(ctx: Parse) Parse.Error!Item {
     const generics = try Parse.maybe(Item.parseGenerics, .{}, ctx) orelse &.{};
     try Parse.expect(.curl, .loud, ctx);
     const fields = try Parse.sepCollect(Field.parse, .{}, ctx);
-    var variants: []const Name = &.{};
+    var variants: []Variant = &.{};
     const prev = ctx.tokens[ctx.s.cursor - 1].lexeme;
     if (prev == .comma or prev == .curl) {
-        variants = try Parse.sepCollect(Name.parse, .{.quiet}, ctx);
+        variants = try Parse.sepCollect(Variant.parse, .{}, ctx);
     }
     try Parse.expect(.curr, .loud, ctx);
     return .{
         .name = name,
         .public = public,
-        .kind = .{ .typ_decl = .{
-            .generics = generics,
-            .fields = fields,
-            .variants = variants,
-        } },
+        .used = public,
+        .kind = .{ .typ_decl = .{ .generics = generics, .fields = fields, .variants = variants } },
     };
 }
 
@@ -107,12 +102,12 @@ pub fn genSlice(ctx: *Codegen) Codegen.Error!void {
 }
 
 pub fn genNamed(name_typ: Typ.Name, ctx: *Codegen) Codegen.Error!void {
-    log.debug("gen typ decl `{f}` in mod `{s}`", .{ name_typ, Module.get(ctx.mod_id).name });
-    switch (Item.getNamed(name_typ.name, ctx.mod_id).?.kind) {
+    log.debug("gen typ decl `{f}` in mod `{s}`", .{ name_typ, ok.mods.items[ctx.mod_id].name });
+    switch (Item.getTopNamed(name_typ.name, ctx.mod_id).?.kind) {
         .typ_decl => |decl| try decl.gen(name_typ, ctx),
         .use => {
             const id = ok.mods_map.get(name_typ.name).?;
-            try Item.getNamed(name_typ.name, id).?.kind.typ_decl.gen(name_typ, ctx);
+            try Item.getTopNamed(name_typ.name, id).?.kind.typ_decl.gen(name_typ, ctx);
         },
         else => unreachable,
     }
@@ -154,7 +149,7 @@ pub fn gen(self: TypDecl, name: Typ.Name, ctx: *Codegen) Codegen.Error!void {
         field_typs_to_init = field_typs[1..];
 
         for (self.variants, 0..) |variant, i| {
-            try variants.put(ok.gpa, variant.b, i);
+            try variants.put(ok.gpa, variant.name.b, i);
         }
     }
 
@@ -191,44 +186,37 @@ pub fn gen(self: TypDecl, name: Typ.Name, ctx: *Codegen) Codegen.Error!void {
     });
 }
 
-pub fn makeInfo(self: TypDecl, public: bool, ctx: Check) Error!Info {
+pub fn check(self: *TypDecl, public: bool, ctx: Check) Error!void {
     var scope = Scope.init(ctx.scope);
     defer scope.deinit(ctx);
     try Item.regGenerics(self.generics, null, ctx.inScope(&scope));
-    var res = Info{ .generics = self.generics };
     for (self.fields) |*field| {
         field.typ = try field.typ.check(ctx.inScope(&scope));
-        var defaulted = false;
+        field.used = public or field.name.b[0] == '_';
         if (field.default) |*expr| {
-            const expr_typ = try expr.checkConst(.{ .typ = field.typ }, ctx.inScope(&scope));
+            const expr_typ = try expr.checkComptime(.{ .typ = field.typ }, ctx.inScope(&scope));
             _ = expr_typ.unify(field.typ, expr.location, &ctx.s.failer);
-            defaulted = true;
         }
-        if (res.fields.get(field.name.b)) |prev| {
-            ctx.s.failer.alreadyDeclared(field.name, prev.location);
+        if (self.fmap.get(field.name.b)) |prev| {
+            ctx.s.failer.alreadyDeclared(field.name, prev.name.loc);
             continue;
         }
-        try res.fields.put(ok.gpa, field.name.b, .{
-            .location = field.name.loc,
-            .typ = field.typ,
-            .defaulted = defaulted,
-            .used = public or field.name.b[0] == '_',
-        });
+        try self.fmap.put(ok.gpa, field.name.b, field);
     }
-    for (self.variants) |variant| {
-        if (res.variants.get(variant.b)) |prev| {
-            ctx.s.failer.alreadyDeclared(variant, prev.loc);
+    for (self.variants) |*variant| {
+        if (self.vmap.get(variant.name.b)) |prev| {
+            ctx.s.failer.alreadyDeclared(variant.name, prev.name.loc);
             continue;
         }
-        try res.variants.put(ok.gpa, variant.b, .{ .loc = variant.loc });
+        try self.vmap.put(ok.gpa, variant.name.b, variant);
     }
-    return res;
 }
 
 pub const Field = struct {
     name: Name,
     typ: Typ,
     default: ?Expr,
+    used: bool = false,
 
     pub fn parse(ctx: Parse) Parse.Error!Field {
         const name = try Name.parse(.loud, ctx);
@@ -241,13 +229,6 @@ pub const Field = struct {
             .default = default,
         };
     }
-
-    pub const Info = struct {
-        location: Location,
-        typ: Typ,
-        defaulted: bool,
-        used: bool = false,
-    };
 
     pub const DefaultedGenInfo = struct {
         index: usize,
@@ -282,3 +263,14 @@ pub const Field = struct {
         }
     };
 };
+
+pub fn deinit(self: *TypDecl) void {
+    self.fmap.deinit(ok.gpa);
+    self.vmap.deinit(ok.gpa);
+}
+
+pub fn checkUsage(self: TypDecl, ctx: Check) void {
+    for (self.fields) |field| {
+        if (!field.used) ctx.s.failer.unused(field.name);
+    }
+}

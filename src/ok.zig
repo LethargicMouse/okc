@@ -69,10 +69,10 @@ pub fn compile(path: []const u8) Error!void {
     };
 
     try Module.fillMap(0, &ctx.s.failer);
-    try Module.check(0, .main, ctx);
+    try mods.items[0].check(.main, ctx);
 
     while (ctx.s.check_queue.popFront()) |mod_id| {
-        try Module.check(mod_id, .simple, ctx.inMod(mod_id));
+        try mods.items[mod_id].check(.simple, ctx.inMod(mod_id));
     }
     try ctx.s.failer.ensureNoErrors();
 

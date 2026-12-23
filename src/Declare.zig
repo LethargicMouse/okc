@@ -1,4 +1,5 @@
 const std = @import("std");
+const log = std.log;
 
 const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
@@ -6,17 +7,17 @@ const Expr = @import("Expr.zig");
 const fail = @import("fail.zig");
 const Item = @import("Item.zig");
 const Location = @import("Location.zig");
+const Name = @import("Name.zig");
 const ok = @import("ok.zig");
 const Error = ok.Error;
-const Name = @import("Name.zig");
 const Parse = @import("Parse.zig");
 const Stmt = @import("Stmt.zig");
 const Typ = @import("typ.zig").Typ;
+const Var = @import("Var.zig");
 
 const Declare = @This();
-typ: ?Typ,
+vari: Var,
 expr: Expr,
-mutable: bool,
 
 pub const LocNamed = struct {
     name: Name,
@@ -46,42 +47,12 @@ pub const Named = struct {
     }
 };
 
-pub const Info = struct {
-    typ: Typ,
-    can_be_mutable: bool,
-    mutable: bool,
-    mutated: bool = false,
-
-    pub fn reg(
-        self: Info,
-        name: Name,
-        ctx: Check,
-    ) Error!void {
-        try Item.Info.reg(.{
-            .name = name,
-            .kind = .{ .vari = self },
-            .public = false,
-            .used = false,
-        }, ctx);
-    }
-
-    pub fn checkUsage(self: @This(), location: Location, ctx: Check) void {
-        if (self.mutable and !self.mutated) {
-            ctx.s.failer.fail(location, "variable is never mutated", .{});
-            std.log.info("remove `mut` before name\n", .{});
-        }
-    }
-};
-
 pub fn check(self: *Declare, name: Name, ctx: Check) Error!void {
-    const typ_decl = if (self.typ) |typ| try typ.check(ctx) else .any;
-    const info = try self.expr.check(.{ .typ = typ_decl }, ctx);
-    const typ = info.typ.unify(typ_decl, self.expr.location, &ctx.s.failer);
-    try Info.reg(.{
-        .typ = typ,
-        .mutable = self.mutable,
-        .can_be_mutable = true,
-    }, name, ctx);
+    log.debug("Declare.check {s}: {f}", .{ name.b, self.vari.typ });
+    self.vari.typ = try self.vari.typ.check(ctx);
+    const info = try self.expr.check(.{ .typ = self.vari.typ }, ctx);
+    self.vari.typ = info.typ.unify(self.vari.typ, self.expr.location, &ctx.s.failer);
+    try self.vari.reg(name, ctx);
 }
 
 pub fn parseStmt(ctx: Parse) Parse.Error!Stmt {
@@ -97,19 +68,20 @@ pub fn parse(ctx: Parse) Parse.Error!LocNamed {
     };
     ctx.s.cursor += 1;
     const name = try Name.parse(.loud, ctx);
-    const typ = try Parse.maybe(parseTypAnnot, .{}, ctx);
+    const typ = try Parse.maybe(parseTypAnnot, .{}, ctx) orelse Typ.any;
     try Parse.expect(.equ, .loud, ctx);
     const expr = try Expr.parse(.loud, ctx);
     try Parse.expect(.semi, .loud, ctx);
-    return .{ .name = name, .b = .{
-        .typ = typ,
-        .expr = expr,
-        .mutable = mutable,
-    } };
+    return .{ .name = name, .b = .{ .vari = .{ .typ = typ, .mutable = mutable }, .expr = expr } };
 }
 
 fn parseTypAnnot(ctx: Parse) Parse.Error!Typ {
     try Parse.expect(.colon, .loud, ctx);
     const typ: Typ = try .parse(ctx);
     return typ;
+}
+
+pub fn checkComptime(self: *Declare, name: Name, ctx: Check) Error!void {
+    try self.check(name, ctx);
+    self.expr.ensureComptime(&ctx.s.failer);
 }

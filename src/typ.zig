@@ -1,11 +1,11 @@
 const std = @import("std");
+const assert = std.debug.assert;
 const StringHashMap = std.StringHashMapUnmanaged;
 const mem = std.mem;
 const Wyhash = std.hash.Wyhash;
 const meta = std.meta;
 const Writer = std.Io.Writer;
 const log = std.log;
-const debug = std.debug;
 const Allocator = std.mem.Allocator;
 const ArenaAllocator = std.heap.ArenaAllocator;
 
@@ -114,7 +114,7 @@ pub const Typ = union(enum) {
             .fun => |fun| return fun,
             .err => return null,
             else => {
-                failer.fail(location, "value of type `{f}` is not a function", .{self});
+                failer.fail(location, "expected function, found {f}", .{self});
                 return null;
             },
         }
@@ -122,9 +122,7 @@ pub const Typ = union(enum) {
 
     pub fn check(self: Typ, ctx: Check) Error!Typ {
         log.debug("Typ.check {f}", .{self});
-        if (self == .name) {
-            unreachable;
-        }
+        assert(self != .name);
         if (self == .loc_name) {
             const res = try updateRec(.{ .name = self.loc_name.bare }, check, .{ctx});
             return TypDecl.checkTyped(.{
@@ -133,7 +131,7 @@ pub const Typ = union(enum) {
             }, true, ctx);
         }
         const res = try self.updateRec(check, .{ctx});
-        debug.assert(res != .loc_name);
+        assert(res != .loc_name);
         return res;
     }
 
@@ -195,7 +193,7 @@ pub const Typ = union(enum) {
             .generic => |generic| try writer.writeAll(generic),
             .maybe => |maybe| try maybe.format(writer),
             .prime => |prime| try prime.format(writer),
-            .loc_name => unreachable,
+            .loc_name => |located| try writer.print("unchecked {f}", .{located.bare}),
             .name => |name| try name.format(writer),
             .fun => |fun| try fun.format(writer),
             .ptr => |ptr| try ptr.format(writer),
@@ -255,8 +253,8 @@ pub const Typ = union(enum) {
 
     pub fn unifyOrNull(a: Typ, b: Typ, mode: UnifyMode) ?Typ {
         log.debug("unify {f} vs {f}", .{ a, b });
-        debug.assert(a != .loc_name);
-        debug.assert(b != .loc_name);
+        assert(a != .loc_name);
+        assert(b != .loc_name);
         if (a.eql(b)) {
             return a;
         }

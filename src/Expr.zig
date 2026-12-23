@@ -29,7 +29,7 @@ const Parse = @import("Parse.zig");
 const Subscript = @import("Subscript.zig");
 const Typ = @import("typ.zig").Typ;
 const Val = @import("val.zig").Val;
-const Var = @import("Var.zig");
+const Ref = @import("Ref.zig");
 
 location: Location,
 kind: Kind,
@@ -78,7 +78,7 @@ pub const Postfix = struct {
     const Kind = union(enum) {
         call: Call,
         elem: Expr,
-        field: Var,
+        field: Ref,
         method: Method.Postfix,
         subslice: Subslice.Postfix,
     };
@@ -116,7 +116,7 @@ pub const Kind = union(enum) {
     struc: Struct,
     subslice: *Subslice,
     undef: Undef,
-    vari: Var,
+    ref: Ref,
 
     pub fn makeUnary(unary: Unary, expr: Expr) Allocator.Error!Kind {
         switch (unary) {
@@ -154,7 +154,7 @@ pub fn parsePosted(mode: Parse.Mode, ctx: Parse) Parse.Error!Expr {
                 const method = try ok.arena.allocator().create(Method);
                 method.* = .{
                     .expr = res,
-                    .vari = method_postfix.vari,
+                    .ref = method_postfix.ref,
                     .call = method_postfix.call,
                     .name_location = method_postfix.name_location,
                 };
@@ -265,7 +265,7 @@ pub fn parseAtom(mode: Parse.Mode, ctx: Parse) Parse.Error!Expr {
 fn parseLiteral(ctx: Parse) Parse.Error!Expr {
     const location = Location.get(ctx);
     const kind: Kind = switch (ctx.tokens[ctx.s.cursor].lexeme) {
-        .name => |name| .{ .vari = .{ .name = name } },
+        .name => |name| .{ .ref = .{ .name = name } },
         .str => |str| .{ .str = .{ .bare = str } },
         .int => |val| .{ .int = .{ .val = val } },
         .tru => .{ .bool = true },
@@ -283,7 +283,7 @@ pub fn genRef(self: Expr, ctx: *Codegen) Codegen.Error!Val.Ref {
     switch (self.kind) {
         .i_array => unreachable,
         .member => |member| return member.genRef(ctx),
-        .vari => |vari| return vari.genRef(ctx),
+        .ref => |vari| return vari.genRef(ctx),
         .field => |field| return field.genRef(ctx),
         .elem => |elem| return elem.genRef(ctx),
         .deref => |deref| return deref.genRef(ctx),
@@ -327,7 +327,7 @@ pub fn gen(self: Expr, ctx: *Codegen) Codegen.Error!Val.Typed {
         .struc => |struc| struc.gen(ctx),
         .int => |int| int.gen(),
         .str => |str| str.gen(ctx),
-        .vari => |vari| vari.gen(ctx),
+        .ref => |vari| vari.gen(ctx),
         .char => |char| .{
             .typ = .{ .prime = .u8 },
             .b = .{ .int = char },
@@ -359,7 +359,7 @@ pub fn genInt(self: Expr, ctx: *Codegen) Codegen.Error!u64 {
     switch (self.kind) {
         .field => |field| {
             // it is enum
-            const name = field.expr.kind.vari.name;
+            const name = field.expr.kind.ref.name;
             return ctx.typ_decls.get(.{ .name = name }).?
                 .variants.get(field.vari.name).?;
         },
@@ -372,46 +372,46 @@ pub fn genInt(self: Expr, ctx: *Codegen) Codegen.Error!u64 {
     }
 }
 
-fn checkComptime(self: Expr, failer: *Failer) void {
+pub fn ensureComptime(self: Expr, failer: *Failer) void {
     switch (self.kind) {
         .none => unreachable,
         .i_array => unreachable,
         .member => unreachable,
-        .str, .bool, .char, .int, .sizeof, .vari, .undef => {},
+        .str, .bool, .char, .int, .sizeof, .ref, .undef => {},
         .call, .method => failer.fail(self.location, "cannot evaluate at compile time", .{}),
-        .deref => |deref| deref.expr.checkComptime(failer),
-        .neg => |neg| neg.expr.checkComptime(failer),
-        .notb => |notb| notb.expr.checkComptime(failer),
-        .ptr => |ptr| ptr.expr.checkComptime(failer),
-        .field => |field| field.expr.checkComptime(failer),
+        .deref => |deref| deref.expr.ensureComptime(failer),
+        .neg => |neg| neg.expr.ensureComptime(failer),
+        .notb => |notb| notb.expr.ensureComptime(failer),
+        .ptr => |ptr| ptr.expr.ensureComptime(failer),
+        .field => |field| field.expr.ensureComptime(failer),
         .elem => |elem| {
-            elem.expr.checkComptime(failer);
-            elem.index.checkComptime(failer);
+            elem.expr.ensureComptime(failer);
+            elem.index.ensureComptime(failer);
         },
         .binary => |binary| {
-            binary.left.checkComptime(failer);
-            binary.right.checkComptime(failer);
+            binary.left.ensureComptime(failer);
+            binary.right.ensureComptime(failer);
         },
         .subslice => |subslice| {
-            subslice.expr.checkComptime(failer);
-            subslice.start.checkComptime(failer);
-            subslice.end.checkComptime(failer);
+            subslice.expr.ensureComptime(failer);
+            subslice.start.ensureComptime(failer);
+            subslice.end.ensureComptime(failer);
         },
         .array => |array| for (array.exprs) |expr| {
-            expr.checkComptime(failer);
+            expr.ensureComptime(failer);
         },
         .named_struc => |named| for (named.bare.fields) |field| {
-            field.expr.checkComptime(failer);
+            field.expr.ensureComptime(failer);
         },
         .struc => |struc| for (struc.fields) |field| {
-            field.expr.checkComptime(failer);
+            field.expr.ensureComptime(failer);
         },
     }
 }
 
-pub fn checkConst(self: *Expr, hint: Expr.Hint, ctx: Check) Error!Typ {
+pub fn checkComptime(self: *Expr, hint: Expr.Hint, ctx: Check) Error!Typ {
     const info = try self.check(hint, ctx);
-    self.checkComptime(&ctx.s.failer);
+    self.ensureComptime(&ctx.s.failer);
     return info.typ;
 }
 
@@ -436,7 +436,7 @@ pub fn check(self: *Expr, hint: Expr.Hint, ctx: Check) Error!Expr.Info {
         .struc => |*struc| struc.check(self.location, hint.typ, ctx),
         .int => |*int| int.check(),
         .str => Str.check(),
-        .vari => |*vari| vari.check(
+        .ref => |*vari| vari.check(
             self.location,
             if (hint.mutable) .mutable else .constant,
             .local,
@@ -471,7 +471,7 @@ pub const Checked = struct {
 
 pub fn markMutable(self: Expr, ctx: Check) Error!void {
     switch (self.kind) {
-        .vari => |vari| try vari.markMutable(ctx),
+        .ref => |vari| try vari.markMutable(ctx),
         else => {},
     }
 }

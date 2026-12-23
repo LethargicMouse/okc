@@ -125,12 +125,7 @@ pub fn typed(self: *Struct, typ: Typ) Typed {
     return .{ .bare = self, .typ = typ };
 }
 
-fn checkSlice(
-    self: *Struct,
-    slice: Typ.Slice,
-    location: Location,
-    ctx: Check,
-) !Expr.Info {
+fn checkSlice(self: *Struct, slice: Typ.Slice, loc: Location, ctx: Check) !Expr.Info {
     var was_ptr: ?*const Typ = null;
     var was_len = false;
     for (self.fields) |*field| {
@@ -158,12 +153,10 @@ fn checkSlice(
             was_len = true;
         }
     }
-    if (!was_len) {
-        ctx.s.failer.notInit(location, "len", "[]");
-    }
-    if (was_ptr == null) {
-        ctx.s.failer.notInit(location, "ptr", "[]");
-    }
+
+    if (!was_len) ctx.s.failer.notInit(loc, "len", "[]");
+    if (was_ptr == null) ctx.s.failer.notInit(loc, "ptr", "[]");
+
     self.typ = Typ{ .slice = .{
         .typ = was_ptr.?,
         .sized = true,

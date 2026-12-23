@@ -8,6 +8,7 @@ const ok = @import("ok.zig");
 const Error = ok.Error;
 const Parse = @import("Parse.zig");
 const Typ = @import("typ.zig").Typ;
+const Var = @import("Var.zig");
 
 const MaybeCapture = @This();
 name: Name,
@@ -21,7 +22,7 @@ pub fn parse(ctx: Parse) Parse.Error!MaybeCapture {
 
 pub fn check(self: *MaybeCapture, ctx: Check) Error!void {
     const info = try self.expr.check(.{}, ctx);
-    try Declare.Info.reg(.{
+    try Var.reg(.{
         .typ = getTyp(info.typ, self.expr.location, ctx),
         .mutable = false,
         .can_be_mutable = false,

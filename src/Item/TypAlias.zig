@@ -13,5 +13,10 @@ pub fn parseItem(ctx: Parse) Parse.Error!Item {
     try Parse.expect(.equ, .loud, ctx);
     const typ: Typ = try .parse(ctx);
     try Parse.expect(.semi, .loud, ctx);
-    return .{ .name = name, .public = public, .kind = .{ .typ_alias = .{ .typ = typ } } };
+    return .{
+        .name = name,
+        .public = public,
+        .used = public,
+        .kind = .{ .typ_alias = .{ .typ = typ } },
+    };
 }

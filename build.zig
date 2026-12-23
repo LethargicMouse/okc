@@ -27,6 +27,7 @@ pub fn build(b: *std.Build) void {
     const run_mod_tests = b.addRunArtifact(mod_tests);
     const exe_tests = b.addTest(.{ .root_module = exe.root_module });
     const run_exe_tests = b.addRunArtifact(exe_tests);
+    run_mod_tests.step.dependOn(&run_exe_tests.step);
     const zlinter = @import("zlinter");
     const lint_cmd = b.step("lint", "Lint source code.");
     const lint_step = step: {

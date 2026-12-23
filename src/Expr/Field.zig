@@ -14,27 +14,27 @@ const Parse = @import("../Parse.zig");
 const Typ = @import("../typ.zig").Typ;
 const TypDecl = @import("../TypDecl.zig");
 const Val = @import("../val.zig").Val;
-const Var = @import("../Var.zig");
+const Ref = @import("../Ref.zig");
 
 expr: Expr,
-vari: Var,
+vari: Ref,
 
 const Field = @This();
 
 pub fn parsePostfix(ctx: Parse) Parse.Error!Expr.Postfix {
     try Parse.expect(.dot, .quiet, ctx);
     const location = Location.get(ctx);
-    const vari: Var = try .parse(ctx, .loud);
+    const ref = try Ref.parse(ctx, .loud);
     return .{
         .location = location,
-        .kind = .{ .field = vari },
+        .kind = .{ .field = ref },
     };
 }
 
 pub fn genRef(self: Field, ctx: *Codegen) Codegen.Error!Val.Ref {
     var vari = try self.expr.genRef(ctx);
     if (vari.inner_typ == .typ) {
-        const name = self.expr.kind.vari.name;
+        const name = self.expr.kind.ref.name;
         return try self.vari.genRefIn(.{ .name = name }, ctx);
     }
     if (vari.inner_typ == .ptr) {
@@ -87,7 +87,7 @@ pub fn check(
         return err;
     }
     if (norm == .typ) {
-        const name = self.expr.kind.vari.name;
+        const name = self.expr.kind.ref.name;
         return self.vari.checkIn(
             .{ .name = .{ .name = name } },
             location,
@@ -100,23 +100,23 @@ pub fn check(
         ctx.s.failer.noField(location, self.vari.name, norm);
         return err;
     };
-    const mitem = try Item.Info.getNamed(name.name, ctx);
+    const mitem = try Item.getNamed(name.name, ctx);
     const item = mitem.?;
     const struc = try item.getTypDecl(ctx) orelse {
         ctx.s.failer.noField(location, self.vari.name, norm);
         return err;
     };
-    const fiel = struc.fields.getPtr(self.vari.name) orelse {
+    const fdecl = struc.fmap.get(self.vari.name) orelse {
         ctx.s.failer.noField(location, self.vari.name, norm);
         return err;
     };
-    fiel.used = true;
+    fdecl.used = true;
     var map = StringHashMap(Typ).empty;
     defer map.deinit(ok.gpa);
     for (struc.generics, name.generics) |generic, typ| {
         try map.put(ok.gpa, generic.b, typ);
     }
-    return .{ .typ = try fiel.typ.resolve(map), .mutable = info.mutable };
+    return .{ .typ = try fdecl.typ.resolve(map), .mutable = info.mutable };
 }
 
 fn checkForSlice(

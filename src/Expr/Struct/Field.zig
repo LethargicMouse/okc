@@ -32,15 +32,15 @@ pub fn parse(ctx: Parse) Parse.Error!Field {
 pub fn check(
     self: *Field,
     struc_typ: Typ,
-    decl_fields: StringHashMap(TypDecl.Field.Info),
+    decl: TypDecl,
     map: StringHashMap(Typ),
     ctx: Check,
 ) Error!void {
-    const f_decl = decl_fields.get(self.name) orelse {
+    const field = decl.fmap.get(self.name) orelse {
         ctx.s.failer.noField(self.location, self.name, struc_typ);
         return;
     };
-    const decl_typ = try f_decl.typ.resolve(map);
+    const decl_typ = try field.typ.resolve(map);
     const info = try self.expr.check(.{ .typ = decl_typ }, ctx);
     _ = info.typ.unify(decl_typ, self.expr.location, &ctx.s.failer);
 }

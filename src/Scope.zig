@@ -10,7 +10,7 @@ const Item = @import("Item.zig");
 const ok = @import("ok.zig");
 
 parent: ?*Scope,
-map: StringHashMap(Item.Info) = .empty,
+map: StringHashMap(Item) = .empty,
 
 const Scope = @This();
 
@@ -47,12 +47,10 @@ pub fn reg(
     }
 }
 
-pub fn getItem(self: *Scope, name: []const u8) ?*Item.Info {
+pub fn getItem(self: *Scope, name: []const u8) ?*Item {
     var current = self;
     while (true) {
-        if (current.map.getPtr(name)) |item| {
-            return item;
-        }
+        if (current.map.getPtr(name)) |item| return item;
         current = current.parent orelse return null;
     }
 }
