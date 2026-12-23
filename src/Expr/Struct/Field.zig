@@ -36,11 +36,11 @@ pub fn check(
     map: StringHashMap(Typ),
     ctx: Check,
 ) Error!void {
-    const field = decl.fmap.get(self.name) orelse {
+    const id = decl.fmap.get(self.name) orelse {
         ctx.s.failer.noField(self.location, self.name, struc_typ);
         return;
     };
-    const decl_typ = try field.typ.resolve(map);
+    const decl_typ = try decl.fields[id].typ.resolve(map);
     const info = try self.expr.check(.{ .typ = decl_typ }, ctx);
     _ = info.typ.unify(decl_typ, self.expr.location, &ctx.s.failer);
 }

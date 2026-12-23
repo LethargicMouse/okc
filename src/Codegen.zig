@@ -20,7 +20,7 @@ buffer: ArrayList(u8) = .empty,
 extra_buffer: ArrayList(u8) = .empty,
 mod_id: u32 = 0,
 consts: StringHashMap(Typ) = .empty,
-typ_decls: HashMap(Typ.Name, TypDecl.GenInfo) = .empty,
+typ_decls: HashMap(Typ.Name, TypDecl.Mono) = .empty,
 vars: StringHashMap(Val.Ref) = .empty,
 loop_ends: ArrayList(u32) = .empty,
 fun_queue: ArrayList(Item.Fun.GenReq) = .empty,
@@ -35,10 +35,6 @@ pub const Error = Writer.Error || ok.Error;
 const Codegen = @This();
 
 pub fn deinit(self: *Codegen) void {
-    var structs_iter = self.typ_decls.valueIterator();
-    while (structs_iter.next()) |info| {
-        info.deinit(ok.gpa);
-    }
     self.typ_decls.deinit(ok.gpa);
     self.vars.deinit(ok.gpa);
     self.loop_ends.deinit(ok.gpa);

@@ -51,7 +51,7 @@ pub fn genRef(self: Field, ctx: *Codegen) Codegen.Error!Val.Ref {
             .b = .{ .int = try vari.inner_typ.array.getLen(ctx) },
         }, ctx);
     }
-    const info = try TypDecl.Field.GenInfo.get(vari.inner_typ, self.vari.name, ctx);
+    const info = try TypDecl.Field.Mono.get(vari.inner_typ, self.vari.name, ctx);
     const tmp = try vari.genGEPIB(.int(info.index), ctx);
     return .{
         .inner_typ = info.typ,
@@ -106,17 +106,17 @@ pub fn check(
         ctx.s.failer.noField(location, self.vari.name, norm);
         return err;
     };
-    const fdecl = struc.fmap.get(self.vari.name) orelse {
+    const id = struc.fmap.get(self.vari.name) orelse {
         ctx.s.failer.noField(location, self.vari.name, norm);
         return err;
     };
-    fdecl.used = true;
+    struc.fields[id].used = true;
     var map = StringHashMap(Typ).empty;
     defer map.deinit(ok.gpa);
     for (struc.generics, name.generics) |generic, typ| {
         try map.put(ok.gpa, generic.b, typ);
     }
-    return .{ .typ = try fdecl.typ.resolve(map), .mutable = info.mutable };
+    return .{ .typ = try struc.fields[id].typ.resolve(map), .mutable = info.mutable };
 }
 
 fn checkForSlice(

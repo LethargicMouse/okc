@@ -50,7 +50,3 @@ fn run(ini: Init) !u8 {
         return error.Handled;
     }
 }
-
-test {
-    _ = &main;
-}

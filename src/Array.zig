@@ -31,7 +31,7 @@ pub const Typ = struct {
             .len => |len| return len,
             .enumm => |name| {
                 try TypDecl.genNamed(.{ .name = name }, ctx);
-                return ctx.typ_decls.get(.{ .name = name }).?.variants.count();
+                return ctx.typ_decls.get(.{ .name = name }).?.b.variants.len;
             },
         }
     }
@@ -205,7 +205,7 @@ pub const Indexed = struct {
             .enumm => |name| {
                 try TypDecl.genNamed(.{ .name = name }, ctx);
                 res.typ.array.index =
-                    .{ .len = ctx.typ_decls.get(.{ .name = name }).?.variants.count() };
+                    .{ .len = ctx.typ_decls.get(.{ .name = name }).?.b.variants.len };
             },
         }
         for (self.assocs) |assoc| {

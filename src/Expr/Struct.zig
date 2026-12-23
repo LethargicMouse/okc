@@ -48,17 +48,20 @@ pub fn gen(self: Struct, ctx: *Codegen) Codegen.Error!Val.Typed {
         .b = .undef,
     };
     if (typ == .name) {
-        for (ctx.typ_decls.get(typ.name).?.default_fields) |field| {
-            var typ_val = try field.expr.gen(ctx);
-            if (field.typ == .slice and typ_val.typ == .ptr) {
-                typ_val = try typ_val.b.castArrayToSlice(typ_val.typ.ptr.typ.array, ctx);
+        const decl = ctx.typ_decls.get(typ.name).?;
+        for (decl.b.fields, decl.fields) |field, fmono| {
+            if (field.default) |expr| {
+                var typ_val = try expr.gen(ctx);
+                if (fmono.typ == .slice and typ_val.typ == .ptr) {
+                    typ_val = try typ_val.b.castArrayToSlice(typ_val.typ.ptr.typ.array, ctx);
+                }
+                try res.genIV(typ_val, fmono.index, ctx);
             }
-            try res.genIV(typ_val, field.index, ctx);
         }
     }
     for (self.fields) |field| {
         var typ_val = try field.expr.gen(ctx);
-        const info = try TypDecl.Field.GenInfo.get(typ, field.name, ctx);
+        const info = try TypDecl.Field.Mono.get(typ, field.name, ctx);
         if (info.typ == .slice and typ_val.typ == .ptr) {
             typ_val = try typ_val.b.castArrayToSlice(typ_val.typ.ptr.typ.array, ctx);
         }
@@ -76,12 +79,12 @@ pub fn genConst(self: Struct, ctx: *Codegen) Codegen.Error!Typ {
         const fields = try ok.gpa.alloc(Expr, self.fields.len);
         defer ok.gpa.free(fields);
         if (self.typ == .name) {
-            for (ctx.typ_decls.get(self.typ.name).?.default_fields) |field| {
-                fields[field.index] = field.expr;
+            for (ctx.typ_decls.get(self.typ.name).?.b.fields, 0..) |field, index| {
+                if (field.default) |expr| fields[index] = expr;
             }
         }
         for (self.fields) |field| {
-            const info = try TypDecl.Field.GenInfo.get(self.typ, field.name, ctx);
+            const info = try TypDecl.Field.Mono.get(self.typ, field.name, ctx);
             fields[info.index] = field.expr;
         }
         try ctx.buffer.print(ok.gpa, "\n  ", .{});

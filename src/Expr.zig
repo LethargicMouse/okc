@@ -361,12 +361,12 @@ pub fn genInt(self: Expr, ctx: *Codegen) Codegen.Error!u64 {
             // it is enum
             const name = field.expr.kind.ref.name;
             return ctx.typ_decls.get(.{ .name = name }).?
-                .variants.get(field.vari.name).?;
+                .b.vmap.get(field.vari.name).?;
         },
         .member => |member| {
             // it is enum
             return ctx.typ_decls.get(member.typ.name).?
-                .variants.get(member.vari.name).?;
+                .b.vmap.get(member.vari.name).?;
         },
         else => unreachable,
     }

@@ -58,7 +58,7 @@ pub fn genRefIn(self: Ref, typ: Typ.Name, ctx: *Codegen) Codegen.Error!Val.Ref {
         .typ_decl => |decl| {
             try decl.gen(typ, ctx);
             const index = ctx.typ_decls.get(typ).?
-                .variants.get(self.name).?;
+                .b.vmap.get(self.name).?;
             var res: Val.Typed = .{
                 .typ = .{ .name = typ },
                 .b = .undef,
@@ -133,8 +133,8 @@ pub fn checkIn(
     log.debug("item `{s}` used", .{name_typ.name});
     item.used = true;
     if (try item.getTypDecl(ctx)) |decl| {
-        if (decl.vmap.get(self.name)) |variant| {
-            variant.used = true;
+        if (decl.vmap.get(self.name)) |id| {
+            decl.variants[id].used = true;
             return .{ .typ = typ, .mutable = false };
         }
     }
