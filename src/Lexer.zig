@@ -1,4 +1,10 @@
 const std = @import("std");
+const ascii = std.ascii;
+const fmt = std.fmt;
+const mem = std.mem;
+const assert = std.debug.assert;
+const ArrayList = std.ArrayList;
+const testing = std.testing;
 
 const Lexeme = @import("lexeme.zig").Lexeme;
 const Location = @import("Location.zig");
@@ -13,37 +19,36 @@ cursor: usize = 0,
 
 const Lexer = @This();
 
-pub fn init(gpa: std.mem.Allocator, source: Source) Error!Lexer {
-    const poses = try Pos.makePoses(gpa, source.code);
+pub fn init(source: Source) Error!Lexer {
+    const poses = try Pos.makePoses(source.code);
     return .{
         .source = source,
         .poses = poses,
     };
 }
 
-pub fn lex(self: *Lexer, gpa: std.mem.Allocator) Error![]const Token {
-    defer self.deinit(gpa);
-    var vec = std.ArrayList(Token).empty;
-    errdefer vec.deinit(gpa);
-    try self.populate(gpa, &vec);
-    return vec.toOwnedSlice(gpa);
+pub fn lex(self: *Lexer) Error![]const Token {
+    var vec = ArrayList(Token).empty;
+    errdefer vec.deinit(ok.gpa);
+    try self.populate(&vec);
+    return vec.toOwnedSlice(ok.gpa);
 }
 
-fn populate(self: *Lexer, gpa: std.mem.Allocator, res: *std.ArrayList(Token)) !void {
+fn populate(self: *Lexer, res: *ArrayList(Token)) !void {
     while (true) {
         const before_skip = self.cursor;
         self.skip();
         if (self.cursor == self.source.code.len) {
             // so that eof is right after last lexeme
             self.cursor = before_skip;
-            try res.append(gpa, self.makeToken(.eof, 0));
+            try res.append(ok.gpa, self.makeToken(.eof, 0));
             break;
         }
         if (self.lexNext()) |token| {
-            try res.append(gpa, token);
+            try res.append(ok.gpa, token);
             continue;
         }
-        try res.append(gpa, self.makeToken(.invalid, 1));
+        try res.append(ok.gpa, self.makeToken(.invalid, 1));
         break;
     }
 }
@@ -58,7 +63,7 @@ fn skip(self: *Lexer) void {
 }
 
 fn skipSpaces(self: *Lexer, dirty: *bool) void {
-    const spaces = self.takeWhile(std.ascii.isWhitespace);
+    const spaces = self.takeWhile(ascii.isWhitespace);
     if (spaces.len > 0) {
         dirty.* = true;
         self.cursor += spaces.len;
@@ -66,7 +71,7 @@ fn skipSpaces(self: *Lexer, dirty: *bool) void {
 }
 
 fn skipComment(self: *Lexer, dirty: *bool) void {
-    if (std.mem.startsWith(u8, self.getRest(), "//")) {
+    if (mem.startsWith(u8, self.getRest(), "//")) {
         dirty.* = true;
         while (self.cursor < self.source.code.len and self.source.code[self.cursor] != '\n') {
             self.cursor += 1;
@@ -96,38 +101,56 @@ fn lexBuiltin(self: *Lexer) ?Token {
     if (name.len == 0 or !isNameFirstChar(name[0])) {
         return self.makeToken(.hash, 1);
     }
-    if (std.mem.eql(u8, name, "size")) {
+    if (mem.eql(u8, name, "size")) {
         return self.makeToken(.sizeof, 5);
     }
     return self.makeToken(.bad_builtin, 1 + name.len);
 }
 
+test lexChar {
+    ok.reinit(testing.io, testing.allocator);
+    ok.arena = .init(ok.gpa);
+    defer ok.arena.deinit();
+    try testLexChar("'a", .unclosed_char, 2);
+    try testLexChar("'ab'", .unclosed_char, 2);
+    try testLexChar("'a'x", .{ .char = 'a' }, 3);
+    try testLexChar("'\\", .unclosed_char, 2);
+    try testLexChar("'\\\\", .unclosed_char, 3);
+    try testLexChar("'\\z", .unclosed_char, 3);
+    try testLexChar("'\\z'", .invalid_char, 4);
+    try testLexChar("'\\n'", .{ .char = '\n' }, 4);
+}
+
+fn testLexChar(code: []const u8, res: ?Lexeme, len: u64) !void {
+    assert(ok.initialized);
+    var lexer = Lexer{ .poses = try Pos.makePoses(code), .source = try .new("<test>", code) };
+    const mtok = lexer.lexChar();
+    if (mtok) |tok| {
+        try testing.expectEqual(res, tok.lexeme);
+        try testing.expectEqual(len, tok.location.end.symbol - tok.location.start.symbol);
+    } else try testing.expectEqual(res, null);
+}
+
 fn lexChar(self: *Lexer) ?Token {
     const rest = self.getRest();
-    if (std.mem.startsWith(u8, rest, "'")) {
-        if (rest.len == 1) {
-            return self.makeToken(.unclosed_char, 1);
-        }
-        const c = rest[1];
-        if (c == '\\') {
-            if (rest.len == 2) {
-                return self.makeToken(.unclosed_char, 2);
-            }
-            const msc: ?u8 = switch (rest[2]) {
-                'n' => '\n',
-                else => null,
-            };
-            if (rest.len == 3 or rest[3] != '\'') {
-                return self.makeToken(.unclosed_char, 3);
-            }
-            const special_char = msc orelse {
-                return self.makeToken(.invalid_char, 4);
-            };
-            return self.makeToken(.{ .char = special_char }, 4);
-        }
-        return self.makeToken(.{ .char = c }, 3);
+    if (!mem.startsWith(u8, rest, "'")) return null;
+    if (rest.len == 1) return self.makeToken(.unclosed_char, 1);
+    if (rest.len == 2) return self.makeToken(.unclosed_char, 2);
+    if (rest[1] != '\\') {
+        if (rest[2] != '\'') return self.makeToken(.unclosed_char, 2);
+        return self.makeToken(.{ .char = rest[1] }, 3);
     }
-    return null;
+    const msc = makeControlChar(rest[2]);
+    if (rest.len == 3 or rest[3] != '\'') return self.makeToken(.unclosed_char, 3);
+    const special_char = msc orelse return self.makeToken(.invalid_char, 4);
+    return self.makeToken(.{ .char = special_char }, 4);
+}
+
+fn makeControlChar(c: u8) ?u7 {
+    return switch (c) {
+        'n' => '\n',
+        else => null,
+    };
 }
 
 fn lexStr(self: *Lexer) ?Token {
@@ -150,11 +173,11 @@ fn lexStr(self: *Lexer) ?Token {
 }
 
 fn lexInt(self: *Lexer) ?Token {
-    const res = self.takeWhile(std.ascii.isDigit);
+    const res = self.takeWhile(ascii.isDigit);
     if (res.len == 0) {
         return null;
     }
-    const int = std.fmt.parseInt(u64, res, 10) catch {
+    const int = fmt.parseInt(u64, res, 10) catch {
         return self.makeToken(.int_too_big, res.len);
     };
     return self.makeToken(.{ .int = int }, res.len);
@@ -164,7 +187,7 @@ fn lexVerbal(self: *Lexer) ?Token {
     var res = self.lexName() orelse return null;
     const name = res.lexeme.name;
     inline for (verbal_list) |pair| {
-        if (std.mem.eql(u8, name, pair.str)) {
+        if (mem.eql(u8, name, pair.str)) {
             res.lexeme = pair.lexeme;
             break;
         }
@@ -200,7 +223,7 @@ const verbal_list = [_]LexPair{
 
 fn lexByList(self: *Lexer) ?Token {
     inline for (lex_list) |pair| {
-        if (std.mem.startsWith(u8, self.getRest(), pair.str)) {
+        if (mem.startsWith(u8, self.getRest(), pair.str)) {
             return self.makeToken(pair.lexeme, pair.str.len);
         }
     }
@@ -257,11 +280,11 @@ fn takeWhile(self: Lexer, predicate: fn (u8) bool) []const u8 {
 }
 
 fn isNameFirstChar(c: u8) bool {
-    return std.ascii.isAlphabetic(c) or c == '_';
+    return ascii.isAlphabetic(c) or c == '_';
 }
 
 fn isNameChar(c: u8) bool {
-    return isNameFirstChar(c) or std.ascii.isDigit(c);
+    return isNameFirstChar(c) or ascii.isDigit(c);
 }
 
 fn makeToken(self: *Lexer, lexeme: Lexeme, len: usize) Token {
@@ -276,11 +299,6 @@ fn makeToken(self: *Lexer, lexeme: Lexeme, len: usize) Token {
         location.end.symbol += 1;
     }
     return .{ .lexeme = lexeme, .location = location };
-}
-
-fn deinit(self: *Lexer, gpa: std.mem.Allocator) void {
-    gpa.free(self.poses);
-    self.* = undefined;
 }
 
 pub const Token = struct { lexeme: Lexeme, location: Location };

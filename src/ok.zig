@@ -27,8 +27,12 @@ pub var typ_memo: Memo(Typ) = undefined;
 pub var mods: ArrayList(Module) = undefined;
 pub var mods_map: StringHashMap(u32) = undefined;
 
+pub fn reinit(iio: Io, igpa: Allocator) void {
+    if (initialized) return;
+    init(iio, igpa);
+}
+
 pub fn init(iio: Io, igpa: Allocator) void {
-    assert(!initialized);
     io = iio;
     gpa = igpa;
     initialized = true;

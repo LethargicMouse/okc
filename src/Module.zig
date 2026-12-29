@@ -165,8 +165,8 @@ pub fn fillMap(id: u32, failer: *Failer) Error!void {
 
 pub fn read(path: []const u8, name: []const u8, location: ?Location) Error!Module {
     const source: Source = try .read(path, location);
-    var lexer: Lexer = try .init(ok.gpa, source);
-    const tokens = try lexer.lex(ok.gpa);
+    var lexer: Lexer = try .init(source);
+    const tokens = try lexer.lex();
     defer ok.gpa.free(tokens);
     var parse_state = Parse.State{};
     defer parse_state.deinit(ok.gpa);

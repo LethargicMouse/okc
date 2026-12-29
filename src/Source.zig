@@ -10,6 +10,15 @@ lines: []const []const u8,
 
 const Source = @This();
 
+pub fn new(name: []const u8, code: []const u8) Error!Source {
+    var vec = std.ArrayList([]const u8).empty;
+    defer vec.deinit(ok.gpa);
+    var iter = std.mem.splitAny(u8, code, "\r\n");
+    while (iter.next()) |line| try vec.append(ok.gpa, line);
+    const lines = try ok.arena.allocator().dupe([]const u8, vec.items);
+    return .{ .code = code, .name = name, .lines = lines };
+}
+
 pub fn read(path: []const u8, maybe_location: ?Location) Error!Source {
     const code = std.Io.Dir.cwd()
         .readFileAlloc(ok.io, path, ok.arena.allocator(), .unlimited) catch {
@@ -20,16 +29,5 @@ pub fn read(path: []const u8, maybe_location: ?Location) Error!Source {
         }
         return error.Handled;
     };
-    var vec = std.ArrayList([]const u8).empty;
-    defer vec.deinit(ok.gpa);
-    var iter = std.mem.splitAny(u8, code, "\r\n");
-    while (iter.next()) |line| {
-        try vec.append(ok.gpa, line);
-    }
-    const lines = try ok.arena.allocator().dupe([]const u8, vec.items);
-    return .{
-        .code = code,
-        .name = path,
-        .lines = lines,
-    };
+    return new(path, code);
 }
