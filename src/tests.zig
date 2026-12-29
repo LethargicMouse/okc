@@ -67,6 +67,7 @@ test "examples" {
     try testFile("Enum_Array", "go");
     try testFileWithCode("Context", "fatal: can't launch rockets cuz I'm not evil\n", 1);
     try testFile("Maybe", "hello world\n");
+    try testFile("Bool_Eq", "");
     try testFile("../Std_Test", "hello world\none two three build/out\n");
 }
 

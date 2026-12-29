@@ -2,6 +2,7 @@ pub const Lexeme = union(enum) {
     amp,
     bad_builtin,
     bang,
+    bangeq,
     bral,
     brar,
     brek,
@@ -64,6 +65,7 @@ pub const Lexeme = union(enum) {
 
     pub fn describe(lexeme: @typeInfo(Lexeme).@"union".tag_type.?) []const u8 {
         return switch (lexeme) {
+            .bangeq => "`!=`",
             .none => "`none`",
             .quest => "`?`",
             .deferr => "`defer`",

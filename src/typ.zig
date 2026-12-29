@@ -49,6 +49,10 @@ pub const Typ = union(enum) {
     pub const Ptr = @import("typ/Ptr.zig");
     pub const Slice = @import("typ/Slice.zig");
 
+    pub fn isBool(self: Typ) bool {
+        return self == .prime and self.prime == .bool;
+    }
+
     pub fn getMod(self: Typ) ?u32 {
         return switch (self) {
             .id => |id| id.mod_id,

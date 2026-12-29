@@ -73,20 +73,17 @@ pub fn genConst(self: Str, ctx: *Codegen) Codegen.Error!Typ {
 
 pub fn check(self: *Str, loc: Location, ctx: Check) Error!Expr.Info {
     const ptr = try ok.typ_memo.box(.{ .prime = .u8 });
-    const info = Expr.Info{
-        .typ = .{ .slice = .{
-            .typ = ptr,
-            .sized = true,
-            .mutable = false,
-        } },
+    const info = Expr.Info{ .typ = .{ .slice = .{
+        .typ = ptr,
+        .sized = true,
         .mutable = false,
-    };
+    } }, .mutable = false };
 
     var unescaped = ArrayList(u8).empty;
     defer unescaped.deinit(ok.gpa);
     while (self.b.len != 0) {
         const c = Lexer.unescapeChar(&self.b) orelse {
-            ctx.s.failer.fail(loc, "bad character: `{s}`", .{self.b[0..2]});
+            ctx.s.failer.fail(loc, "bad character: `{s}`", .{self.b[0..@min(self.b.len, 2)]});
             return info;
         };
         try unescaped.append(ok.gpa, c);

@@ -232,6 +232,7 @@ fn lexByList(self: *Lexer) ?Token {
 
 const lex_list = [_]LexPair{
     .{ .str = "?", .lexeme = .quest },
+    .{ .str = "!=", .lexeme = .bangeq },
     .{ .str = "!", .lexeme = .bang },
     .{ .str = ">=", .lexeme = .moreq },
     .{ .str = ">", .lexeme = .mor },

@@ -56,7 +56,7 @@ pub fn gen(self: Binary, ctx: *Codegen) Codegen.Error!Val.Typed {
     const right_ref = try self.right.genRef(ctx);
     var left: Val.Typed = undefined;
     var right: Val.Typed = undefined;
-    if (left_ref.inner_typ.isNumber()) {
+    if (left_ref.inner_typ.isNumber() or left_ref.inner_typ.isBool()) {
         left = try left_ref.loadTypVal(ctx);
         right = try right_ref.loadTypVal(ctx);
     } else {
@@ -70,10 +70,7 @@ pub fn gen(self: Binary, ctx: *Codegen) Codegen.Error!Val.Typed {
         };
     }
     const tmp = try Binary.genOnVals(self.kind, left.typ, left.b, right.b, ctx);
-    return .{
-        .typ = self.kind.getRetTyp(left.typ),
-        .b = .{ .tmp = tmp },
-    };
+    return .{ .typ = self.kind.getRetTyp(left.typ), .b = .{ .tmp = tmp } };
 }
 
 pub fn genOnVals(kind: Kind, typ: Typ, a: Val, b: Val, ctx: *Codegen) Codegen.Error!u32 {
@@ -111,7 +108,7 @@ pub const Kind = enum {
     }
 
     pub fn parse(prior: u8, ctx: Parse) Parse.Error!Kind {
-        const res = Binary.Kind.fromLexeme(ctx.tokens[ctx.s.cursor].lexeme) orelse
+        const res = fromLexeme(ctx.tokens[ctx.s.cursor].lexeme) orelse
             return error.ParseFailed;
         if (res.getPrior() < prior) return error.ParseFailed;
         ctx.s.cursor += 1;
@@ -154,6 +151,7 @@ pub const Kind = enum {
 
     pub fn fromLexeme(lexeme: Lexeme) ?Kind {
         return switch (lexeme) {
+            .bangeq => .neq,
             .pipe => .orb,
             .amp => .andb,
             .equ2 => .equ,
