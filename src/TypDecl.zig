@@ -121,7 +121,6 @@ pub fn genById(idtyp: Typ.Id, ctx: *Codegen) Codegen.Error!void {
     log.debug("gen typ decl `{f}` in mod `{s}`", .{ idtyp, ok.mods.items[ctx.mod_id].name });
     switch (idtyp.item.kind) {
         .typ_decl => |decl| try decl.gen(idtyp, ctx),
-        .use => try idtyp.item.kind.typ_decl.gen(idtyp, ctx),
         else => unreachable,
     }
 }

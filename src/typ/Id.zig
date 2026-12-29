@@ -1,6 +1,5 @@
 const std = @import("std");
-const meta = std.meta;
-const autoHashStrat = std.hash.autoHashStrat;
+const mem = std.mem;
 const Wyhash = std.hash.Wyhash;
 const Writer = std.Io.Writer;
 
@@ -40,11 +39,14 @@ pub fn parseGenericTyp(ctx: Parse) Parse.Error!Typ {
 }
 
 pub fn eql(a: Id, b: Id) bool {
-    return meta.eql(a, b);
+    return a.mod_id == b.mod_id and a.item == b.item and a.generics.len == b.generics.len and
+        (a.generics.len == 0 or a.generics.ptr == b.generics.ptr);
 }
 
 pub fn hashIn(self: Id, hasher: *Wyhash) void {
-    autoHashStrat(hasher, self, .Shallow);
+    hasher.update(mem.asBytes(&self.mod_id));
+    hasher.update(mem.asBytes(&self.item));
+    if (self.generics.len != 0) hasher.update(mem.asBytes(&self.generics));
 }
 
 pub fn format(self: Id, writer: *Writer) Writer.Error!void {

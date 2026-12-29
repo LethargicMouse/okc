@@ -127,7 +127,10 @@ pub fn checkIn(
 ) Error!Expr.Info {
     log.debug("check var `{s}` in type `{f}`", .{ self.name, typ });
     if (typ == .err) return .{ .typ = .err, .mutable = true };
-    const mod_id = typ.getMod() orelse return .{ .typ = .err, .mutable = true };
+    const mod_id = typ.getMod() orelse {
+        ctx.s.failer.noMember(location, self.name, typ);
+        return .{ .typ = .err, .mutable = true };
+    };
     if (typ == .id and typ.id.item.kind == .typ_decl) {
         const decl = typ.id.item.kind.typ_decl;
         if (decl.vmap.get(self.name)) |id| {
