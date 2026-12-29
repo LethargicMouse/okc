@@ -266,7 +266,7 @@ fn parseLiteral(ctx: Parse) Parse.Error!Expr {
     const location = Location.get(ctx);
     const kind: Kind = switch (ctx.tokens[ctx.s.cursor].lexeme) {
         .name => |name| .{ .ref = .{ .name = name } },
-        .str => |str| .{ .str = .{ .bare = str } },
+        .str => |str| .{ .str = .{ .b = str } },
         .int => |val| .{ .int = .{ .val = val } },
         .tru => .{ .bool = true },
         .fals => .{ .bool = false },
@@ -435,7 +435,7 @@ pub fn check(self: *Expr, hint: Expr.Hint, ctx: Check) Error!Expr.Info {
         .array => |*array| array.check(hint.typ, ctx),
         .struc => |*struc| struc.check(self.location, hint.typ, ctx),
         .int => |*int| int.check(),
-        .str => Str.check(),
+        .str => |*str| str.check(self.location, ctx),
         .ref => |*vari| vari.check(
             self.location,
             if (hint.mutable) .mutable else .constant,

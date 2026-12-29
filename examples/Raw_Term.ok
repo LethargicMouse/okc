@@ -30,8 +30,8 @@ fn main() i32 {
     termios.cc[vmin] = 0;
     val flush = 2;
     tcsetattr(stdin, flush, &termios);
-    putStr("\x1b[2J    six seven");
-    for true {
+    put_str("\e[2J    six seven");
+    for {
         var input = [0];
         read(stdin, &input, 1);
         if (input[0] == 'q') {
@@ -43,7 +43,7 @@ fn main() i32 {
     return 0;
 }
 
-fn putStr(str: []u8) void {
+fn put_str(str: []u8) void {
     val stdout = 1;
     write(stdout, str.ptr, str.len);
 }

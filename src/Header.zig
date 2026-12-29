@@ -51,7 +51,7 @@ pub fn parse(mode: Parse.Mode, ctx: Parse) Parse.Error!Named {
     const ret_typ: Typ = try .parse(ctx);
     return .{ .name = name, .b = .{
         .generics = generics,
-        .generics_usage = try .initEmpty(ok.gpa, generics.len),
+        .generics_usage = try .initEmpty(ok.arena.allocator(), generics.len),
         .params = params,
         .context = context,
         .ret_typ = ret_typ,
@@ -87,8 +87,4 @@ pub fn check(self: *Header, ctx: Check) Error!void {
         const item = try Item.getNamed(generic.b, ctx.inScope(&scope));
         self.generics_usage.setValue(i, item.?.used);
     }
-}
-
-pub fn deinit(self: *Header) void {
-    self.generics_usage.deinit(ok.gpa);
 }

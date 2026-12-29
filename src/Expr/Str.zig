@@ -1,58 +1,35 @@
 const std = @import("std");
-const Allocator = std.mem.Allocator;
+const ArrayList = std.ArrayList;
+const Writer = std.Io.Writer;
 
+const Check = @import("../Check.zig");
 const Codegen = @import("../Codegen.zig");
 const Expr = @import("../Expr.zig");
+const Lexer = @import("../Lexer.zig");
+const Location = @import("../Location.zig");
 const ok = @import("../ok.zig");
 const Error = ok.Error;
 const Typ = @import("../typ.zig").Typ;
 const Val = @import("../val.zig").Val;
 
-bare: []const u8,
-
 const Str = @This();
+b: []const u8,
+
+const Escaped = struct {
+    b: []const u8,
+
+    pub fn format(self: Escaped, writer: *Writer) Writer.Error!void {
+        for (self.b) |c| try writer.print("\\{x:0>2}", .{c});
+    }
+};
 
 pub fn genDecl(self: Str, ctx: *Codegen) Codegen.Error!Expr.Str.GenInfo {
-    const unescaped = try self.unescape(ok.gpa);
-    defer ok.gpa.free(unescaped.repr);
     const tmp = ctx.counter.next();
-    try ctx.writer.interface.print("\n@.s{} = private unnamed_addr constant [{} x i8] c\"{s}\\00\", align 1", .{
-        tmp,
-        unescaped.len + 1,
-        unescaped.repr,
-    });
-    return .{
-        .len = unescaped.len,
-        .tmp = tmp,
-    };
-}
-
-fn unescape(self: Str, gpa: Allocator) Allocator.Error!Unescaped {
-    var vec = try std.ArrayList(u8).initCapacity(gpa, self.bare.len);
-    var i: usize = 0;
-    var len = self.bare.len;
-    while (i < self.bare.len) : (i += 1) {
-        if (self.bare[i] == '\\') {
-            i += 1;
-            len -= 1;
-            switch (self.bare[i]) {
-                'n' => try vec.appendSlice(gpa, "\\0A"),
-                'x' => {
-                    try vec.append(gpa, '\\');
-                    try vec.appendSlice(gpa, self.bare[i + 1 .. i + 3]);
-                    i += 2;
-                    len -= 2;
-                },
-                else => {
-                    std.log.err("bad escape symbol: `\\{c}`", .{self.bare[i]});
-                    // supposed to be checked by `Checker`
-                    unreachable;
-                },
-            }
-        } else try vec.append(gpa, self.bare[i]);
-    }
-    const repr = try vec.toOwnedSlice(gpa);
-    return .{ .len = len, .repr = repr };
+    try ctx.writer.interface.print(
+        "\n@.s{} = private unnamed_addr constant [{} x i8] c\"{f}\\00\", align 1",
+        .{ tmp, self.b.len + 1, Escaped{ .b = self.b } },
+    );
+    return .{ .len = self.b.len, .tmp = tmp };
 }
 
 pub fn gen(self: Str, ctx: *Codegen) Codegen.Error!Val.Typed {
@@ -94,9 +71,9 @@ pub fn genConst(self: Str, ctx: *Codegen) Codegen.Error!Typ {
     } };
 }
 
-pub fn check() Error!Expr.Info {
+pub fn check(self: *Str, loc: Location, ctx: Check) Error!Expr.Info {
     const ptr = try ok.typ_memo.box(.{ .prime = .u8 });
-    return .{
+    const info = Expr.Info{
         .typ = .{ .slice = .{
             .typ = ptr,
             .sized = true,
@@ -104,6 +81,18 @@ pub fn check() Error!Expr.Info {
         } },
         .mutable = false,
     };
+
+    var unescaped = ArrayList(u8).empty;
+    defer unescaped.deinit(ok.gpa);
+    while (self.b.len != 0) {
+        const c = Lexer.unescapeChar(&self.b) orelse {
+            ctx.s.failer.fail(loc, "bad character: `{s}`", .{self.b[0..2]});
+            return info;
+        };
+        try unescaped.append(ok.gpa, c);
+    }
+    self.b = try ok.arena.allocator().dupe(u8, unescaped.items);
+    return info;
 }
 
 pub const GenInfo = struct {

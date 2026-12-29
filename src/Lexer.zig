@@ -111,12 +111,12 @@ test lexChar {
     ok.reinit(testing.io, testing.allocator);
     ok.arena = .init(ok.gpa);
     defer ok.arena.deinit();
-    try testLexChar("'a", .unclosed_char, 2);
-    try testLexChar("'ab'", .unclosed_char, 2);
+    try testLexChar("'a", .unclosed_char, 1);
+    try testLexChar("'ab'", .invalid_char, 4);
     try testLexChar("'a'x", .{ .char = 'a' }, 3);
-    try testLexChar("'\\", .unclosed_char, 2);
-    try testLexChar("'\\\\", .unclosed_char, 3);
-    try testLexChar("'\\z", .unclosed_char, 3);
+    try testLexChar("'\\", .unclosed_char, 1);
+    try testLexChar("'\\\\", .unclosed_char, 1);
+    try testLexChar("'\\z", .unclosed_char, 1);
     try testLexChar("'\\z'", .invalid_char, 4);
     try testLexChar("'\\n'", .{ .char = '\n' }, 4);
 }
@@ -133,43 +133,43 @@ fn testLexChar(code: []const u8, res: ?Lexeme, len: u64) !void {
 
 fn lexChar(self: *Lexer) ?Token {
     const rest = self.getRest();
-    if (!mem.startsWith(u8, rest, "'")) return null;
-    if (rest.len == 1) return self.makeToken(.unclosed_char, 1);
-    if (rest.len == 2) return self.makeToken(.unclosed_char, 2);
-    if (rest[1] != '\\') {
-        if (rest[2] != '\'') return self.makeToken(.unclosed_char, 2);
-        return self.makeToken(.{ .char = rest[1] }, 3);
-    }
-    const msc = makeControlChar(rest[2]);
-    if (rest.len == 3 or rest[3] != '\'') return self.makeToken(.unclosed_char, 3);
-    const special_char = msc orelse return self.makeToken(.invalid_char, 4);
-    return self.makeToken(.{ .char = special_char }, 4);
+    if (rest[0] != '\'') return null;
+    const len = mem.findScalar(u8, rest[1..], '\'') orelse
+        return self.makeToken(.unclosed_char, 1);
+    var s = rest[1 .. len + 1];
+    const c = unescapeChar(&s) orelse return self.makeToken(.invalid_char, len + 2);
+    if (s.len != 0) return self.makeToken(.invalid_char, len + 2);
+    return self.makeToken(.{ .char = c }, len + 2);
 }
 
-fn makeControlChar(c: u8) ?u7 {
+pub fn unescapeChar(s: *[]const u8) ?u8 {
+    if (s.len == 0) return null;
+    if (s.*[0] != '\\') {
+        defer s.* = s.*[1..];
+        return s.*[0];
+    }
+    if (s.len == 1) return null;
+    if (makeControlChar(s.*[1])) |c| {
+        s.* = s.*[2..];
+        return c;
+    }
+    return null;
+}
+
+fn makeControlChar(c: u8) ?u8 {
     return switch (c) {
         'n' => '\n',
+        'e' => '\x1b',
         else => null,
     };
 }
 
 fn lexStr(self: *Lexer) ?Token {
-    if (self.source.code[self.cursor] != '"') {
-        return null;
-    }
-    const start = self.cursor;
-    self.cursor += 1;
-    while (self.cursor < self.source.code.len and self.source.code[self.cursor] != '"') {
-        self.cursor += 1;
-    }
-    if (self.cursor == self.source.code.len) {
-        self.cursor = start;
+    const rest = self.getRest();
+    if (rest[0] != '"') return null;
+    const len = mem.findScalar(u8, rest[1..], '"') orelse
         return self.makeToken(.unclosed_str, 1);
-    }
-    const end = self.cursor;
-    self.cursor = start;
-    const str = self.source.code[start + 1 .. end];
-    return self.makeToken(.{ .str = str }, end + 1 - start);
+    return self.makeToken(.{ .str = rest[1 .. len + 1] }, len + 2);
 }
 
 fn lexInt(self: *Lexer) ?Token {
