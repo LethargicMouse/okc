@@ -6,6 +6,7 @@ const Binary = @import("Binary.zig");
 const Call = @import("Call.zig");
 const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
+const Constructor = @import("Constructor.zig");
 const Deref = @import("Deref.zig");
 pub const Field = @import("Expr/Field.zig");
 pub const Int = @import("Expr/Int.zig");
@@ -16,7 +17,6 @@ pub const Notb = @import("Expr/Notb.zig");
 pub const Ptr = @import("Expr/Ptr.zig");
 pub const Sizeof = @import("Expr/Sizeof.zig");
 pub const Str = @import("Expr/Str.zig");
-pub const Struct = @import("Expr/Struct.zig");
 pub const Subslice = @import("Expr/Subslice.zig");
 pub const Undef = @import("Expr/Undef.zig");
 const Failer = @import("Failer.zig");
@@ -99,6 +99,7 @@ pub const Kind = union(enum) {
     bool: bool,
     call: *Call.Simple,
     char: u8,
+    constr: Constructor,
     deref: *Deref,
     elem: *Subscript,
     field: *Field,
@@ -106,7 +107,7 @@ pub const Kind = union(enum) {
     int: Int,
     member: Member,
     method: *Method,
-    named_struc: Struct.Named,
+    named_constr: Constructor.Named,
     neg: *Neg,
     none: None,
     notb: *Notb,
@@ -114,7 +115,6 @@ pub const Kind = union(enum) {
     ref: Ref,
     sizeof: Sizeof,
     str: Str,
-    struc: Struct,
     subslice: *Subslice,
     undef: Undef,
 
@@ -250,8 +250,8 @@ pub fn parseAtom(mode: Parse.Mode, ctx: Parse) Parse.Error!Expr {
         Member.parseExpr,
         Array.parseExpr,
         Unary.parseExpr,
-        Struct.parseExpr,
-        Struct.Named.parseExpr,
+        Constructor.parseExpr,
+        Constructor.Named.parseExpr,
         parsePar,
         parseLiteral,
     }, ctx) catch |err| {
@@ -293,13 +293,13 @@ pub fn genRef(self: Expr, ctx: *Codegen) Codegen.Error!Val.Ref {
         .call,
         .method,
         .binary,
-        .named_struc,
+        .named_constr,
         .int,
         .str,
         .char,
         .undef,
         .bool,
-        .struc,
+        .constr,
         .array,
         .ptr,
         .neg,
@@ -324,7 +324,7 @@ pub fn gen(self: Expr, ctx: *Codegen) Codegen.Error!Val.Typed {
         .subslice => |subslice| subslice.gen(ctx),
         .sizeof => |sizeof| sizeof.gen(ctx),
         .array => |array| array.gen(ctx),
-        .struc => |struc| struc.gen(ctx),
+        .constr => |constr| constr.gen(ctx),
         .int => |int| int.gen(),
         .str => |str| str.gen(ctx),
         .ref => |vari| vari.gen(ctx),
@@ -340,7 +340,7 @@ pub fn gen(self: Expr, ctx: *Codegen) Codegen.Error!Val.Typed {
         .call => |call| call.gen(ctx),
         .binary => |binary| binary.gen(ctx),
         .field => |field| field.gen(ctx),
-        .named_struc => |struc| struc.bare.gen(ctx),
+        .named_constr => |constr| constr.bare.gen(ctx),
         .elem => |elem| elem.gen(ctx),
     };
 }
@@ -348,8 +348,8 @@ pub fn gen(self: Expr, ctx: *Codegen) Codegen.Error!Val.Typed {
 pub fn genConst(self: Expr, ctx: *Codegen) Codegen.Error!Typ {
     switch (self.kind) {
         .str => |str| return str.genConst(ctx),
-        .named_struc => |struc| return struc.bare.genConst(ctx),
-        .struc => |struc| return struc.genConst(ctx),
+        .named_constr => |constr| return constr.bare.genConst(ctx),
+        .constr => |constr| return constr.genConst(ctx),
         .array => |array| return array.genConst(ctx),
         else => unreachable,
     }
@@ -400,10 +400,10 @@ pub fn ensureComptime(self: Expr, failer: *Failer) void {
         .array => |array| for (array.exprs) |expr| {
             expr.ensureComptime(failer);
         },
-        .named_struc => |named| for (named.bare.fields) |field| {
+        .named_constr => |named| for (named.bare.fields) |field| {
             field.expr.ensureComptime(failer);
         },
-        .struc => |struc| for (struc.fields) |field| {
+        .constr => |constr| for (constr.fields) |field| {
             field.expr.ensureComptime(failer);
         },
     }
@@ -433,7 +433,7 @@ pub fn check(self: *Expr, hint: Expr.Hint, ctx: Check) Error!Expr.Info {
         .subslice => |subslice| subslice.check(self.location, ctx),
         .sizeof => |*sizeof| sizeof.check(ctx),
         .array => |*array| array.check(hint.typ, ctx),
-        .struc => |*struc| struc.check(self.location, hint.typ, ctx),
+        .constr => |*constr| constr.check(self.location, hint.typ, ctx),
         .int => |*int| int.check(),
         .str => |*str| str.check(self.location, ctx),
         .ref => |*vari| vari.check(
@@ -454,7 +454,7 @@ pub fn check(self: *Expr, hint: Expr.Hint, ctx: Check) Error!Expr.Info {
         .call => |call| call.check(hint.typ, ctx),
         .binary => |binary| binary.check(ctx),
         .field => |field| field.check(self.location, hint.mutable, ctx),
-        .named_struc => |*struc| struc.check(self.location, ctx),
+        .named_constr => |*constr| constr.check(self.location, ctx),
         .elem => |elem| elem.check(self.location, ctx),
     };
 }

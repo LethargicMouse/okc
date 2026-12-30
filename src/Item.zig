@@ -123,7 +123,7 @@ pub fn checkUsage(self: Item, ctx: Check) void {
 
 pub fn deinit(self: *Item) void {
     switch (self.kind) {
-        .typ_decl => |*struc| struc.deinit(),
+        .typ_decl => |*decl| decl.deinit(),
         else => {},
     }
 }

@@ -1,43 +1,155 @@
 const std = @import("std");
 const assert = std.debug.assert;
+const StringHashMap = std.StringHashMapUnmanaged;
 
-const Check = @import("../Check.zig");
-const Codegen = @import("../Codegen.zig");
-const Expr = @import("../Expr.zig");
-const Location = @import("../Location.zig");
-const ok = @import("../ok.zig");
+const Check = @import("Check.zig");
+const Codegen = @import("Codegen.zig");
+const Expr = @import("Expr.zig");
+const Location = @import("Location.zig");
+const ok = @import("ok.zig");
 const Error = ok.Error;
-const Parse = @import("../Parse.zig");
-const Typ = @import("../typ.zig").Typ;
-const TypDecl = @import("../TypDecl.zig");
-const Val = @import("../val.zig").Val;
-pub const Field = @import("Struct/Field.zig");
-pub const Named = @import("Struct/Named.zig");
-const Typed = @import("Struct/Typed.zig");
+const Parse = @import("Parse.zig");
+const Typ = @import("typ.zig").Typ;
+const TypDecl = @import("TypDecl.zig");
+const Val = @import("val.zig").Val;
 
 fields: []Field,
 typ: Typ = .any,
 
-const Struct = @This();
+const Constructor = @This();
+
+pub const Field = struct {
+    name: []const u8,
+    expr: Expr,
+    location: Location,
+
+    pub fn parse(ctx: Parse) Parse.Error!Field {
+        const location = Location.get(ctx);
+        const name = try Parse.parseName(.loud, ctx);
+        try Parse.expect(.equ, .loud, ctx);
+        const expr: Expr = try .parse(.loud, ctx);
+        return .{
+            .name = name,
+            .expr = expr,
+            .location = location,
+        };
+    }
+
+    pub fn check(
+        self: *Field,
+        constr_typ: Typ,
+        decl: TypDecl,
+        map: StringHashMap(Typ),
+        ctx: Check,
+    ) Error!void {
+        const id = decl.fmap.get(self.name) orelse {
+            ctx.s.failer.noField(self.location, self.name, constr_typ);
+            return;
+        };
+        const decl_typ = try decl.fields[id].typ.resolve(map);
+        const info = try self.expr.check(.{ .typ = decl_typ }, ctx);
+        _ = info.typ.unify(decl_typ, self.expr.location, &ctx.s.failer);
+    }
+};
+
+pub const Named = struct {
+    bare: Constructor,
+    name: []const u8,
+
+    pub fn parseExpr(ctx: Parse) Parse.Error!Expr {
+        const location = Location.get(ctx);
+        const name = try Parse.parseName(.quiet, ctx);
+        const fields = try Constructor.parseBody(ctx);
+        return .{
+            .location = location,
+            .kind = .{ .named_constr = .{
+                .name = name,
+                .bare = .{ .fields = fields },
+            } },
+        };
+    }
+
+    pub fn check(self: *Named, loc: Location, ctx: Check) Error!Expr.Info {
+        return self.bare.typed(try TypDecl.checkTyped(.{
+            .name = .{ .loc = loc, .b = self.name },
+            .generics = &.{},
+        }, .fake, ctx)).check(loc, ctx);
+    }
+};
+
+const Typed = struct {
+    bare: *Constructor,
+    typ: Typ,
+
+    pub fn check(self: Typed, loc: Location, ctx: Check) Error!Expr.Info {
+        std.log.debug("check struct expr of `{f}`", .{self.typ});
+        const err = Expr.Info{
+            .typ = .err,
+            .mutable = false,
+        };
+        const idtyp = if (self.typ == .id) self.typ.id else {
+            ctx.s.failer.notCompound(loc, self.typ);
+            return err;
+        };
+        idtyp.item.used = true;
+        const decl = if (idtyp.item.kind == .typ_decl) idtyp.item.kind.typ_decl else {
+            ctx.s.failer.notCompound(loc, self.typ);
+            return err;
+        };
+        const generics = try ok.arena.allocator().alloc(Typ, decl.generics.len);
+        if (idtyp.generics.len == 0) {
+            @memset(generics, .any);
+        } else @memcpy(generics, idtyp.generics);
+
+        var resolve_map = StringHashMap(Typ).empty;
+        defer resolve_map.deinit(ok.gpa);
+        for (decl.generics, generics) |generic, *typ| {
+            try resolve_map.put(ok.gpa, generic.b, .{ .lazy = .from(typ) });
+        }
+        for (self.bare.fields) |*field| {
+            try field.check(self.typ, decl, resolve_map, ctx);
+        }
+        for (decl.fields) |fdecl| {
+            if (fdecl.default != null) continue;
+            var not_init = true;
+            for (self.bare.fields) |field| {
+                if (std.mem.eql(u8, fdecl.name.b, field.name)) {
+                    not_init = false;
+                    break;
+                }
+            }
+            if (not_init) ctx.s.failer.notInit(loc, fdecl.name.b, idtyp.item.name.b);
+        }
+        self.bare.typ = .{ .id = .{
+            .mod_id = idtyp.mod_id,
+            .item = idtyp.item,
+            .generics = try ctx.typ_memo.save(generics),
+        } };
+        return .{
+            .typ = self.bare.typ,
+            .mutable = false,
+        };
+    }
+};
 
 pub fn parseExpr(ctx: Parse) Parse.Error!Expr {
     const location = Location.get(ctx);
     try Parse.expect(.dot, .quiet, ctx);
-    const fields = try Expr.Struct.parseBody(ctx);
+    const fields = try Constructor.parseBody(ctx);
     return .{
         .location = location,
-        .kind = .{ .struc = .{ .fields = fields } },
+        .kind = .{ .constr = .{ .fields = fields } },
     };
 }
 
 pub fn parseBody(ctx: Parse) Parse.Error![]Field {
     try Parse.expect(.curl, .quiet, ctx);
-    const fields = try Parse.sepCollect(Expr.Struct.Field.parse, .{}, ctx);
+    const fields = try Parse.sepCollect(Field.parse, .{}, ctx);
     try Parse.expect(.curr, .loud, ctx);
     return fields;
 }
 
-pub fn gen(self: Struct, ctx: *Codegen) Codegen.Error!Val.Typed {
+pub fn gen(self: Constructor, ctx: *Codegen) Codegen.Error!Val.Typed {
     std.log.debug("gen expr struct of type `{f}`", .{self.typ});
     var typ = try self.typ.solve();
     typ = try typ.resolve(ctx.resolve_map);
@@ -71,7 +183,7 @@ pub fn gen(self: Struct, ctx: *Codegen) Codegen.Error!Val.Typed {
     return res;
 }
 
-pub fn genConst(self: Struct, ctx: *Codegen) Codegen.Error!Typ {
+pub fn genConst(self: Constructor, ctx: *Codegen) Codegen.Error!Typ {
     if (self.typ == .id) try TypDecl.genById(self.typ.id, ctx);
     try ctx.buffer.print(ok.gpa, "{f} {{", .{Typ.LLPrinter{ .typ = self.typ }});
     var fields: []Expr = &.{};
@@ -102,7 +214,7 @@ pub fn genConst(self: Struct, ctx: *Codegen) Codegen.Error!Typ {
 }
 
 pub fn check(
-    self: *Struct,
+    self: *Constructor,
     location: Location,
     hint: Typ,
     ctx: Check,
@@ -127,11 +239,11 @@ pub fn check(
     }
 }
 
-pub fn typed(self: *Struct, typ: Typ) Typed {
+pub fn typed(self: *Constructor, typ: Typ) Typed {
     return .{ .bare = self, .typ = typ };
 }
 
-fn checkSlice(self: *Struct, slice: Typ.Slice, loc: Location, ctx: Check) !Expr.Info {
+fn checkSlice(self: *Constructor, slice: Typ.Slice, loc: Location, ctx: Check) !Expr.Info {
     var was_ptr: ?*const Typ = null;
     var was_len = false;
     for (self.fields) |*field| {
