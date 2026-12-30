@@ -4,10 +4,9 @@ const log = std.log;
 const mem = std.mem;
 const StringHashMap = std.StringHashMapUnmanaged;
 
-const Assign = @import("Assign.zig");
 const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
-const Expr = @import("Expr.zig");
+const Field = @import("Field.zig");
 const Item = @import("Item.zig");
 const Layout = @import("Layout.zig");
 const Module = @import("Module.zig");
@@ -201,46 +200,6 @@ pub fn check(self: *TypDecl, public: bool, ctx: Check) Error!void {
         try self.vmap.put(ok.gpa, variant.name.b, @intCast(id));
     }
 }
-
-pub const Field = struct {
-    name: Name,
-    typ: Typ,
-    default: ?Expr,
-    used: bool = false,
-
-    pub fn parse(ctx: Parse) Parse.Error!Field {
-        const name = try Name.parse(.loud, ctx);
-        try Parse.expect(.colon, .loud, ctx);
-        const typ: Typ = try .parse(ctx);
-        const default = try Parse.maybe(Assign.parsePostfix, .{}, ctx);
-        return .{
-            .name = name,
-            .typ = typ,
-            .default = default,
-        };
-    }
-
-    pub const Mono = struct {
-        id: u32,
-        typ: Typ,
-
-        pub fn get(typ: Typ, name: []const u8, ctx: *Codegen) Codegen.Error!Field.Mono {
-            log.debug("get field `{s}` of `{f}`", .{ name, typ });
-            if (typ == .id) {
-                try TypDecl.genById(typ.id, ctx);
-                const decl = ctx.typ_decls.get(typ.id).?;
-                const id = decl.field_ids[decl.b.fmap.get(name).?];
-                return .{ .typ = decl.field_typs[id], .id = id };
-            } else if (mem.eql(u8, name, "ptr")) {
-                return .{ .typ = .{ .slice = .{
-                    .typ = typ.slice.typ,
-                    .mutable = typ.slice.mutable,
-                    .sized = false,
-                } }, .id = 0 };
-            } else return .{ .typ = .{ .prime = .u64 }, .id = 1 };
-        }
-    };
-};
 
 pub fn deinit(self: *TypDecl) void {
     self.fmap.deinit(ok.gpa);

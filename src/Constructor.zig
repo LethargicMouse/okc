@@ -174,7 +174,7 @@ pub fn gen(self: Constructor, ctx: *Codegen) Codegen.Error!Val.Typed {
     }
     for (self.fields) |field| {
         var typ_val = try field.expr.gen(ctx);
-        const info = try TypDecl.Field.Mono.get(typ, field.name, ctx);
+        const info = try ok.Field.Mono.get(typ, field.name, ctx);
         if (info.typ == .slice and typ_val.typ == .ptr) {
             typ_val = try typ_val.b.castArrayToSlice(typ_val.typ.ptr.typ.array, ctx);
         }
@@ -197,7 +197,7 @@ pub fn genConst(self: Constructor, ctx: *Codegen) Codegen.Error!Typ {
         }
     } else fields = try ok.gpa.alloc(Expr, self.fields.len);
     for (self.fields) |field| {
-        const info = try TypDecl.Field.Mono.get(self.typ, field.name, ctx);
+        const info = try ok.Field.Mono.get(self.typ, field.name, ctx);
         fields[info.id] = field.expr;
     }
     if (fields.len != 0) {
