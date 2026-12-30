@@ -1,14 +1,13 @@
 const std = @import("std");
 const assert = std.debug.assert;
 
-const Typ = @import("../typ.zig").Typ;
-const Val = @import("../val.zig").Val;
-const Expr = @import("../Expr.zig");
-
-val: u64,
-typ: Typ = .int,
+const Typ = @import("typ.zig").Typ;
+const Val = @import("val.zig").Val;
+const Expr = @import("Expr.zig");
 
 const Int = @This();
+val: u64,
+typ: Typ = .int,
 
 pub fn gen(self: Int) Val.Typed {
     return .{
