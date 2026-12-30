@@ -1,13 +1,13 @@
-const Binary = @import("../Binary.zig");
-const Check = @import("../Check.zig");
-const Codegen = @import("../Codegen.zig");
-const Expr = @import("../Expr.zig");
-const Location = @import("../Location.zig");
-const ok = @import("../ok.zig");
+const Binary = @import("Binary.zig");
+const Check = @import("Check.zig");
+const Codegen = @import("Codegen.zig");
+const Expr = @import("Expr.zig");
+const Location = @import("Location.zig");
+const ok = @import("ok.zig");
 const Error = ok.Error;
-const Parse = @import("../Parse.zig");
-const Subscript = @import("../Subscript.zig");
-const Val = @import("../val.zig").Val;
+const Parse = @import("Parse.zig");
+const Subscript = @import("Subscript.zig");
+const Val = @import("val.zig").Val;
 
 expr: Expr,
 start: Expr,
