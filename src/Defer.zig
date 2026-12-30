@@ -1,13 +1,14 @@
-const Check = @import("../Check.zig");
-const Location = @import("../Location.zig");
-const ok = @import("../ok.zig");
+const Check = @import("Check.zig");
+const Location = @import("Location.zig");
+const ok = @import("ok.zig");
 const Error = ok.Error;
-const Parse = @import("../Parse.zig");
-const Stmt = @import("../Stmt.zig");
+const Parse = @import("Parse.zig");
+const Stmt = @import("Stmt.zig");
 
+const Defer = @This();
 inner: *Stmt,
 
-pub fn check(self: @This(), ctx: Check) Error!void {
+pub fn check(self: Defer, ctx: Check) Error!void {
     const cflow = try self.inner.check(ctx);
     switch (cflow) {
         .cont => {},
