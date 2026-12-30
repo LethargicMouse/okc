@@ -1,16 +1,16 @@
-const Call = @import("../Call.zig");
-const Check = @import("../Check.zig");
-const Codegen = @import("../Codegen.zig");
-const Expr = @import("../Expr.zig");
-const Location = @import("../Location.zig");
-const ok = @import("../ok.zig");
+const Call = @import("Call.zig");
+const Check = @import("Check.zig");
+const Codegen = @import("Codegen.zig");
+const Expr = @import("Expr.zig");
+const Location = @import("Location.zig");
+const ok = @import("ok.zig");
 const Error = ok.Error;
-const Parse = @import("../Parse.zig");
+const Parse = @import("Parse.zig");
 const parseName = Parse.parseName;
-const Ref = @import("../Ref.zig");
-const Typ = @import("../typ.zig").Typ;
-const TypDecl = @import("../TypDecl.zig");
-const Val = @import("../val.zig").Val;
+const Ref = @import("Ref.zig");
+const Typ = @import("typ.zig").Typ;
+const TypDecl = @import("TypDecl.zig");
+const Val = @import("val.zig").Val;
 
 expr: Expr,
 ref: Ref,
