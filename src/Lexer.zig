@@ -12,6 +12,7 @@ const ok = @import("ok.zig");
 const Error = ok.Error;
 const Pos = @import("Pos.zig");
 const Source = @import("Source.zig");
+const Str = @import("Str.zig");
 
 source: Source,
 poses: []const Pos,
@@ -137,31 +138,9 @@ fn lexChar(self: *Lexer) ?Token {
     const len = mem.findScalar(u8, rest[1..], '\'') orelse
         return self.makeToken(.unclosed_char, 1);
     var s = rest[1 .. len + 1];
-    const c = unescapeChar(&s) orelse return self.makeToken(.invalid_char, len + 2);
+    const c = Str.unescapeChar(&s) orelse return self.makeToken(.invalid_char, len + 2);
     if (s.len != 0) return self.makeToken(.invalid_char, len + 2);
     return self.makeToken(.{ .char = c }, len + 2);
-}
-
-pub fn unescapeChar(s: *[]const u8) ?u8 {
-    if (s.len == 0) return null;
-    if (s.*[0] != '\\') {
-        defer s.* = s.*[1..];
-        return s.*[0];
-    }
-    if (s.len == 1) return null;
-    if (makeControlChar(s.*[1])) |c| {
-        s.* = s.*[2..];
-        return c;
-    }
-    return null;
-}
-
-fn makeControlChar(c: u8) ?u8 {
-    return switch (c) {
-        'n' => '\n',
-        'e' => '\x1b',
-        else => null,
-    };
 }
 
 fn lexStr(self: *Lexer) ?Token {

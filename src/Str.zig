@@ -2,18 +2,27 @@ const std = @import("std");
 const ArrayList = std.ArrayList;
 const Writer = std.Io.Writer;
 
-const Check = @import("../Check.zig");
-const Codegen = @import("../Codegen.zig");
-const Expr = @import("../Expr.zig");
-const Lexer = @import("../Lexer.zig");
-const Location = @import("../Location.zig");
-const ok = @import("../ok.zig");
+const Check = @import("Check.zig");
+const Codegen = @import("Codegen.zig");
+const Expr = @import("Expr.zig");
+const Location = @import("Location.zig");
+const ok = @import("ok.zig");
 const Error = ok.Error;
-const Typ = @import("../typ.zig").Typ;
-const Val = @import("../val.zig").Val;
+const Typ = @import("typ.zig").Typ;
+const Val = @import("val.zig").Val;
 
 const Str = @This();
 b: []const u8,
+
+pub const GenInfo = struct {
+    len: usize,
+    tmp: u32,
+};
+
+pub const Unescaped = struct {
+    len: usize,
+    repr: []const u8,
+};
 
 const Escaped = struct {
     b: []const u8,
@@ -23,7 +32,7 @@ const Escaped = struct {
     }
 };
 
-pub fn genDecl(self: Str, ctx: *Codegen) Codegen.Error!Expr.Str.GenInfo {
+pub fn genDecl(self: Str, ctx: *Codegen) Codegen.Error!GenInfo {
     const tmp = ctx.counter.next();
     try ctx.writer.interface.print(
         "\n@.s{} = private unnamed_addr constant [{} x i8] c\"{f}\\00\", align 1",
@@ -82,7 +91,7 @@ pub fn check(self: *Str, loc: Location, ctx: Check) Error!Expr.Info {
     var unescaped = ArrayList(u8).empty;
     defer unescaped.deinit(ok.gpa);
     while (self.b.len != 0) {
-        const c = Lexer.unescapeChar(&self.b) orelse {
+        const c = unescapeChar(&self.b) orelse {
             ctx.s.failer.fail(loc, "bad character: `{s}`", .{self.b[0..@min(self.b.len, 2)]});
             return info;
         };
@@ -92,12 +101,24 @@ pub fn check(self: *Str, loc: Location, ctx: Check) Error!Expr.Info {
     return info;
 }
 
-pub const GenInfo = struct {
-    len: usize,
-    tmp: u32,
-};
+pub fn unescapeChar(s: *[]const u8) ?u8 {
+    if (s.len == 0) return null;
+    if (s.*[0] != '\\') {
+        defer s.* = s.*[1..];
+        return s.*[0];
+    }
+    if (s.len == 1) return null;
+    if (makeControlChar(s.*[1])) |c| {
+        s.* = s.*[2..];
+        return c;
+    }
+    return null;
+}
 
-pub const Unescaped = struct {
-    len: usize,
-    repr: []const u8,
-};
+fn makeControlChar(c: u8) ?u8 {
+    return switch (c) {
+        'n' => '\n',
+        'e' => '\x1b',
+        else => null,
+    };
+}
