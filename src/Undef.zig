@@ -1,8 +1,8 @@
-const Expr = @import("../Expr.zig");
-const ok = @import("../ok.zig");
+const Expr = @import("Expr.zig");
+const ok = @import("ok.zig");
 const Error = ok.Error;
-const Typ = @import("../typ.zig").Typ;
-const Val = @import("../val.zig").Val;
+const Typ = @import("typ.zig").Typ;
+const Val = @import("val.zig").Val;
 
 typ: Typ = .any,
 
