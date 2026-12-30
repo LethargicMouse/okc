@@ -13,7 +13,7 @@ const Int = @import("Int.zig");
 const Member = @import("Member.zig");
 const Method = @import("Method.zig");
 const Negate = @import("Negate.zig");
-pub const Notb = @import("Expr/Notb.zig");
+const BitNot = @import("BitNot.zig");
 pub const Ptr = @import("Expr/Ptr.zig");
 pub const Sizeof = @import("Expr/Sizeof.zig");
 pub const Str = @import("Expr/Str.zig");
@@ -110,7 +110,7 @@ pub const Kind = union(enum) {
     named_constr: Constructor.Named,
     neg: *Negate,
     none: None,
-    notb: *Notb,
+    notb: *BitNot,
     ptr: *Ptr,
     ref: Ref,
     sizeof: Sizeof,
@@ -136,7 +136,7 @@ pub const Kind = union(enum) {
                 return .{ .ptr = ptr };
             },
             .notb => {
-                const notb = try ok.arena.allocator().create(Notb);
+                const notb = try ok.arena.allocator().create(BitNot);
                 notb.* = .{ .expr = expr };
                 return .{ .notb = notb };
             },

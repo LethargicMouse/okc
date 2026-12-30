@@ -1,8 +1,8 @@
-const Check = @import("../Check.zig");
-const Codegen = @import("../Codegen.zig");
-const Expr = @import("../Expr.zig");
-const Val = @import("../val.zig").Val;
-const ok = @import("../ok.zig");
+const Check = @import("Check.zig");
+const Codegen = @import("Codegen.zig");
+const Expr = @import("Expr.zig");
+const Val = @import("val.zig").Val;
+const ok = @import("ok.zig");
 const Error = ok.Error;
 
 const Notb = @This();
