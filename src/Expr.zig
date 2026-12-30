@@ -8,7 +8,7 @@ const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
 const Constructor = @import("Constructor.zig");
 const Deref = @import("Deref.zig");
-pub const Field = @import("Expr/Field.zig");
+const Field = @import("Field.zig");
 pub const Int = @import("Expr/Int.zig");
 pub const Member = @import("Expr/Member.zig");
 pub const Method = @import("Expr/Method.zig");
@@ -87,7 +87,7 @@ pub const Postfix = struct {
         return Parse.either(.{
             Method.parsePostfix,
             Call.parsePostfix,
-            Field.parsePostfix,
+            Field.Ref.parsePostfix,
             Subslice.parsePostfix,
             Subscript.parsePostfix,
         }, ctx);
@@ -102,7 +102,7 @@ pub const Kind = union(enum) {
     constr: Constructor,
     deref: *Deref,
     elem: *Subscript,
-    field: *Field,
+    field: *Field.Ref,
     i_array: Array.Indexed,
     int: Int,
     member: Member,
@@ -175,7 +175,7 @@ pub fn parsePosted(mode: Parse.Mode, ctx: Parse) Parse.Error!Expr {
                 };
             },
             .field => |name| {
-                const field = try ok.arena.allocator().create(Field);
+                const field = try ok.arena.allocator().create(Field.Ref);
                 field.* = .{
                     .expr = res,
                     .ref = name,

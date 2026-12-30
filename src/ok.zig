@@ -14,6 +14,7 @@ const Codegen = @import("Codegen.zig");
 pub const Field = @import("Field.zig");
 const Memo = @import("memo.zig").Memo;
 const Module = @import("Module.zig");
+pub const Ref = @import("Ref.zig");
 pub const Typ = @import("typ.zig").Typ;
 const util = @import("util.zig");
 

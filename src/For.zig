@@ -7,6 +7,7 @@ const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
 const Declare = @import("Declare.zig");
 const Expr = @import("Expr.zig");
+const Field = @import("Field.zig");
 const Location = @import("Location.zig");
 const MaybeCapture = @import("MaybeCapture.zig");
 const Name = @import("Name.zig");
@@ -171,7 +172,7 @@ pub fn gen(self: For, ctx: *Codegen) Codegen.Error!void {
     defer _ = ctx.loop_ends.pop();
     for (irefs, slices, self.slices) |iref, slice_ref, slice| {
         const ival = try iref.loadTypVal(ctx);
-        const len_field = Expr.Field{
+        const len_field = Field.Ref{
             .expr = slice.expr,
             .ref = .{ .name = "len" },
         };
