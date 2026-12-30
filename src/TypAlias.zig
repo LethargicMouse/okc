@@ -1,7 +1,7 @@
-const Item = @import("../Item.zig");
-const Name = @import("../Name.zig");
-const Parse = @import("../Parse.zig");
-const Typ = @import("../typ.zig").Typ;
+const Item = @import("Item.zig");
+const Name = @import("Name.zig");
+const Parse = @import("Parse.zig");
+const Typ = @import("typ.zig").Typ;
 
 typ: Typ,
 
