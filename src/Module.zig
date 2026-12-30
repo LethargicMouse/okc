@@ -7,6 +7,7 @@ const log = std.log;
 const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
 const Failer = @import("Failer.zig");
+const Fun = @import("Fun.zig");
 const Item = @import("Item.zig");
 const Lexeme = @import("lexeme.zig").Lexeme;
 const Lexer = @import("Lexer.zig");
@@ -135,7 +136,7 @@ pub fn gen(id: u32, ctx: *Codegen) Codegen.Error!void {
         \\}}
     , .{ args_str, ok.mods.items[ctx.mod_id].name, args_str });
     try TypDecl.genSlice(ctx);
-    try Item.Fun.GenReq.handle(.{ .id = .{
+    try Fun.GenReq.handle(.{ .id = .{
         .item = main,
         .mod_id = id,
         .generics = &.{},

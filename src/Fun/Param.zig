@@ -1,9 +1,9 @@
-const Codegen = @import("../../Codegen.zig");
-const Name = @import("../../Name.zig");
-const ok = @import("../../ok.zig");
-const Parse = @import("../../Parse.zig");
-const Typ = @import("../../typ.zig").Typ;
-const Val = @import("../../val.zig").Val;
+const Codegen = @import("../Codegen.zig");
+const Name = @import("../Name.zig");
+const ok = @import("../ok.zig");
+const Parse = @import("../Parse.zig");
+const Typ = @import("../typ.zig").Typ;
+const Val = @import("../val.zig").Val;
 
 const Param = @This();
 name: Name,

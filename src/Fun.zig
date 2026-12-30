@@ -1,20 +1,20 @@
 const std = @import("std");
 const log = std.log;
 
-const Block = @import("../Block.zig");
-const Check = @import("../Check.zig");
-const Codegen = @import("../Codegen.zig");
-const Header = @import("../Header.zig");
-const Item = @import("../Item.zig");
-const Location = @import("../Location.zig");
-const ok = @import("../ok.zig");
+const Block = @import("Block.zig");
+const Check = @import("Check.zig");
+const Codegen = @import("Codegen.zig");
+const Header = @import("Header.zig");
+const Item = @import("Item.zig");
+const Location = @import("Location.zig");
+const ok = @import("ok.zig");
 const Error = ok.Error;
-const Parse = @import("../Parse.zig");
-const Scope = @import("../Scope.zig");
-const Stmt = @import("../Stmt.zig");
-const Typ = @import("../typ.zig").Typ;
-const Val = @import("../val.zig").Val;
-const Var = @import("../Var.zig");
+const Parse = @import("Parse.zig");
+const Scope = @import("Scope.zig");
+const Stmt = @import("Stmt.zig");
+const Typ = @import("typ.zig").Typ;
+const Val = @import("val.zig").Val;
+const Var = @import("Var.zig");
 pub const Param = @import("Fun/Param.zig");
 
 const Fun = @This();

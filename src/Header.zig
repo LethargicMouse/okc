@@ -1,10 +1,11 @@
 const std = @import("std");
 
 const Check = @import("Check.zig");
+const Fun = @import("Fun.zig");
 const Item = @import("Item.zig");
+const Name = @import("Name.zig");
 const ok = @import("ok.zig");
 const Error = ok.Error;
-const Name = @import("Name.zig");
 const Parse = @import("Parse.zig");
 const Scope = @import("Scope.zig");
 const Typ = @import("typ.zig").Typ;
@@ -12,8 +13,8 @@ const Typ = @import("typ.zig").Typ;
 const Header = @This();
 generics: []const Name,
 generics_usage: std.bit_set.Dynamic,
-params: []Item.Fun.Param,
-context: []Item.Fun.Param,
+params: []Fun.Param,
+context: []Fun.Param,
 ret_typ: Typ,
 
 const Named = struct {
@@ -45,7 +46,7 @@ pub fn parse(mode: Parse.Mode, ctx: Parse) Parse.Error!Named {
     const name = try Name.parse(.loud, ctx);
     const generics = try Parse.maybe(Item.parseGenerics, .{}, ctx) orelse &.{};
     try Parse.expect(.parl, .loud, ctx);
-    const params = try Parse.sepCollect(Item.Fun.Param.parse, .{}, ctx);
+    const params = try Parse.sepCollect(Fun.Param.parse, .{}, ctx);
     try Parse.expect(.parr, .loud, ctx);
     const context = try Parse.maybe(parseContext, .{}, ctx) orelse @constCast(&.{});
     const ret_typ: Typ = try .parse(ctx);
@@ -58,10 +59,10 @@ pub fn parse(mode: Parse.Mode, ctx: Parse) Parse.Error!Named {
     } };
 }
 
-pub fn parseContext(ctx: Parse) Parse.Error![]Item.Fun.Param {
+pub fn parseContext(ctx: Parse) Parse.Error![]Fun.Param {
     try Parse.expect(.ctx, .quiet, ctx);
     try Parse.expect(.curl, .loud, ctx);
-    const params = try Parse.sepCollect(Item.Fun.Param.parse, .{}, ctx);
+    const params = try Parse.sepCollect(Fun.Param.parse, .{}, ctx);
     const prev = ctx.tokens[ctx.s.cursor - 1].lexeme;
     const endmode: Parse.Mode = if (prev == .comma or prev == .curl) .quiet else .loud;
     try Parse.expect(.curr, endmode, ctx);

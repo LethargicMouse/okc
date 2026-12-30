@@ -4,9 +4,8 @@ const Error = ok.Error;
 const Typ = @import("typ.zig").Typ;
 const Val = @import("val.zig").Val;
 
-typ: Typ = .any,
-
 const Undef = @This();
+typ: Typ = .any,
 
 pub fn gen(self: Undef) Val.Typed {
     return .{ .typ = self.typ, .b = .undef };

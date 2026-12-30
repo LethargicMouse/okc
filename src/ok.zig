@@ -12,6 +12,7 @@ const ArenaAllocator = std.heap.ArenaAllocator;
 const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
 pub const Field = @import("Field.zig");
+pub const Fun = @import("Fun.zig");
 const Memo = @import("memo.zig").Memo;
 const Module = @import("Module.zig");
 pub const Ref = @import("Ref.zig");
