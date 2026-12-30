@@ -2,13 +2,14 @@ const std = @import("std");
 const Writer = std.Io.Writer;
 
 const ok = @import("../ok.zig");
+const Param = @import("../Param.zig");
 const Parse = @import("../Parse.zig");
 const Typ = @import("../typ.zig").Typ;
 const util = @import("../util.zig");
 
 const Fun = @This();
 params: []const Typ,
-context: []ok.Fun.Param = &.{},
+context: []Param = &.{},
 ret_typ: *const Typ,
 
 pub fn parseTyp(ctx: Parse) Parse.Error!Typ {

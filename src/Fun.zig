@@ -15,7 +15,7 @@ const Stmt = @import("Stmt.zig");
 const Typ = @import("typ.zig").Typ;
 const Val = @import("val.zig").Val;
 const Var = @import("Var.zig");
-pub const Param = @import("Fun/Param.zig");
+const Param = @import("Param.zig");
 
 const Fun = @This();
 header: Header,
