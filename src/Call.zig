@@ -8,10 +8,11 @@ const Codegen = @import("Codegen.zig");
 const Expr = @import("Expr.zig");
 const Item = @import("Item.zig");
 const Location = @import("Location.zig");
+const Name = @import("Name.zig");
 const ok = @import("ok.zig");
 const Error = ok.Error;
-const Name = @import("Name.zig");
 const Parse = @import("Parse.zig");
+const Ptr = @import("Ptr.zig");
 const Typ = @import("typ.zig").Typ;
 const Val = @import("val.zig").Val;
 
@@ -86,7 +87,7 @@ pub const Applied = struct {
                 } };
                 if (first.info.mutable) {
                     try first.expr.markMutable(ctx);
-                    const ptr = try ok.arena.allocator().create(Expr.Ptr);
+                    const ptr = try ok.arena.allocator().create(Ptr);
                     ptr.* = .{ .expr = first.expr.* };
                     first.expr.kind = .{ .ptr = ptr };
                 }

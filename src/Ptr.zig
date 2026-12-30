@@ -1,19 +1,20 @@
-const Check = @import("../Check.zig");
-const Codegen = @import("../Codegen.zig");
-const Expr = @import("../Expr.zig");
-const Typ = @import("../typ.zig").Typ;
-const Val = @import("../val.zig").Val;
-const ok = @import("../ok.zig");
+const Check = @import("Check.zig");
+const Codegen = @import("Codegen.zig");
+const Expr = @import("Expr.zig");
+const Typ = @import("typ.zig").Typ;
+const Val = @import("val.zig").Val;
+const ok = @import("ok.zig");
 const Error = ok.Error;
 
+const Ptr = @This();
 expr: Expr,
 
-pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!Val.Typed {
+pub fn gen(self: Ptr, ctx: *Codegen) Codegen.Error!Val.Typed {
     const ref = try self.expr.genRef(ctx);
     return ref.toPtrTypVal();
 }
 
-pub fn check(self: *@This(), hint: Typ, ctx: Check) Error!Expr.Info {
+pub fn check(self: *Ptr, hint: Typ, ctx: Check) Error!Expr.Info {
     const mutable = if (hint == .ptr)
         hint.ptr.mutable
     else if (hint == .slice)
