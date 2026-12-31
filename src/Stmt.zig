@@ -13,7 +13,7 @@ const Parse = @import("Parse.zig");
 pub const brek = @import("Stmt/brek.zig");
 const Ignore = @import("Ignore.zig");
 const OpAssign = @import("OpAssign.zig");
-pub const Return = @import("Stmt/Return.zig");
+const Return = @import("Return.zig");
 pub const Switch = @import("Stmt/Switch.zig");
 pub const unre = @import("Stmt/unre.zig");
 

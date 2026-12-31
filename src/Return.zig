@@ -1,18 +1,17 @@
 const std = @import("std");
 const log = std.log;
 
-const ok = @import("../ok.zig");
+const ok = @import("ok.zig");
 const Error = ok.Error;
-const Check = @import("../Check.zig");
-const Codegen = @import("../Codegen.zig");
-const Expr = @import("../Expr.zig");
-const Location = @import("../Location.zig");
-const Parse = @import("../Parse.zig");
-const Stmt = @import("../Stmt.zig");
-
-expr: ?Expr,
+const Check = @import("Check.zig");
+const Codegen = @import("Codegen.zig");
+const Expr = @import("Expr.zig");
+const Location = @import("Location.zig");
+const Parse = @import("Parse.zig");
+const Stmt = @import("Stmt.zig");
 
 const Return = @This();
+expr: ?Expr,
 
 pub fn parseStmt(ctx: Parse) Parse.Error!Stmt {
     const location = Location.get(ctx);

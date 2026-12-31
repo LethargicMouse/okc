@@ -9,13 +9,14 @@ const Item = @import("Item.zig");
 const Location = @import("Location.zig");
 const ok = @import("ok.zig");
 const Error = ok.Error;
+const Param = @import("Param.zig");
 const Parse = @import("Parse.zig");
+const Return = @import("Return.zig");
 const Scope = @import("Scope.zig");
 const Stmt = @import("Stmt.zig");
 const Typ = @import("typ.zig").Typ;
 const Val = @import("val.zig").Val;
 const Var = @import("Var.zig");
-const Param = @import("Param.zig");
 
 const Fun = @This();
 header: Header,
@@ -118,10 +119,8 @@ pub fn gen(
     }
     try self.body.gen(ctx);
     if (self.header.ret_typ.isVoid()) {
-        try Stmt.Return.gen(.{ .expr = null }, ctx);
-    } else {
-        try Stmt.unre.gen(ctx);
-    }
+        try Return.gen(.{ .expr = null }, ctx);
+    } else try Stmt.unre.gen(ctx);
     try ctx.writer.interface.print("{s}{s}\n}}", .{ ctx.extra_buffer.items, ctx.buffer.items });
     ctx.extra_buffer.clearRetainingCapacity();
     ctx.vars.clearRetainingCapacity();
