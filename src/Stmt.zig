@@ -14,7 +14,7 @@ pub const brek = @import("Stmt/brek.zig");
 const Ignore = @import("Ignore.zig");
 const OpAssign = @import("OpAssign.zig");
 const Return = @import("Return.zig");
-pub const Switch = @import("Stmt/Switch.zig");
+const Switch = @import("Switch.zig");
 pub const unre = @import("Stmt/unre.zig");
 
 const Stmt = @This();

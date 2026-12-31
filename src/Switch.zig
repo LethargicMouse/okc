@@ -1,17 +1,16 @@
-const Block = @import("../Block.zig");
-const Check = @import("../Check.zig");
-const Codegen = @import("../Codegen.zig");
-const Expr = @import("../Expr.zig");
-const Location = @import("../Location.zig");
-const ok = @import("../ok.zig");
+const Block = @import("Block.zig");
+const Check = @import("Check.zig");
+const Codegen = @import("Codegen.zig");
+const Expr = @import("Expr.zig");
+const Location = @import("Location.zig");
+const ok = @import("ok.zig");
 const Error = ok.Error;
-const Parse = @import("../Parse.zig");
-const Stmt = @import("../Stmt.zig");
-
-expr: Expr,
-branches: []const Branch,
+const Parse = @import("Parse.zig");
+const Stmt = @import("Stmt.zig");
 
 const Switch = @This();
+expr: Expr,
+branches: []const Branch,
 
 pub fn gen(self: Switch, ctx: *Codegen) Codegen.Error!void {
     const expr_ref = try self.expr.genRef(ctx);
