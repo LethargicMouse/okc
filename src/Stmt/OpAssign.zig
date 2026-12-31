@@ -13,7 +13,7 @@ left: Expr,
 kind: Binary.Kind,
 right: Expr,
 
-pub fn parsePostfix(ctx: Parse) Parse.Error!Stmt.Expr.Postfix {
+pub fn parsePostfix(ctx: Parse) Parse.Error!Stmt.ExprPostfix {
     const kind = try Binary.Kind.parseOpAssign(ctx);
     try Parse.expect(.equ, .quiet, ctx);
     const expr = try Expr.parse(.loud, ctx);

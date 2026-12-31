@@ -180,10 +180,6 @@ pub fn parse(ctx: Parse) Parse.Error!Field {
     const name = try Name.parse(.loud, ctx);
     try Parse.expect(.colon, .loud, ctx);
     const typ: Typ = try .parse(ctx);
-    const default = try Parse.maybe(Assign.parsePostfix, .{}, ctx);
-    return .{
-        .name = name,
-        .typ = typ,
-        .default = default,
-    };
+    const default = try Parse.maybe(Assign.parse, .{}, ctx);
+    return .{ .name = name, .typ = typ, .default = default };
 }

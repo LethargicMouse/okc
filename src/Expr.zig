@@ -1,35 +1,37 @@
 const std = @import("std");
+const log = std.log;
 const Allocator = std.mem.Allocator;
 
 const Array = @import("Array.zig");
 const Binary = @import("Binary.zig");
+const BitNot = @import("BitNot.zig");
 const Call = @import("Call.zig");
 const Check = @import("Check.zig");
 const Codegen = @import("Codegen.zig");
 const Constructor = @import("Constructor.zig");
 const Deref = @import("Deref.zig");
+const Failer = @import("Failer.zig");
 const Field = @import("Field.zig");
 const Int = @import("Int.zig");
+const Lexeme = @import("lexeme.zig").Lexeme;
+const Location = @import("Location.zig");
 const Member = @import("Member.zig");
 const Method = @import("Method.zig");
 const Negate = @import("Negate.zig");
-const BitNot = @import("BitNot.zig");
-const Ptr = @import("Ptr.zig");
-const Sizeof = @import("Sizeof.zig");
-const Str = @import("Str.zig");
-const Subslice = @import("Subslice.zig");
-const Undef = @import("Undef.zig");
-const Failer = @import("Failer.zig");
-const Lexeme = @import("lexeme.zig").Lexeme;
-const Location = @import("Location.zig");
 pub const None = @import("None.zig");
 const ok = @import("ok.zig");
 const Error = ok.Error;
 const Parse = @import("Parse.zig");
-const Subscript = @import("Subscript.zig");
-const Typ = @import("typ.zig").Typ;
-const Val = @import("val.zig").Val;
+const Ptr = @import("Ptr.zig");
 const Ref = @import("Ref.zig");
+const Sizeof = @import("Sizeof.zig");
+const Stmt = @import("Stmt.zig");
+const Str = @import("Str.zig");
+const Subscript = @import("Subscript.zig");
+const Subslice = @import("Subslice.zig");
+const Typ = @import("typ.zig").Typ;
+const Undef = @import("Undef.zig");
+const Val = @import("val.zig").Val;
 
 location: Location,
 kind: Kind,
@@ -474,4 +476,11 @@ pub fn markMutable(self: Expr, ctx: Check) Error!void {
         .ref => |vari| try vari.markMutable(ctx),
         else => {},
     }
+}
+
+pub fn checkStmt(self: *Expr, ctx: Check) Error!Stmt.ControlFlow {
+    const info = try self.check(.{}, ctx);
+    const typ = info.typ.unify(.{ .prime = .void }, self.location, &ctx.s.failer);
+    log.debug("stmt expr: {f}", .{typ});
+    return if (typ == .never) .never else .cont;
 }

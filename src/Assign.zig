@@ -10,12 +10,12 @@ const Assign = @This();
 left: Expr,
 expr: Expr,
 
-pub fn parseStmtPostfix(ctx: Parse) Parse.Error!Stmt.Expr.Postfix {
-    const expr = try parsePostfix(ctx);
+pub fn parsePostfix(ctx: Parse) Parse.Error!Stmt.ExprPostfix {
+    const expr = try parse(ctx);
     return .{ .assign = expr };
 }
 
-pub fn parsePostfix(ctx: Parse) Parse.Error!Expr {
+pub fn parse(ctx: Parse) Parse.Error!Expr {
     try Parse.expect(.equ, .quiet, ctx);
     return .parse(.loud, ctx);
 }
