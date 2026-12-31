@@ -1,14 +1,15 @@
 const std = @import("std");
 
-const Binary = @import("../Binary.zig");
-const Check = @import("../Check.zig");
-const Codegen = @import("../Codegen.zig");
-const Expr = @import("../Expr.zig");
-const ok = @import("../ok.zig");
+const Binary = @import("Binary.zig");
+const Check = @import("Check.zig");
+const Codegen = @import("Codegen.zig");
+const Expr = @import("Expr.zig");
+const ok = @import("ok.zig");
 const Error = ok.Error;
-const Parse = @import("../Parse.zig");
-const Stmt = @import("../Stmt.zig");
+const Parse = @import("Parse.zig");
+const Stmt = @import("Stmt.zig");
 
+const OpAssign = @This();
 left: Expr,
 kind: Binary.Kind,
 right: Expr,
@@ -17,13 +18,10 @@ pub fn parsePostfix(ctx: Parse) Parse.Error!Stmt.ExprPostfix {
     const kind = try Binary.Kind.parseOpAssign(ctx);
     try Parse.expect(.equ, .quiet, ctx);
     const expr = try Expr.parse(.loud, ctx);
-    return .{ .op_assign = .{
-        .kind = kind,
-        .expr = expr,
-    } };
+    return .{ .op_assign = .{ .kind = kind, .expr = expr } };
 }
 
-pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!void {
+pub fn gen(self: OpAssign, ctx: *Codegen) Codegen.Error!void {
     const vari = try self.left.genRef(ctx);
     const typ_val = try Binary.gen(.{
         .left = self.left,
@@ -33,11 +31,9 @@ pub fn gen(self: @This(), ctx: *Codegen) Codegen.Error!void {
     try typ_val.store(vari.val, ctx);
 }
 
-pub fn check(self: *@This(), ctx: Check) Error!void {
+pub fn check(self: *OpAssign, ctx: Check) Error!void {
     var left = try self.left.check(.{ .mutable = true }, ctx);
-    if (!left.mutable) {
-        ctx.s.failer.notMut(self.left.location);
-    }
+    if (!left.mutable) ctx.s.failer.notMut(self.left.location);
     std.debug.assert(self.kind.getClass() == .arith);
     if (!left.typ.isNumber()) {
         ctx.s.failer.wrongTyp(self.left.location, .int, left.typ);

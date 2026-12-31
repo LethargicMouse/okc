@@ -12,7 +12,7 @@ const Error = ok.Error;
 const Parse = @import("Parse.zig");
 pub const brek = @import("Stmt/brek.zig");
 const Ignore = @import("Ignore.zig");
-pub const OpAssign = @import("Stmt/OpAssign.zig");
+const OpAssign = @import("OpAssign.zig");
 pub const Return = @import("Stmt/Return.zig");
 pub const Switch = @import("Stmt/Switch.zig");
 pub const unre = @import("Stmt/unre.zig");
@@ -24,12 +24,12 @@ kind: Kind,
 pub const ExprPostfix = union(enum) {
     assign: Expr,
     none,
-    op_assign: Stmt.OpAssign.Postfix,
+    op_assign: OpAssign.Postfix,
 
     pub fn parse(ctx: Parse) Parse.Error!ExprPostfix {
         return Parse.either(.{
             Assign.parsePostfix,
-            Stmt.OpAssign.parsePostfix,
+            OpAssign.parsePostfix,
         }, ctx) catch .none;
     }
 };

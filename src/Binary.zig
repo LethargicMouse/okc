@@ -100,9 +100,7 @@ pub const Kind = enum {
     pub fn parseOpAssign(ctx: Parse) Parse.Error!Kind {
         const res = Binary.Kind.fromLexeme(ctx.tokens[ctx.s.cursor].lexeme) orelse
             return error.ParseFailed;
-        if (res.getClass() != .arith) {
-            return error.ParseFailed;
-        }
+        if (res.getClass() != .arith) return error.ParseFailed;
         ctx.s.cursor += 1;
         return res;
     }
