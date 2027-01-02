@@ -1,4 +1,4 @@
-extern fn printf(fmt: [*]u8, n: i32) void;
+extern fn printf(fmt: [*]u8, n: i32);
 
 type Array<T> {
     buffer: [256]T,
@@ -12,7 +12,7 @@ fn get_i32(array: Array<i32>, index: u64) i32 {
     return array.buffer[index];
 }
 
-fn put_i32(array: &mut Array<i32>, index: u64, item: i32) void {
+fn put_i32(array: &mut Array<i32>, index: u64, item: i32) {
     if (index >= array.len) {
         unreachable;
     }

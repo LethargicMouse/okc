@@ -9,10 +9,10 @@ type Termios {
     _ospeed: u32,
 }
 
-extern fn tcgetattr(fd: i32, termios: &mut Termios) void;
-extern fn tcsetattr(fd: i32, action: i32, termios: &Termios) void;
-extern fn read(fd: i32, ptr: [*]mut u8, len: u64) void;
-extern fn write(fd: i32, ptr: [*]u8, len: u64) void;
+extern fn tcgetattr(fd: i32, termios: &mut Termios);
+extern fn tcsetattr(fd: i32, action: i32, termios: &Termios);
+extern fn read(fd: i32, ptr: [*]mut u8, len: u64);
+extern fn write(fd: i32, ptr: [*]u8, len: u64);
 
 fn main() i32 {
     var termios: Termios = undefined;
@@ -43,7 +43,7 @@ fn main() i32 {
     return 0;
 }
 
-fn put_str(str: []u8) void {
+fn put_str(str: []u8) {
     val stdout = 1;
     write(stdout, str.ptr, str.len);
 }

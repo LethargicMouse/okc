@@ -1,6 +1,6 @@
-extern fn write(fd: i32, ptr: [*]u8, size: u64) void;
-extern fn printf(fmt: [*]u8, n: i32) void;
-extern fn fflush(filePtrAsU64: u64) void;
+extern fn write(fd: i32, ptr: [*]u8, size: u64);
+extern fn printf(fmt: [*]u8, n: i32);
+extern fn fflush(filePtrAsU64: u64);
 
 fn main() i32 {
     for i : 1..21 {
@@ -21,11 +21,11 @@ fn main() i32 {
     return 0;
 }
 
-fn put_str(s: []u8) void {
+fn put_str(s: []u8) {
     write(1, s.ptr, s.len);
 }
 
-fn put_i32(n: i32) void {
+fn put_i32(n: i32) {
     printf("%d".ptr, n);
     fflush(0);
 }

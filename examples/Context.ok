@@ -1,5 +1,5 @@
 extern fn exit(code: i32) !;
-extern fn printf(fmt: [*]u8, s: [*]u8) void;
+extern fn printf(fmt: [*]u8, s: [*]u8);
 
 fn main() i32 {
     launch_rockets() ctx {

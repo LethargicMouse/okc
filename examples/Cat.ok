@@ -1,9 +1,9 @@
-extern fn printf(fmt: [*]u8, a: [*]u8, b: [*]u8) void;
+extern fn printf(fmt: [*]u8, a: [*]u8, b: [*]u8);
 
 type Self {
     name: []u8,
 }
 
-pub fn say(self: Self, phrase: []u8) void {
+pub fn say(self: Self, phrase: []u8) {
     printf("%s says %s\n".ptr, self.name.ptr, phrase.ptr);
 }

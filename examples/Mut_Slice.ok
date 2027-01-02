@@ -1,5 +1,5 @@
 extern fn malloc<T>(size: u64) [*]mut T;
-extern fn puts(s: [*]u8) void;
+extern fn puts(s: [*]u8);
 
 fn main() i32 {
     val msg: []mut u8 = .{

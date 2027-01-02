@@ -1,4 +1,4 @@
-extern fn printf(fmt: [*]u8, s: [*]u8, n: i32) void;
+extern fn printf(fmt: [*]u8, s: [*]u8, n: i32);
 
 fn main() i32 {
     val six = id("six").ptr;

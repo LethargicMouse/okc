@@ -4,18 +4,18 @@ pub fn realloc<T>(ptr: [*]mut T, new_cap: u64) [*]mut T {
     return C.realloc(ptr, new_cap * #size<T>);
 }
 
-pub fn free<T>(ptr: [*]mut T) void {
+pub fn free<T>(ptr: [*]mut T) {
     C.free(ptr);
 }
 
-pub fn puts(s: []u8) void {
+pub fn puts(s: []u8) {
     var written = 0;
     for written < s.len {
         written += C.write(1, s.ptr, s.len);
     }
 }
 
-pub fn putsln(s: []u8) void {
+pub fn putsln(s: []u8) {
     puts(s);
     puts("\n");
 }

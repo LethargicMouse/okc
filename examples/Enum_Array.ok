@@ -1,4 +1,4 @@
-extern fn write(fd: i32, ptr: [*]u8, len: u64) void;
+extern fn write(fd: i32, ptr: [*]u8, len: u64);
 
 type Color {
     red,
@@ -16,6 +16,6 @@ fn main() i32 {
     return 0;
 }
 
-fn put_str(s: []u8) void {
+fn put_str(s: []u8) {
     write(1, s.ptr, s.len);
 }

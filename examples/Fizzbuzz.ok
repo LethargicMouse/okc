@@ -1,5 +1,5 @@
-extern fn printf(fmt: [*]u8, n: i32) void;
-extern fn puts(s: [*]u8) void;
+extern fn printf(fmt: [*]u8, n: i32);
+extern fn puts(s: [*]u8);
 
 fn main() i32 {
     var i: i32 = 0;

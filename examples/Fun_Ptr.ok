@@ -1,4 +1,4 @@
-extern fn puts(s: [*]u8) void;
+extern fn puts(s: [*]u8);
 
 fn main() i32 {
     val fun = print_hello;
@@ -6,10 +6,10 @@ fn main() i32 {
     return 0;
 }
 
-fn print_hello() void {
+fn print_hello() {
     puts("hello".ptr);
 }
 
-fn exec(fun: fn() void) void {
+fn exec(fun: fn() void) {
     fun();
 }

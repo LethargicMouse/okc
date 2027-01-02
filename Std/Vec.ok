@@ -9,11 +9,11 @@ pub fn init<T>() Self<T> {
     return .{ data = &[], cap = 0 };
 }
 
-pub fn deinit<T>(self: Self<T>) void {
+pub fn deinit<T>(self: Self<T>) {
     Std.free(self.data.ptr);
 }
 
-pub fn push<T>(self: &mut Self<T>, item: T) void {
+pub fn push<T>(self: &mut Self<T>, item: T) {
     if (self.data.len == self.cap) {
         self.grow();
     }
@@ -21,7 +21,7 @@ pub fn push<T>(self: &mut Self<T>, item: T) void {
     self.data[self.data.len - 1] = item;
 }
 
-fn grow<T>(self: &mut Self<T>) void {
+fn grow<T>(self: &mut Self<T>) {
     if (self.cap == 0) {
         self.cap = 8;
     } else {

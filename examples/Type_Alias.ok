@@ -1,4 +1,4 @@
-extern fn write(fd: i32, ptr: [*]u8, size: u64) void;
+extern fn write(fd: i32, ptr: [*]u8, size: u64);
 
 type Str = []u8;
 
@@ -7,6 +7,6 @@ fn main() i32 {
     return 0;
 }
 
-fn put_str(str: Str) void {
+fn put_str(str: Str) {
     write(1, str.ptr, str.len);
 }
