@@ -50,7 +50,7 @@ pub fn parse(mode: Parse.Mode, ctx: Parse) Parse.Error!Named {
     const params = try Parse.sepCollect(Param.parse, .{}, ctx);
     try Parse.expect(.parr, .loud, ctx);
     const context = try Parse.maybe(parseContext, .{}, ctx) orelse @constCast(&.{});
-    const ret_typ: Typ = try .parse(ctx);
+    const ret_typ = try Parse.maybe(Typ.parse, .{}, ctx) orelse Typ{ .prime = .void };
     return .{ .name = name, .b = .{
         .generics = generics,
         .generics_usage = try .initEmpty(ok.arena.allocator(), generics.len),
