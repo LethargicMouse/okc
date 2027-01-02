@@ -1,3 +1,5 @@
+mod Fizzbuzz;
+
 extern fn printf(fmt: [*]u8, n: i32);
 extern fn puts(s: [*]u8);
 

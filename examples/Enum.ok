@@ -1,3 +1,5 @@
+mod Enum;
+
 extern fn write(fd: i32, ptr: [*]u8, len: u64);
 
 type Color {

@@ -1,9 +1,10 @@
 const std = @import("std");
 
+const Check = @import("Check.zig");
 const Location = @import("Location.zig");
+const Name = @import("Name.zig");
 const ok = @import("ok.zig");
 const Error = ok.Error;
-const Name = @import("Name.zig");
 const Typ = @import("typ.zig").Typ;
 
 errors_cnt: u16 = 0,
@@ -86,8 +87,12 @@ pub fn cannotInfer(self: *Failer, location: Location, typ: Typ) void {
     }
 }
 
-pub fn notDeclared(self: *Failer, location: Location, name: []const u8, in: []const u8) void {
-    self.fail(location, "item `{s}` is not declared in `{s}`", .{ name, in });
+pub fn notDeclared(self: *Failer, location: Location, name: []const u8, ctx: Check) void {
+    self.fail(
+        location,
+        "item `{s}` is not declared in {f}",
+        .{ name, ok.mods.items[ctx.mod_id].displayPath() },
+    );
 }
 
 pub fn wrongCount(self: *Failer, location: Location, a: usize, b: usize) void {

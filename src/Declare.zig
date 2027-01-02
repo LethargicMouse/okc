@@ -107,8 +107,8 @@ pub fn genTopNamed(name: []const u8, ctx: *Codegen) Codegen.Error!*Item {
     }
     try ctx.buffer.print(
         ok.gpa,
-        "\n@\"{s}.{s}\" = private unnamed_addr constant ",
-        .{ ok.mods.items[ctx.mod_id].name, name },
+        "\n@\"{f}.{s}\" = private unnamed_addr constant ",
+        .{ ok.mods.items[ctx.mod_id].displayPath(), name },
     );
     const typ = try expr.genConst(ctx);
     try ctx.consts.put(ok.gpa, name, typ);

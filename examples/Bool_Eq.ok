@@ -1,3 +1,5 @@
+mod Bool_Eq;
+
 fn main() i32 {
     val a = true;
     val b = false;

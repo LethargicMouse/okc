@@ -1,3 +1,5 @@
+mod Fizzbuzz_2;
+
 extern fn write(fd: i32, ptr: [*]u8, size: u64);
 extern fn printf(fmt: [*]u8, n: i32);
 extern fn fflush(filePtrAsU64: u64);

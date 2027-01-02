@@ -1,3 +1,5 @@
+mod Typed_Array;
+
 extern fn puts(s: [*]u8);
 
 type Number {

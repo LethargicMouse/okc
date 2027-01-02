@@ -1,3 +1,5 @@
+mod Generic_Fun;
+
 extern fn printf(fmt: [*]u8, s: [*]u8, n: i32);
 
 fn main() i32 {

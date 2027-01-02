@@ -14,7 +14,6 @@ const Name = @import("Name.zig");
 const ok = @import("ok.zig");
 const Error = ok.Error;
 const Parse = @import("Parse.zig");
-const Scope = @import("Scope.zig");
 const TypDecl = @import("TypDecl.zig");
 const Use = @import("Use.zig");
 const Var = @import("Var.zig");
@@ -59,12 +58,8 @@ pub fn parse(ctx: Parse) Parse.Error!Item {
 
 pub fn precheck(self: *Item, ctx: Check) Error!void {
     assert(!self.prechecked);
-    log.debug(
-        "Item.precheck `{s}` scope {x} mod {s}",
-        .{ self.name.b, Scope.debugId(ctx.scope), Module.getName(ctx) },
-    );
+    log.debug("Item.precheck `{s}` in {f}", .{ self.name.b, ctx });
     const is_self = std.mem.eql(u8, self.name.b, "Self");
-    if (is_self) self.name.b = Module.getName(ctx);
     switch (self.kind) {
         .typ_alias => |*alias| alias.typ = try alias.typ.check(ctx),
         .ext_fun => |*ext_fun| try ext_fun.header.check(ctx),
@@ -102,10 +97,7 @@ pub fn getTopNamed(name: []const u8, mod_id: u32) ?*Item {
 }
 
 pub fn getNamed(name: []const u8, ctx: Check) Error!?*Item {
-    log.debug(
-        "Item.getNamed `{s}` scope {x} mod {s}",
-        .{ name, Scope.debugId(ctx.scope), Module.getName(ctx) },
-    );
+    log.debug("Item.getNamed `{s}` in {f}", .{ name, ctx });
     if (ctx.scope) |scope| if (scope.getItem(name)) |item| return item;
     return Module.getItem(name, ctx);
 }

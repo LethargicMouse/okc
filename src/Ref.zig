@@ -8,12 +8,10 @@ const Expr = @import("Expr.zig");
 const FunPtr = @import("FunPtr.zig");
 const Item = @import("Item.zig");
 const Location = @import("Location.zig");
-const Module = @import("Module.zig");
 const ok = @import("ok.zig");
 const Error = ok.Error;
 const Parse = @import("Parse.zig");
 const parseName = Parse.parseName;
-const Scope = @import("Scope.zig");
 const Typ = @import("typ.zig").Typ;
 const TypDecl = @import("TypDecl.zig");
 const Val = @import("val.zig").Val;
@@ -150,11 +148,11 @@ pub fn check(
     ctx: Check,
 ) Error!Expr.Info {
     log.debug(
-        "check var `{s}` in scope {x} in mod `{s}`",
-        .{ self.name, Scope.debugId(ctx.scope), Module.getName(ctx) },
+        "check var `{s}` in {f}",
+        .{ self.name, ctx },
     );
     const item = try Item.getNamed(self.name, ctx) orelse {
-        ctx.s.failer.notDeclared(loc, self.name, Module.getName(ctx));
+        ctx.s.failer.notDeclared(loc, self.name, ctx);
         return .{ .typ = .err, .mutable = true };
     };
     switch (access) {

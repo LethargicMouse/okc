@@ -1,3 +1,5 @@
+mod Fun_Ptr;
+
 extern fn puts(s: [*]u8);
 
 fn main() i32 {

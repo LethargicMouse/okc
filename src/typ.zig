@@ -201,7 +201,7 @@ pub const Typ = union(enum) {
     pub fn format(self: Typ, writer: *Writer) Writer.Error!void {
         switch (self) {
             .generic => |generic| try writer.writeAll(generic),
-            .mod => |id| try writer.writeAll(ok.mods.items[id].name),
+            .mod => |id| try ok.mods.items[id].displayPath().format(writer),
             .maybe => |maybe| try maybe.format(writer),
             .prime => |prime| try prime.format(writer),
             .named => |named| try writer.print("unchecked {f}", .{named}),

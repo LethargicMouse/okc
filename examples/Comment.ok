@@ -1,4 +1,5 @@
 // start of file
+mod Comment; // mod decl
 
 /// import of libc `puts`
 extern fn puts(s: [*]u8);  // actually returns `i32` but we ignore it

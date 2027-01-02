@@ -1,3 +1,5 @@
+mod Type_Alias;
+
 extern fn write(fd: i32, ptr: [*]u8, size: u64);
 
 type Str = []u8;

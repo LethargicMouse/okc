@@ -1,3 +1,5 @@
+mod Infer_Int;
+
 fn main() i32 {
     val a = 123;
     val b = a + 321;

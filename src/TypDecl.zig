@@ -1,7 +1,6 @@
 const std = @import("std");
 const ArrayList = std.ArrayList;
 const log = std.log;
-const mem = std.mem;
 const StringHashMap = std.StringHashMapUnmanaged;
 
 const Check = @import("Check.zig");
@@ -9,7 +8,6 @@ const Codegen = @import("Codegen.zig");
 const Field = @import("Field.zig");
 const Item = @import("Item.zig");
 const Layout = @import("Layout.zig");
-const Module = @import("Module.zig");
 const Name = @import("Name.zig");
 const ok = @import("ok.zig");
 const Error = ok.Error;
@@ -44,9 +42,8 @@ const GenericsMode = enum { fake, real };
 
 pub fn checkTyped(typ: Typ.Id.Named, gmode: GenericsMode, ctx: Check) Error!Typ {
     log.debug("TypDecl.checkTyped {f}", .{typ});
-    const name = if (mem.eql(u8, typ.name.b, "Self")) Module.getName(ctx) else typ.name.b;
-    var item = try Item.getNamed(name, ctx) orelse {
-        ctx.s.failer.notDeclared(typ.name.loc, typ.name.b, Module.getName(ctx));
+    var item = try Item.getNamed(typ.name.b, ctx) orelse {
+        ctx.s.failer.notDeclared(typ.name.loc, typ.name.b, ctx);
         return .err;
     };
     var mod_id = ctx.mod_id;
@@ -54,27 +51,28 @@ pub fn checkTyped(typ: Typ.Id.Named, gmode: GenericsMode, ctx: Check) Error!Typ 
         switch (item.kind) {
             .use => |use| {
                 mod_id = use.mod_id;
-                if (try Item.getNamed(name, ctx.inMod(mod_id))) |inner| {
+                if (try Item.getNamed("Self", ctx.inMod(mod_id))) |inner| {
                     item.used = true;
-                    log.debug("item {s} used", .{name});
+                    log.debug("item {s} used", .{typ.name.b});
                     item = inner;
                     continue;
-                } else {
-                    return .{ .mod = mod_id };
-                }
+                } else return .{ .mod = mod_id };
             },
             .fun, .ext_fun, .decl => {
                 ctx.s.failer.notTyp(.{ .loc = typ.name.loc, .b = typ.name.b });
                 return .err;
             },
-            .vari => |vari| return vari.getTyp(.{ .loc = typ.name.loc, .b = typ.name.b }, item, ctx),
+            .vari => |vari| return vari.getTyp(.{
+                .loc = typ.name.loc,
+                .b = typ.name.b,
+            }, item, ctx),
             .typ_alias => |alias| {
                 item.used = true;
                 return alias.typ;
             },
             .typ_decl => |decl| {
                 item.used = true;
-                log.debug("item {s} used", .{name});
+                log.debug("item {s} used", .{typ.name.b});
                 if (gmode == .real or typ.generics.len != 0) {
                     if (decl.generics.len != typ.generics.len) {
                         ctx.s.failer.wrongCount(
@@ -117,7 +115,7 @@ pub fn genSlice(ctx: *Codegen) Codegen.Error!void {
 }
 
 pub fn genById(idtyp: Typ.Id, ctx: *Codegen) Codegen.Error!void {
-    log.debug("gen typ decl `{f}` in mod `{s}`", .{ idtyp, ok.mods.items[ctx.mod_id].name });
+    log.debug("gen typ decl `{f}` in mod {f}", .{ idtyp, ok.mods.items[ctx.mod_id].displayPath() });
     switch (idtyp.item.kind) {
         .typ_decl => |decl| try decl.gen(idtyp, ctx),
         else => unreachable,

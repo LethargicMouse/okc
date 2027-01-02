@@ -83,10 +83,7 @@ const Typed = struct {
 
     pub fn check(self: Typed, loc: Location, ctx: Check) Error!Expr.Info {
         std.log.debug("check struct expr of `{f}`", .{self.typ});
-        const err = Expr.Info{
-            .typ = .err,
-            .mutable = false,
-        };
+        const err = Expr.Info{ .typ = .err, .mutable = false };
         const idtyp = if (self.typ == .id) self.typ.id else {
             ctx.s.failer.notCompound(loc, self.typ);
             return err;

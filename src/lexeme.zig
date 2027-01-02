@@ -32,6 +32,7 @@ pub const Lexeme = union(enum) {
     invalid_char,
     les,
     minus,
+    mod,
     mor,
     moreq,
     mut,
@@ -65,6 +66,7 @@ pub const Lexeme = union(enum) {
 
     pub fn describe(lexeme: @typeInfo(Lexeme).@"union".tag_type.?) []const u8 {
         return switch (lexeme) {
+            .mod => "`mod`",
             .bangeq => "`!=`",
             .none => "`none`",
             .quest => "`?`",

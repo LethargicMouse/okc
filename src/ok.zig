@@ -62,7 +62,7 @@ pub fn compile(path: []const u8) Error!void {
     const root = Dir.path.dirname(path) orelse ".";
     const name = Dir.path.stem(path);
 
-    try mods.append(gpa, try .read(path, name, null));
+    try mods.append(gpa, try .read(path, null));
     try mods_map.put(gpa, name, 0);
 
     var check = Check.State{};

@@ -1,4 +1,5 @@
 const std = @import("std");
+const Writer = std.Io.Writer;
 const Deque = std.Deque;
 const ArrayList = std.ArrayList;
 const StringHashMap = std.StringHashMapUnmanaged;
@@ -7,6 +8,7 @@ const Allocator = std.mem.Allocator;
 const Failer = @import("Failer.zig");
 const Header = @import("Header.zig");
 const Memo = @import("memo.zig").Memo;
+const ok = @import("ok.zig");
 const Scope = @import("Scope.zig");
 const Stmt = @import("Stmt.zig");
 const Typ = @import("typ.zig").Typ;
@@ -33,6 +35,13 @@ pub const State = struct {
         self.* = undefined;
     }
 };
+
+pub fn format(self: Check, writer: *Writer) Writer.Error!void {
+    try writer.print(
+        "scope {x} mod {f}",
+        .{ Scope.debugId(self.scope), ok.mods.items[self.mod_id].displayPath() },
+    );
+}
 
 pub fn inFun(self: Check, header: *const Header) Check {
     var res = self;

@@ -50,7 +50,10 @@ pub fn hashIn(self: Id, hasher: *Wyhash) void {
 }
 
 pub fn format(self: Id, writer: *Writer) Writer.Error!void {
-    try writer.print("{s}.{s}", .{ ok.mods.items[self.mod_id].name, self.item.name.b });
+    try ok.mods.items[self.mod_id].displayPath().format(writer);
+    if (!mem.eql(u8, self.item.name.b, "Self")) {
+        try writer.print(".{s}", .{self.item.name.b});
+    }
     if (self.generics.len != 0) {
         try writer.print("<{f}", .{self.generics[0]});
         for (self.generics[1..]) |generic| {

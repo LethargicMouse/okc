@@ -1,9 +1,9 @@
+mod Method;
+
 use Cat;
 
 fn main() i32 {
-    val cat = Cat {
-        name = "katze",
-    };
+    val cat = Cat { name = "katze" };
     cat.say("six");
     Cat.say(cat, "seven");
     return 0;

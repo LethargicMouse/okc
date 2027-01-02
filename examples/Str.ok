@@ -1,3 +1,5 @@
+mod Str;
+
 extern fn printf(fmt: [*]u8, n: u64);
 
 fn main() i32 {
